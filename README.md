@@ -2,6 +2,8 @@
 
 Cotizador web para freelancers y consultores: ítems, IVA 16 %, marca y PDF en MXN.
 
+Auth: correo + contraseña. Sin Google.
+
 ## Requisitos
 
 - Node.js 20+
@@ -24,6 +26,8 @@ copy .env.example .env.local
 En macOS/Linux usa `cp .env.example .env.local`.
 
 3. Pega en `.env.local` la URL y la anon key de Supabase (Project Settings → API).
+   En local deja `NEXT_PUBLIC_APP_URL=http://localhost:3000`.
+   En Vercel (producción) debe ser `https://cotiwi.vercel.app`.
 
 4. Corre el SQL en Supabase:
    - SQL Editor → pega el contenido de `supabase/schema.sql`
@@ -31,11 +35,14 @@ En macOS/Linux usa `cp .env.example .env.local`.
 
    El SQL crea tablas, RLS, el RPC `next_quote_number`, el trigger de signup y el bucket `brand-assets`.
 
-5. Auth:
+5. Auth (email):
    - Authentication → Providers → Email: activo
-   - En local puedes desactivar “Confirm email”
-   - Google: crea credenciales OAuth en Google Cloud, pégalas en Supabase → Authentication → Providers → Google
-   - Redirect URLs en Supabase: `http://localhost:3000/auth/callback` (y el dominio de producción cuando exista)
+   - URL Configuration:
+     - Site URL: `https://cotiwi.vercel.app`
+     - Redirect URLs: `https://cotiwi.vercel.app/**` y `http://localhost:3000/**`
+   - Los links de confirmación y reset salen de `NEXT_PUBLIC_APP_URL` (`/auth/callback`, `/auth/confirm`, `/auth/reset-password`). Si Site URL o `NEXT_PUBLIC_APP_URL` apuntan a localhost, el correo abre localhost.
+   - MVP: desactiva “Confirm email” para que el signup entre de inmediato. Si lo dejas activo, hay que configurar SMTP (Authentication → Emails) o los correos no llegan; la app muestra “Revisa tu correo”.
+   - Recuperar contraseña siempre necesita que el correo salga (SMTP o el envío built-in de Supabase).
 
 6. Arranca la app:
 
@@ -54,13 +61,6 @@ npm run typecheck
 npm run lint
 npm test
 ```
-
-## Google OAuth
-
-1. Google Cloud Console → Credentials → OAuth client (Web)
-2. Authorized redirect URI de Google: `https://<project-ref>.supabase.co/auth/v1/callback`
-3. Client ID y secret → Supabase Auth → Google
-4. En la app, el botón “Continuar con Google” redirige a `/auth/callback` y luego al onboarding (`/app/onboarding`) o al panel si ya configuraste tu marca.
 
 ## SQL
 

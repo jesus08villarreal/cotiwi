@@ -1,18 +1,23 @@
 import { NextResponse } from "next/server"
+import type { EmailOtpType } from "@supabase/supabase-js"
 import { createClient } from "@/lib/supabase/server"
 import { postAuthPath } from "@/lib/onboarding"
+import { getAppUrl } from "@/lib/app-url"
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url)
-  const code = searchParams.get("code")
-  const next = searchParams.get("next") ?? "/app"
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || origin
-  const safeNext = next.startsWith("/") ? next : "/app"
+  const tokenHash = searchParams.get("token_hash")
+  const type = searchParams.get("type") as EmailOtpType | null
+  const next = searchParams.get("next")
+  const appUrl = getAppUrl(origin)
 
-  if (code) {
+  if (tokenHash && type) {
     const supabase = await createClient()
-    const { error } = await supabase.auth.exchangeCodeForSession(code)
+    const { error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash })
     if (!error) {
+      if (type === "recovery" || next === "/auth/reset-password") {
+        return NextResponse.redirect(`${appUrl}/auth/reset-password`)
+      }
       const {
         data: { user },
       } = await supabase.auth.getUser()
@@ -23,10 +28,10 @@ export async function GET(request: Request) {
             .eq("user_id", user.id)
             .maybeSingle()
         : { data: null }
-      const dest = postAuthPath(brand?.business_name, safeNext)
+      const dest = postAuthPath(brand?.business_name, next)
       return NextResponse.redirect(`${appUrl}${dest}`)
     }
   }
 
-  return NextResponse.redirect(`${appUrl}/login?error=auth`)
+  return NextResponse.redirect(`${appUrl}/login?error=expired`)
 }

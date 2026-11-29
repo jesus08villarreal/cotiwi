@@ -28,7 +28,11 @@ export async function updateSession(request: NextRequest) {
 
   const path = request.nextUrl.pathname
   const isApp = path === "/app" || path.startsWith("/app/")
-  const isAuthPage = path === "/login" || path === "/signup"
+  const isAuthPage =
+    path === "/login" ||
+    path === "/signup" ||
+    path === "/signup/check-email" ||
+    path === "/forgot-password"
 
   if (!user && isApp) {
     const url = request.nextUrl.clone()

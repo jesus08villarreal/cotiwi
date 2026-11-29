@@ -9,6 +9,7 @@ type Props = {
   businessName: string
   primaryColor: string
   logoSrc: string | null
+  appLogoSrc?: string | null
 }
 
 const styles = StyleSheet.create({
@@ -130,8 +131,19 @@ const styles = StyleSheet.create({
     right: 54,
     flexDirection: "row",
     justifyContent: "space-between",
+    alignItems: "center",
     fontSize: 8,
     color: "#94a3b8",
+  },
+  appBrand: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  appLogo: {
+    height: 14,
+    width: 14,
+    objectFit: "contain",
   },
   watermark: {
     position: "absolute",
@@ -154,6 +166,7 @@ export function QuotePdfDocument({
   businessName,
   primaryColor,
   logoSrc,
+  appLogoSrc,
 }: Props) {
   const color = primaryColor || "#0F766E"
   const sorted = [...items].sort((a, b) => a.position - b.position)
@@ -256,7 +269,13 @@ export function QuotePdfDocument({
         ) : null}
 
         <View style={styles.footer} fixed>
-          <Text>Generado con Cotiwi</Text>
+          <View style={styles.appBrand}>
+            {appLogoSrc ? (
+              // eslint-disable-next-line jsx-a11y/alt-text -- @react-pdf/renderer Image has no alt
+              <Image src={appLogoSrc} style={styles.appLogo} />
+            ) : null}
+            <Text>Generado con Cotiwi</Text>
+          </View>
           <Text
             render={({ pageNumber, totalPages }) => `Página ${pageNumber} de ${totalPages}`}
           />

@@ -1,7 +1,8 @@
 import type { Metadata } from "next"
 import { Geist, Geist_Mono } from "next/font/google"
 import { Providers } from "@/app/providers"
-import { APP_NAME, APP_LOGO_SRC, APP_TAGLINE } from "@/lib/product"
+import { getAppUrl } from "@/lib/app-url"
+import { APP_NAME, APP_TAGLINE } from "@/lib/product"
 import "./globals.css"
 
 const geistSans = Geist({
@@ -14,7 +15,7 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 })
 
-const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"
+const appUrl = getAppUrl()
 
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl),
@@ -23,9 +24,6 @@ export const metadata: Metadata = {
     template: `%s · ${APP_NAME}`,
   },
   description: `${APP_TAGLINE}. Logo, marca, totales e IVA — un PDF que se ve caro.`,
-  icons: {
-    icon: APP_LOGO_SRC,
-  },
 }
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

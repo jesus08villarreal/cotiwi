@@ -1,5 +1,6 @@
 import { formatDateMx, formatMxn } from "@/lib/money"
 import { initials } from "@/lib/brand"
+import { APP_LOGO_SRC, APP_NAME } from "@/lib/product"
 import type { Quote, QuoteItem } from "@/lib/quotes/types"
 
 type Props = {
@@ -121,7 +122,10 @@ export function QuotePreview({ quote, items, businessName, primaryColor, logoUrl
           </div>
         ) : null}
 
-        <p className="pt-4 text-[10px] text-slate-400">Generado con Cotiwi</p>
+        <p className="flex items-center gap-1.5 pt-4 text-[10px] text-slate-400">
+          <img src={APP_LOGO_SRC} alt="" className="size-3.5 rounded-[3px] object-contain" />
+          Generado con {APP_NAME}
+        </p>
       </div>
     </article>
   )

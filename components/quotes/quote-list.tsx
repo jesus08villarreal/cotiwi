@@ -29,6 +29,7 @@ import { formatMxn } from "@/lib/money"
 import { duplicateQuote, mapQuoteItem } from "@/lib/quotes/duplicate"
 import { downloadQuotePdf } from "@/components/pdf/quote-pdf-download"
 import { STATUS_LABEL } from "@/lib/quotes/status"
+import { APP_LOGO_SRC } from "@/lib/product"
 import type { BrandSettings, Quote, QuoteStatus } from "@/lib/quotes/types"
 import { cn } from "cn"
 
@@ -155,7 +156,7 @@ export function QuoteList({
 
       {visible.length === 0 ? (
         <div className="rounded-2xl bg-white px-6 py-16 text-center ring-1 ring-foreground/10">
-          <img src="/logo-cotiwi.svg" alt="" className="mx-auto mb-4 h-16 w-auto" />
+          <img src={APP_LOGO_SRC} alt="" className="mx-auto mb-4 h-16 w-auto" />
           <h2 className="text-lg font-medium">Crea tu primera cotización</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             En unos 10 segundos tienes un PDF listo para enviar: marca, ítems e IVA 16 %.

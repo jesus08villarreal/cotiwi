@@ -9,6 +9,7 @@ import { QuotePdfDocument } from "@/components/pdf/quote-pdf-document"
 import { logoToDataUrl } from "@/lib/logo-data"
 import { quotePdfFilename } from "@/lib/slug"
 import { markPdfDownloaded } from "@/lib/getting-started"
+import { APP_LOGO_SRC } from "@/lib/product"
 import type { Quote, QuoteItem } from "@/lib/quotes/types"
 
 type Props = {
@@ -31,6 +32,7 @@ export async function downloadQuotePdf(input: {
   logoUrl: string | null
 }) {
   const logoSrc = await logoToDataUrl(input.logoUrl)
+  const appLogoSrc = await logoToDataUrl(`${window.location.origin}${APP_LOGO_SRC}`)
   const blob = await pdf(
     <QuotePdfDocument
       quote={input.quote}
@@ -38,6 +40,7 @@ export async function downloadQuotePdf(input: {
       businessName={input.businessName}
       primaryColor={input.primaryColor}
       logoSrc={logoSrc}
+      appLogoSrc={appLogoSrc}
     />
   ).toBlob()
 
