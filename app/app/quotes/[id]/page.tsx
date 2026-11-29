@@ -45,11 +45,15 @@ async function EditorBody({ id }: { id: string }) {
   )
 }
 
-export default async function QuotePage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
+export default function QuotePage({ params }: { params: Promise<{ id: string }> }) {
   return (
     <Suspense fallback={<p className="text-sm text-muted-foreground">Cargando editor…</p>}>
-      <EditorBody id={id} />
+      <EditorFromParams params={params} />
     </Suspense>
   )
+}
+
+async function EditorFromParams({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params
+  return <EditorBody id={id} />
 }
