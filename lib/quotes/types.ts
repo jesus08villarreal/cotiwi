@@ -1,6 +1,7 @@
 export type QuoteStatus = "draft" | "final" | "archived"
 export type DiscountType = "none" | "percent" | "amount"
 export type PaymentStatus = "unpaid" | "paid" | "waived"
+export type QuoteTemplateId = "classic" | "minimal" | "bold" | "editorial"
 
 export type Quote = {
   id: string
@@ -47,6 +48,8 @@ export type BrandSettings = {
   primary_color: string
   default_tax_rate: number
   currency: string
+  quote_template: QuoteTemplateId
+  onboarding_completed_at: string | null
   created_at: string
   updated_at: string
 }

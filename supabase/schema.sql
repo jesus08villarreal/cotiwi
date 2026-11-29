@@ -22,12 +22,16 @@ create table if not exists public.brand_settings (
   primary_color text not null default '#0F766E',
   default_tax_rate numeric(5, 2) not null default 16.00,
   currency text not null default 'MXN',
+  quote_template text not null default 'classic',
+  onboarding_completed_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint brand_settings_primary_color_hex
     check (primary_color ~ '^#[0-9A-Fa-f]{6}$'),
   constraint brand_settings_tax_rate_range
-    check (default_tax_rate >= 0 and default_tax_rate <= 100)
+    check (default_tax_rate >= 0 and default_tax_rate <= 100),
+  constraint brand_settings_quote_template_check
+    check (quote_template in ('classic', 'minimal', 'bold', 'editorial'))
 );
 
 create table if not exists public.quote_counters (

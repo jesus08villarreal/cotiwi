@@ -1,7 +1,7 @@
 import { Suspense } from "react"
 import { createClient } from "@/lib/supabase/server"
 import { BrandSettingsForm } from "@/components/brand/brand-settings-form"
-import { logoPublicUrl, mapBrand } from "@/lib/brand"
+import { defaultBrand, logoPublicUrl, mapBrand } from "@/lib/brand"
 
 export const metadata = {
   title: "Marca",
@@ -20,25 +20,14 @@ async function SettingsBody() {
     .eq("user_id", user.id)
     .maybeSingle()
 
-  const brand = brandRow
-    ? mapBrand(brandRow)
-    : {
-        user_id: user.id,
-        business_name: "",
-        logo_path: null,
-        primary_color: "#0F766E",
-        default_tax_rate: 16,
-        currency: "MXN",
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      }
+  const brand = brandRow ? mapBrand(brandRow) : defaultBrand(user.id)
 
   return (
     <div className="space-y-4">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Marca</h1>
         <p className="text-sm text-muted-foreground">
-          Nombre, color, IVA por defecto y logo. Se usan en la vista previa y el PDF.
+          Nombre, color, estilo, IVA y logo. Se usan en la vista previa y el PDF.
         </p>
       </div>
       <BrandSettingsForm

@@ -35,6 +35,8 @@ export type Database = {
           primary_color: string
           default_tax_rate: number
           currency: string
+          quote_template: string
+          onboarding_completed_at: string | null
           created_at: string
           updated_at: string
         }
@@ -45,6 +47,8 @@ export type Database = {
           primary_color?: string
           default_tax_rate?: number
           currency?: string
+          quote_template?: string
+          onboarding_completed_at?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -55,6 +59,8 @@ export type Database = {
           primary_color?: string
           default_tax_rate?: number
           currency?: string
+          quote_template?: string
+          onboarding_completed_at?: string | null
           created_at?: string
           updated_at?: string
         }

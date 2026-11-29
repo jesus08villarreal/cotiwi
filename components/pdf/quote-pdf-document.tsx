@@ -1,7 +1,8 @@
 import { Document, Page, Text, View, Image, StyleSheet } from "@react-pdf/renderer"
 import { formatDateMx, formatMxn } from "@/lib/money"
 import { initials } from "@/lib/brand"
-import type { Quote, QuoteItem } from "@/lib/quotes/types"
+import { parseQuoteTemplate } from "@/lib/quotes/templates"
+import type { Quote, QuoteItem, QuoteTemplateId } from "@/lib/quotes/types"
 
 type Props = {
   quote: Quote
@@ -10,9 +11,10 @@ type Props = {
   primaryColor: string
   logoSrc: string | null
   appLogoSrc?: string | null
+  template?: QuoteTemplateId | string | null
 }
 
-const styles = StyleSheet.create({
+const base = StyleSheet.create({
   page: {
     paddingTop: 54,
     paddingBottom: 48,
@@ -21,29 +23,42 @@ const styles = StyleSheet.create({
     fontSize: 10,
     color: "#0f172a",
   },
-  topBar: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 7,
+  pageMinimal: {
+    paddingTop: 62,
+    paddingBottom: 52,
+    paddingHorizontal: 62,
+    fontFamily: "Helvetica",
+    fontSize: 9,
+    color: "#1e293b",
   },
+  pageEditorial: {
+    paddingTop: 54,
+    paddingBottom: 48,
+    paddingHorizontal: 54,
+    paddingLeft: 62,
+    fontFamily: "Times-Roman",
+    fontSize: 10,
+    color: "#1c1917",
+  },
+  pageBold: {
+    paddingTop: 0,
+    paddingBottom: 48,
+    paddingHorizontal: 0,
+    fontFamily: "Helvetica",
+    fontSize: 10,
+    color: "#0f172a",
+  },
+  topBar: { position: "absolute", top: 0, left: 0, right: 0, height: 7 },
+  sideBar: { position: "absolute", top: 0, bottom: 0, left: 0, width: 8 },
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "flex-start",
     marginBottom: 10,
   },
-  brandRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  logo: {
-    height: 48,
-    width: 48,
-    objectFit: "contain",
-  },
+  brandRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  logo: { height: 48, width: 48, objectFit: "contain" },
+  logoSm: { height: 32, width: 32, objectFit: "contain" },
   monogram: {
     height: 48,
     width: 48,
@@ -54,29 +69,14 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontFamily: "Helvetica-Bold",
   },
-  businessName: {
-    fontSize: 14,
-    fontFamily: "Helvetica-Bold",
-  },
-  quoteNumber: {
-    fontSize: 16,
-    fontFamily: "Helvetica-Bold",
-    textAlign: "right",
-  },
-  muted: {
-    color: "#64748b",
-    fontSize: 9,
-  },
-  rule: {
-    height: 1.5,
-    marginTop: 8,
-    marginBottom: 16,
-  },
-  meta: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: 18,
-  },
+  businessName: { fontSize: 14, fontFamily: "Helvetica-Bold" },
+  businessNameLight: { fontSize: 16, fontFamily: "Helvetica" },
+  businessNameSerif: { fontSize: 20, fontFamily: "Times-Bold" },
+  quoteNumber: { fontSize: 16, fontFamily: "Helvetica-Bold", textAlign: "right" },
+  muted: { color: "#64748b", fontSize: 9 },
+  rule: { height: 1.5, marginTop: 8, marginBottom: 16 },
+  hairline: { height: 0.6, marginTop: 10, marginBottom: 16, backgroundColor: "#e2e8f0" },
+  meta: { flexDirection: "row", justifyContent: "space-between", marginBottom: 18 },
   tableHeader: {
     flexDirection: "row",
     color: "#ffffff",
@@ -84,6 +84,28 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     fontFamily: "Helvetica-Bold",
     fontSize: 8,
+  },
+  tableHeaderQuiet: {
+    flexDirection: "row",
+    color: "#64748b",
+    paddingVertical: 6,
+    paddingHorizontal: 4,
+    fontFamily: "Helvetica",
+    fontSize: 7,
+    letterSpacing: 1.2,
+    borderBottomWidth: 0.8,
+    borderBottomColor: "#94a3b8",
+  },
+  tableHeaderSerif: {
+    flexDirection: "row",
+    color: "#44403c",
+    paddingVertical: 6,
+    paddingHorizontal: 4,
+    fontFamily: "Times-Bold",
+    fontSize: 8,
+    letterSpacing: 1.4,
+    borderBottomWidth: 0.7,
+    borderBottomColor: "#a8a29e",
   },
   row: {
     flexDirection: "row",
@@ -98,16 +120,8 @@ const styles = StyleSheet.create({
   colQty: { width: "10%", textAlign: "right" },
   colPrice: { width: "14%", textAlign: "right" },
   colTotal: { width: "14%", textAlign: "right" },
-  totalsWrap: {
-    marginTop: 16,
-    alignSelf: "flex-end",
-    width: 220,
-  },
-  totalsRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: 4,
-  },
+  totalsWrap: { marginTop: 16, alignSelf: "flex-end", width: 220 },
+  totalsRow: { flexDirection: "row", justifyContent: "space-between", marginBottom: 4 },
   totalStrong: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -118,12 +132,7 @@ const styles = StyleSheet.create({
     fontFamily: "Helvetica-Bold",
     fontSize: 12,
   },
-  notes: {
-    marginTop: 24,
-    fontSize: 9,
-    color: "#334155",
-    lineHeight: 1.4,
-  },
+  notes: { marginTop: 24, fontSize: 9, color: "#334155", lineHeight: 1.4 },
   footer: {
     position: "absolute",
     bottom: 24,
@@ -135,16 +144,8 @@ const styles = StyleSheet.create({
     fontSize: 8,
     color: "#94a3b8",
   },
-  appBrand: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  appLogo: {
-    height: 14,
-    width: 14,
-    objectFit: "contain",
-  },
+  appBrand: { flexDirection: "row", alignItems: "center", gap: 6 },
+  appLogo: { height: 14, width: 14, objectFit: "contain" },
   watermark: {
     position: "absolute",
     top: 320,
@@ -158,7 +159,45 @@ const styles = StyleSheet.create({
     letterSpacing: 6,
     transform: "rotate(-28deg)",
   },
+  boldBanner: {
+    paddingTop: 36,
+    paddingBottom: 22,
+    paddingHorizontal: 54,
+    marginBottom: 22,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-end",
+  },
+  padX: { paddingHorizontal: 54 },
 })
+
+function LogoBlock({
+  logoSrc,
+  businessName,
+  color,
+  small,
+}: {
+  logoSrc: string | null
+  businessName: string
+  color: string
+  small?: boolean
+}) {
+  if (logoSrc) {
+    // eslint-disable-next-line jsx-a11y/alt-text -- @react-pdf/renderer Image has no alt
+    return <Image src={logoSrc} style={small ? base.logoSm : base.logo} />
+  }
+  return (
+    <Text
+      style={[
+        base.monogram,
+        { backgroundColor: color },
+        small ? { height: 32, width: 32, fontSize: 10, paddingTop: 10 } : {},
+      ]}
+    >
+      {initials(businessName)}
+    </Text>
+  )
+}
 
 export function QuotePdfDocument({
   quote,
@@ -167,118 +206,194 @@ export function QuotePdfDocument({
   primaryColor,
   logoSrc,
   appLogoSrc,
+  template,
 }: Props) {
   const color = primaryColor || "#0F766E"
+  const kind = parseQuoteTemplate(template)
   const sorted = [...items].sort((a, b) => a.position - b.position)
+  const pageStyle =
+    kind === "minimal" ? base.pageMinimal : kind === "editorial" ? base.pageEditorial : kind === "bold" ? base.pageBold : base.page
+  const headingFont = kind === "editorial" ? "Times-Bold" : "Helvetica-Bold"
+  const bodyFont = kind === "editorial" ? "Times-Roman" : "Helvetica"
+
+  const tableHeaderStyle =
+    kind === "minimal" ? base.tableHeaderQuiet : kind === "editorial" ? base.tableHeaderSerif : [base.tableHeader, { backgroundColor: color }]
+
+  const footerLeft = kind === "bold" ? 54 : kind === "minimal" ? 62 : 54
 
   return (
     <Document title={`Cotización ${quote.number}`} author={businessName}>
-      <Page size="A4" style={styles.page}>
-        <View style={[styles.topBar, { backgroundColor: color }]} fixed />
+      <Page size="A4" style={pageStyle}>
+        {kind === "classic" ? <View style={[base.topBar, { backgroundColor: color }]} fixed /> : null}
+        {kind === "editorial" ? <View style={[base.sideBar, { backgroundColor: color }]} fixed /> : null}
+
         {quote.status === "draft" ? (
-          <Text fixed style={styles.watermark}>
+          <Text
+            fixed
+            style={[
+              base.watermark,
+              kind === "editorial" ? { fontFamily: "Times-Bold", letterSpacing: 4 } : {},
+              kind === "bold" ? { fontSize: 64, opacity: 0.22 } : {},
+            ]}
+          >
             BORRADOR
           </Text>
         ) : null}
 
-        <View style={styles.header}>
-          <View style={styles.brandRow}>
-            {logoSrc ? (
-              // eslint-disable-next-line jsx-a11y/alt-text -- @react-pdf/renderer Image has no alt
-              <Image src={logoSrc} style={styles.logo} />
-            ) : (
-              <Text style={[styles.monogram, { backgroundColor: color }]}>
-                {initials(businessName)}
-              </Text>
-            )}
-            <View>
-              <Text style={styles.businessName}>{businessName}</Text>
-              <Text style={styles.muted}>Cotización</Text>
+        {kind === "bold" ? (
+          <View style={[base.boldBanner, { backgroundColor: color }]}>
+            <View style={base.brandRow}>
+              <LogoBlock logoSrc={logoSrc} businessName={businessName} color="#0f172a" />
+              <View>
+                <Text style={{ color: "#ffffff", fontSize: 16, fontFamily: "Helvetica-Bold" }}>
+                  {businessName}
+                </Text>
+                <Text style={{ color: "#ffffff", fontSize: 8, letterSpacing: 1.6 }}>COTIZACIÓN</Text>
+              </View>
             </View>
-          </View>
-          <View>
-            <Text style={[styles.quoteNumber, { color }]}>{quote.number}</Text>
-            <Text style={styles.muted}>Vigencia: {formatDateMx(quote.valid_until)}</Text>
-          </View>
-        </View>
-        <View style={[styles.rule, { backgroundColor: color }]} />
-
-        <View style={styles.meta}>
-          <View>
-            <Text style={styles.muted}>Cliente</Text>
-            <Text>{quote.client_name || "—"}</Text>
-            {quote.client_company ? <Text>{quote.client_company}</Text> : null}
-            {quote.client_email ? <Text style={styles.muted}>{quote.client_email}</Text> : null}
-          </View>
-        </View>
-
-        <View style={[styles.tableHeader, { backgroundColor: color }]}>
-          <Text style={styles.colConcept}>CONCEPTO</Text>
-          <Text style={styles.colDesc}>DESCRIPCIÓN</Text>
-          <Text style={styles.colQty}>CANT.</Text>
-          <Text style={styles.colPrice}>P. UNITARIO</Text>
-          <Text style={styles.colTotal}>IMPORTE</Text>
-        </View>
-
-        {sorted.length === 0 ? (
-          <View style={styles.row}>
-            <Text>Sin ítems</Text>
+            <View>
+              <Text style={{ color: "#ffffff", fontSize: 22, fontFamily: "Helvetica-Bold", textAlign: "right" }}>
+                {quote.number}
+              </Text>
+              <Text style={{ color: "#ffffff", fontSize: 8, textAlign: "right" }}>
+                Vigencia: {formatDateMx(quote.valid_until)}
+              </Text>
+            </View>
           </View>
         ) : (
-          sorted.map((item, index) => (
-            <View
-              key={item.id}
-              style={[styles.row, { backgroundColor: index % 2 === 0 ? "#f8fafc" : "#ffffff" }]}
-              wrap={false}
-            >
-              <Text style={styles.colConcept}>{item.concept || "—"}</Text>
-              <Text style={styles.colDesc}>{item.description || ""}</Text>
-              <Text style={styles.colQty}>{item.quantity}</Text>
-              <Text style={styles.colPrice}>{formatMxn(item.unit_price)}</Text>
-              <Text style={styles.colTotal}>{formatMxn(item.line_total)}</Text>
-            </View>
-          ))
+          <View style={base.header}>
+            {kind === "minimal" ? (
+              <>
+                <View>
+                  <LogoBlock logoSrc={logoSrc} businessName={businessName} color={color} small />
+                  <Text style={[base.businessNameLight, { marginTop: 10 }]}>{businessName}</Text>
+                  <Text style={[base.muted, { letterSpacing: 2, fontSize: 8 }]}>COTIZACIÓN</Text>
+                </View>
+                <View>
+                  <Text style={[base.quoteNumber, { color, fontFamily: "Helvetica", fontSize: 12 }]}>
+                    {quote.number}
+                  </Text>
+                  <Text style={base.muted}>Vigencia {formatDateMx(quote.valid_until)}</Text>
+                </View>
+              </>
+            ) : kind === "editorial" ? (
+              <>
+                <View>
+                  <Text style={[base.muted, { letterSpacing: 2, fontSize: 8 }]}>COTIZACIÓN</Text>
+                  <Text style={base.businessNameSerif}>{businessName}</Text>
+                </View>
+                <View>
+                  <LogoBlock logoSrc={logoSrc} businessName={businessName} color={color} small />
+                  <Text style={{ fontSize: 14, fontFamily: "Times-Bold", textAlign: "right", marginTop: 6 }}>
+                    {quote.number}
+                  </Text>
+                  <Text style={base.muted}>Vigencia: {formatDateMx(quote.valid_until)}</Text>
+                </View>
+              </>
+            ) : (
+              <>
+                <View style={base.brandRow}>
+                  <LogoBlock logoSrc={logoSrc} businessName={businessName} color={color} />
+                  <View>
+                    <Text style={base.businessName}>{businessName}</Text>
+                    <Text style={base.muted}>Cotización</Text>
+                  </View>
+                </View>
+                <View>
+                  <Text style={[base.quoteNumber, { color }]}>{quote.number}</Text>
+                  <Text style={base.muted}>Vigencia: {formatDateMx(quote.valid_until)}</Text>
+                </View>
+              </>
+            )}
+          </View>
         )}
 
-        <View style={styles.totalsWrap}>
-          <View style={styles.totalsRow}>
-            <Text style={styles.muted}>Subtotal</Text>
-            <Text>{formatMxn(quote.subtotal)}</Text>
-          </View>
-          {quote.discount_amount > 0 ? (
-            <View style={styles.totalsRow}>
-              <Text style={styles.muted}>Descuento</Text>
-              <Text>-{formatMxn(quote.discount_amount)}</Text>
-            </View>
-          ) : null}
-          <View style={styles.totalsRow}>
-            <Text style={styles.muted}>IVA {quote.tax_rate}%</Text>
-            <Text>{formatMxn(quote.tax_amount)}</Text>
-          </View>
-          <View style={styles.totalStrong}>
-            <Text>Total MXN</Text>
-            <Text>{formatMxn(quote.total)}</Text>
+        {kind === "classic" ? <View style={[base.rule, { backgroundColor: color }]} /> : null}
+        {kind === "minimal" ? <View style={base.hairline} /> : null}
+
+        <View style={[base.meta, kind === "bold" ? base.padX : {}]}>
+          <View>
+            <Text style={base.muted}>Cliente</Text>
+            <Text>{quote.client_name || "—"}</Text>
+            {quote.client_company ? <Text>{quote.client_company}</Text> : null}
+            {quote.client_email ? <Text style={base.muted}>{quote.client_email}</Text> : null}
           </View>
         </View>
 
-        {quote.notes ? (
-          <View style={styles.notes}>
-            <Text style={{ fontFamily: "Helvetica-Bold", marginBottom: 4 }}>Notas y condiciones</Text>
-            <Text>{quote.notes}</Text>
+        <View style={kind === "bold" ? base.padX : {}}>
+          <View style={tableHeaderStyle}>
+            <Text style={base.colConcept}>CONCEPTO</Text>
+            <Text style={base.colDesc}>DESCRIPCIÓN</Text>
+            <Text style={base.colQty}>CANT.</Text>
+            <Text style={base.colPrice}>P. UNITARIO</Text>
+            <Text style={base.colTotal}>IMPORTE</Text>
           </View>
-        ) : null}
 
-        <View style={styles.footer} fixed>
-          <View style={styles.appBrand}>
+          {sorted.length === 0 ? (
+            <View style={base.row}>
+              <Text>Sin ítems</Text>
+            </View>
+          ) : (
+            sorted.map((item, index) => (
+              <View
+                key={item.id}
+                style={[
+                  base.row,
+                  kind === "minimal" || kind === "editorial"
+                    ? { backgroundColor: "#ffffff", paddingHorizontal: 4 }
+                    : { backgroundColor: index % 2 === 0 ? "#f8fafc" : "#ffffff" },
+                ]}
+                wrap={false}
+              >
+                <Text style={[base.colConcept, kind === "editorial" ? { fontFamily: "Times-Bold" } : {}]}>
+                  {item.concept || "—"}
+                </Text>
+                <Text style={base.colDesc}>{item.description || ""}</Text>
+                <Text style={base.colQty}>{item.quantity}</Text>
+                <Text style={base.colPrice}>{formatMxn(item.unit_price)}</Text>
+                <Text style={base.colTotal}>{formatMxn(item.line_total)}</Text>
+              </View>
+            ))
+          )}
+
+          <View style={base.totalsWrap}>
+            <View style={base.totalsRow}>
+              <Text style={base.muted}>Subtotal</Text>
+              <Text>{formatMxn(quote.subtotal)}</Text>
+            </View>
+            {quote.discount_amount > 0 ? (
+              <View style={base.totalsRow}>
+                <Text style={base.muted}>Descuento</Text>
+                <Text>-{formatMxn(quote.discount_amount)}</Text>
+              </View>
+            ) : null}
+            <View style={base.totalsRow}>
+              <Text style={base.muted}>IVA {quote.tax_rate}%</Text>
+              <Text>{formatMxn(quote.tax_amount)}</Text>
+            </View>
+            <View style={[base.totalStrong, { fontFamily: headingFont, color: kind === "minimal" ? "#0f172a" : color }]}>
+              <Text>Total MXN</Text>
+              <Text>{formatMxn(quote.total)}</Text>
+            </View>
+          </View>
+
+          {quote.notes ? (
+            <View style={base.notes}>
+              <Text style={{ fontFamily: headingFont, marginBottom: 4 }}>Notas y condiciones</Text>
+              <Text style={{ fontFamily: bodyFont }}>{quote.notes}</Text>
+            </View>
+          ) : null}
+        </View>
+
+        <View style={[base.footer, { left: footerLeft, right: footerLeft }]} fixed>
+          <View style={base.appBrand}>
             {appLogoSrc ? (
               // eslint-disable-next-line jsx-a11y/alt-text -- @react-pdf/renderer Image has no alt
-              <Image src={appLogoSrc} style={styles.appLogo} />
+              <Image src={appLogoSrc} style={base.appLogo} />
             ) : null}
             <Text>Generado con Cotiwi</Text>
           </View>
-          <Text
-            render={({ pageNumber, totalPages }) => `Página ${pageNumber} de ${totalPages}`}
-          />
+          <Text render={({ pageNumber, totalPages }) => `Página ${pageNumber} de ${totalPages}`} />
         </View>
       </Page>
     </Document>

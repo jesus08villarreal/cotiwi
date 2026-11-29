@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import type { Database } from "@/types/database"
 import type { BrandSettings } from "@/lib/quotes/types"
+import { parseQuoteTemplate } from "@/lib/quotes/templates"
 
 export const BRAND_BUCKET = "brand-assets"
 export const DEFAULT_PRIMARY_COLOR = "#0F766E"
@@ -41,5 +42,22 @@ export function mapBrand(
   return {
     ...row,
     default_tax_rate: Number(row.default_tax_rate),
+    quote_template: parseQuoteTemplate(row.quote_template),
+    onboarding_completed_at: row.onboarding_completed_at,
+  }
+}
+
+export function defaultBrand(userId: string): BrandSettings {
+  return {
+    user_id: userId,
+    business_name: "",
+    logo_path: null,
+    primary_color: DEFAULT_PRIMARY_COLOR,
+    default_tax_rate: 16,
+    currency: "MXN",
+    quote_template: "classic",
+    onboarding_completed_at: null,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
   }
 }

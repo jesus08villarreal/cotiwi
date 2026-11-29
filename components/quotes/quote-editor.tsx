@@ -26,7 +26,14 @@ import { createClient } from "@/lib/supabase/client"
 import { calculateTotals, canMarkFinal, lineTotal } from "@/lib/quotes/calculations"
 import { duplicateQuote } from "@/lib/quotes/duplicate"
 import { STATUS_LABEL } from "@/lib/quotes/status"
-import type { DiscountType, Quote, QuoteItem, QuoteStatus, SuggestedItem } from "@/lib/quotes/types"
+import type {
+  DiscountType,
+  Quote,
+  QuoteItem,
+  QuoteStatus,
+  QuoteTemplateId,
+  SuggestedItem,
+} from "@/lib/quotes/types"
 
 type SaveState = "idle" | "saving" | "saved" | "error"
 
@@ -36,6 +43,7 @@ type Props = {
   businessName: string
   primaryColor: string
   logoUrl: string | null
+  template?: QuoteTemplateId
 }
 
 export function QuoteEditor({
@@ -44,6 +52,7 @@ export function QuoteEditor({
   businessName,
   primaryColor,
   logoUrl,
+  template = "classic",
 }: Props) {
   const router = useRouter()
   const supabase = useMemo(() => createClient(), [])
@@ -333,6 +342,7 @@ export function QuoteEditor({
       businessName={businessName}
       primaryColor={primaryColor}
       logoUrl={logoUrl}
+      template={template}
     />
   )
 
@@ -380,6 +390,7 @@ export function QuoteEditor({
             businessName={businessName}
             primaryColor={primaryColor}
             logoUrl={logoUrl}
+            template={template}
           />
         </div>
       </div>
@@ -414,6 +425,7 @@ export function QuoteEditor({
             businessName={businessName}
             primaryColor={primaryColor}
             logoUrl={logoUrl}
+            template={template}
             className="w-full"
           />
         </div>

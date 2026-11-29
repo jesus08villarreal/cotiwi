@@ -8,6 +8,8 @@ import { ColorPicker } from "@/components/brand/color-picker"
 import { LogoUploader } from "@/components/brand/logo-uploader"
 import { createClient } from "@/lib/supabase/client"
 import { isHexColor } from "@/lib/brand"
+import { TemplatePicker } from "@/components/onboarding/template-picker"
+import { parseQuoteTemplate } from "@/lib/quotes/templates"
 import type { BrandSettings } from "@/lib/quotes/types"
 
 type Props = {
@@ -32,6 +34,7 @@ export function BrandSettingsForm({ userId, initial, initialLogoUrl }: Props) {
         business_name: next.business_name,
         primary_color: color,
         default_tax_rate: next.default_tax_rate,
+        quote_template: parseQuoteTemplate(next.quote_template),
       })
       .eq("user_id", userId)
     if (error) {
@@ -58,7 +61,7 @@ export function BrandSettingsForm({ userId, initial, initialLogoUrl }: Props) {
   }, [])
 
   return (
-    <div className="max-w-xl space-y-6 rounded-2xl bg-white p-6 ring-1 ring-foreground/10">
+    <div className="max-w-2xl space-y-6 rounded-2xl bg-white p-6 ring-1 ring-foreground/10">
       <p className="text-xs text-muted-foreground">{saveLabel}</p>
       <div className="space-y-1.5">
         <Label htmlFor="business_name">Nombre del negocio</Label>
@@ -73,6 +76,14 @@ export function BrandSettingsForm({ userId, initial, initialLogoUrl }: Props) {
         value={brand.primary_color}
         onChange={(primary_color) => schedule({ ...brand, primary_color })}
       />
+      <div className="space-y-2">
+        <Label>Estilo de cotización</Label>
+        <TemplatePicker
+          value={parseQuoteTemplate(brand.quote_template)}
+          color={isHexColor(brand.primary_color) ? brand.primary_color : "#0F766E"}
+          onChange={(quote_template) => schedule({ ...brand, quote_template })}
+        />
+      </div>
       <div className="space-y-1.5">
         <Label htmlFor="default_tax_rate">IVA por defecto (%)</Label>
         <Input

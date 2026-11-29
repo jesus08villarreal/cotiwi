@@ -105,6 +105,7 @@ export function QuoteList({
         businessName,
         primaryColor: brand.primary_color,
         logoUrl,
+        template: brand.quote_template,
       })
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "No se pudo generar el PDF")
@@ -155,15 +156,18 @@ export function QuoteList({
       ) : null}
 
       {visible.length === 0 ? (
-        <div className="rounded-2xl bg-white px-6 py-16 text-center ring-1 ring-foreground/10">
-          <img src={APP_LOGO_SRC} alt="" className="mx-auto mb-4 h-16 w-auto" />
-          <h2 className="text-lg font-medium">Crea tu primera cotización</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            En unos 10 segundos tienes un PDF listo para enviar: marca, ítems e IVA 16 %.
-          </p>
-          <Link href="/app/quotes/new" className={cn(buttonVariants(), "mt-5")}>
-            Crear cotización
-          </Link>
+        <div className="overflow-hidden rounded-3xl bg-white ring-1 ring-foreground/10">
+          <div className="h-1.5 bg-teal-700" />
+          <div className="px-6 py-16 text-center">
+            <img src={APP_LOGO_SRC} alt="" className="mx-auto mb-4 h-16 w-auto" />
+            <h2 className="text-lg font-medium tracking-tight">Aún no hay cotizaciones</h2>
+            <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
+              Crea una, agrega ítems y descarga el PDF. El IVA 16 % y tu marca ya van incluidos.
+            </p>
+            <Link href="/app/quotes/new" className={cn(buttonVariants(), "mt-5")}>
+              Crear cotización
+            </Link>
+          </div>
         </div>
       ) : (
         <div className="overflow-x-auto rounded-2xl bg-white ring-1 ring-foreground/10">

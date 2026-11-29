@@ -3,7 +3,7 @@ import { Suspense } from "react"
 import { createClient } from "@/lib/supabase/server"
 import { QuoteEditor } from "@/components/quotes/quote-editor"
 import { mapQuote, mapQuoteItem } from "@/lib/quotes/duplicate"
-import { businessDisplayName, logoPublicUrl, mapBrand } from "@/lib/brand"
+import { businessDisplayName, defaultBrand, logoPublicUrl, mapBrand } from "@/lib/brand"
 
 export const metadata = {
   title: "Editor de cotización",
@@ -28,18 +28,7 @@ async function EditorBody({ id }: { id: string }) {
 
   const quote = mapQuote(quoteRow)
   const items = (itemRows ?? []).map(mapQuoteItem)
-  const brand = brandRow
-    ? mapBrand(brandRow)
-    : {
-        user_id: user.id,
-        business_name: "",
-        logo_path: null,
-        primary_color: "#0F766E",
-        default_tax_rate: 16,
-        currency: "MXN",
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      }
+  const brand = brandRow ? mapBrand(brandRow) : defaultBrand(user.id)
 
   return (
     <QuoteEditor
@@ -48,6 +37,7 @@ async function EditorBody({ id }: { id: string }) {
       businessName={businessDisplayName(brand, profile?.full_name)}
       primaryColor={brand.primary_color}
       logoUrl={logoPublicUrl(supabase, brand.logo_path)}
+      template={brand.quote_template}
     />
   )
 }

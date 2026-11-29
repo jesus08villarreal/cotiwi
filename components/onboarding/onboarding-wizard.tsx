@@ -1,8 +1,7 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import { useRouter } from "next/navigation"
-import { CheckIcon, Loader2Icon, SparklesIcon } from "lucide-react"
+import { CheckIcon, Loader2Icon } from "lucide-react"
 import { toast } from "sonner"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -10,26 +9,40 @@ import { Label } from "@/components/ui/label"
 import { ColorPicker } from "@/components/brand/color-picker"
 import { LogoUploader } from "@/components/brand/logo-uploader"
 import { QuotePreview } from "@/components/pdf/quote-preview"
-import { QuotePdfDownload } from "@/components/pdf/quote-pdf-download"
+import { TemplatePicker } from "@/components/onboarding/template-picker"
 import { createClient } from "@/lib/supabase/client"
 import { DEFAULT_PRIMARY_COLOR, isHexColor } from "@/lib/brand"
 import { APP_LOGO_SRC, APP_NAME } from "@/lib/product"
-import {
-  DEMO_CLIENT,
-  needsOnboarding,
-} from "@/lib/onboarding"
+import { DEMO_CLIENT } from "@/lib/onboarding"
 import { markOnboardingDone } from "@/lib/getting-started"
 import { createDemoQuote } from "@/lib/quotes/create-demo"
-import type { BrandSettings, Quote, QuoteItem } from "@/lib/quotes/types"
+import { buildDemoPreview } from "@/lib/quotes/preview-quote"
+import { parseQuoteTemplate } from "@/lib/quotes/templates"
+import type { BrandSettings, QuoteTemplateId } from "@/lib/quotes/types"
 import { cn } from "cn"
 import Link from "next/link"
 
 type Step = 1 | 2 | 3
 
-const STEPS: { n: Step; label: string }[] = [
-  { n: 1, label: "Tu marca" },
-  { n: 2, label: "Cliente" },
-  { n: 3, label: "Tu PDF" },
+const STEPS: { n: Step; label: string; title: string; hint: string }[] = [
+  {
+    n: 1,
+    label: "Marca",
+    title: "Así se ve tu negocio",
+    hint: "Nombre, logo y color. La preview de la derecha cambia al instante.",
+  },
+  {
+    n: 2,
+    label: "Estilo",
+    title: "Elige el look de tus cotizaciones",
+    hint: "Tipografía, tabla y encabezado. Puedes cambiarlo después en Marca.",
+  },
+  {
+    n: 3,
+    label: "PDF",
+    title: "Ítems, IVA y BORRADOR",
+    hint: "Aprende qué verá tu cliente antes de enviar.",
+  },
 ]
 
 type Props = {
@@ -37,20 +50,12 @@ type Props = {
   profileName: string | null
   initialBrand: BrandSettings
   initialLogoUrl: string | null
-  initialStep?: Step
 }
 
-export function OnboardingWizard({
-  userId,
-  profileName,
-  initialBrand,
-  initialLogoUrl,
-  initialStep = 1,
-}: Props) {
-  const router = useRouter()
+export function OnboardingWizard({ userId, profileName, initialBrand, initialLogoUrl }: Props) {
   const supabase = useMemo(() => createClient(), [])
-  const defaultName = initialBrand.business_name.trim() || profileName?.trim() || "Mi negocio"
-  const [step, setStep] = useState<Step>(initialStep)
+  const defaultName = initialBrand.business_name.trim() || profileName?.trim() || ""
+  const [step, setStep] = useState<Step>(1)
   const [busy, setBusy] = useState(false)
   const [businessName, setBusinessName] = useState(defaultName)
   const [primaryColor, setPrimaryColor] = useState(
@@ -58,41 +63,50 @@ export function OnboardingWizard({
   )
   const [logoPath, setLogoPath] = useState(initialBrand.logo_path)
   const [logoUrl, setLogoUrl] = useState(initialLogoUrl)
-  const [useExample, setUseExample] = useState(true)
-  const [clientName, setClientName] = useState(DEMO_CLIENT.name)
-  const [clientEmail, setClientEmail] = useState(DEMO_CLIENT.email)
-  const [clientCompany, setClientCompany] = useState(DEMO_CLIENT.company)
-  const [quote, setQuote] = useState<Quote | null>(null)
-  const [items, setItems] = useState<QuoteItem[]>([])
+  const [template, setTemplate] = useState<QuoteTemplateId>(
+    parseQuoteTemplate(initialBrand.quote_template)
+  )
+  const [asFinal, setAsFinal] = useState(false)
+  const [demoId, setDemoId] = useState<string | null>(null)
 
-  const savedName = businessName.trim() || defaultName
+  const savedName = businessName.trim() || "Mi negocio"
   const color = isHexColor(primaryColor) ? primaryColor : DEFAULT_PRIMARY_COLOR
+  const preview = useMemo(
+    () =>
+      buildDemoPreview({
+        status: asFinal ? "final" : "draft",
+        clientName: DEMO_CLIENT.name,
+        clientEmail: DEMO_CLIENT.email,
+        clientCompany: DEMO_CLIENT.company,
+      }),
+    [asFinal]
+  )
+  const current = STEPS[step - 1]
 
-  async function saveBrand(name: string) {
+  async function saveBrand(extra?: { completed?: boolean }) {
     const { error } = await supabase
       .from("brand_settings")
       .update({
-        business_name: name,
+        business_name: savedName,
         primary_color: color,
         default_tax_rate: 16,
         currency: "MXN",
         logo_path: logoPath,
+        quote_template: template,
+        onboarding_completed_at: extra?.completed ? new Date().toISOString() : null,
       })
       .eq("user_id", userId)
     if (error) throw new Error(error.message)
   }
 
-  async function finishStep1(skip: boolean) {
+  async function finishStep1() {
+    if (!businessName.trim()) {
+      toast.error("Escribe el nombre de tu negocio")
+      return
+    }
     setBusy(true)
     try {
-      const name = skip ? defaultName : savedName
-      if (!skip && !businessName.trim()) {
-        toast.error("Escribe el nombre de tu negocio o usa “Saltar”")
-        setBusy(false)
-        return
-      }
-      await saveBrand(name)
-      setBusinessName(name)
+      await saveBrand()
       setStep(2)
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "No se pudo guardar tu marca")
@@ -101,39 +115,25 @@ export function OnboardingWizard({
     }
   }
 
-  function applyExample(next: boolean) {
-    setUseExample(next)
-    if (next) {
-      setClientName(DEMO_CLIENT.name)
-      setClientEmail(DEMO_CLIENT.email)
-      setClientCompany(DEMO_CLIENT.company)
-    } else {
-      setClientName("")
-      setClientEmail("")
-      setClientCompany("")
+  async function finishStep2() {
+    setBusy(true)
+    try {
+      await saveBrand()
+      setStep(3)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "No se pudo guardar el estilo")
+    } finally {
+      setBusy(false)
     }
   }
 
-  async function finishStep2() {
-    const name = clientName.trim()
-    if (!name) {
-      toast.error("Escribe el nombre del cliente o usa el ejemplo")
-      return
-    }
+  async function completeOnboarding() {
     setBusy(true)
     try {
-      if (needsOnboarding(businessName)) {
-        await saveBrand(savedName)
-      }
-      const demo = await createDemoQuote(supabase, userId, {
-        name,
-        email: clientEmail.trim(),
-        company: clientCompany.trim(),
-      })
-      setQuote(demo.quote)
-      setItems(demo.items)
+      const demo = await createDemoQuote(supabase, userId, DEMO_CLIENT)
+      await saveBrand({ completed: true })
       markOnboardingDone()
-      setStep(3)
+      setDemoId(demo.quote.id)
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "No se pudo crear el ejemplo")
     } finally {
@@ -142,22 +142,25 @@ export function OnboardingWizard({
   }
 
   return (
-    <div className="mx-auto max-w-3xl">
-      <div className="mb-8 text-center">
-        <img src={APP_LOGO_SRC} alt={APP_NAME} className="mx-auto mb-3 h-12 w-auto" />
-        <h1 className="text-2xl font-semibold tracking-tight">Listo en tres pasos</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          En unos 10 segundos tienes una cotización con IVA 16 % y un PDF para enviar.
-        </p>
+    <div className="mx-auto max-w-6xl">
+      <div className="mb-8 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <img src={APP_LOGO_SRC} alt={APP_NAME} className="h-10 w-auto" />
+          <div>
+            <p className="text-xs font-medium uppercase tracking-[0.2em] text-teal-800">
+              Paso {step} de 3
+            </p>
+            <h1 className="text-2xl font-semibold tracking-tight">{current.title}</h1>
+          </div>
+        </div>
       </div>
 
-      <ol className="mb-8 flex items-center justify-center gap-2 text-sm">
+      <ol className="mb-8 flex items-center gap-2 text-sm">
         {STEPS.map((item, index) => (
-          <li key={item.n} className="flex items-center gap-2">
-            {index > 0 ? <span className="hidden w-8 border-t sm:block" /> : null}
+          <li key={item.n} className="flex flex-1 items-center gap-2">
             <span
               className={cn(
-                "flex size-7 items-center justify-center rounded-full text-xs font-medium",
+                "flex size-7 items-center justify-center rounded-full text-xs font-medium transition-colors",
                 step === item.n
                   ? "bg-teal-700 text-white"
                   : step > item.n
@@ -167,157 +170,169 @@ export function OnboardingWizard({
             >
               {step > item.n ? <CheckIcon className="size-3.5" /> : item.n}
             </span>
-            <span className={step === item.n ? "font-medium" : "text-muted-foreground"}>
+            <span className={cn("hidden sm:inline", step === item.n ? "font-medium" : "text-muted-foreground")}>
               {item.label}
             </span>
+            {index < STEPS.length - 1 ? (
+              <span className="mx-1 hidden h-px flex-1 bg-border sm:block" />
+            ) : null}
           </li>
         ))}
       </ol>
 
-      {step === 1 ? (
-        <section className="space-y-5 rounded-2xl bg-white p-6 ring-1 ring-foreground/10">
-          <div className="space-y-1.5">
-            <Label htmlFor="business_name">Nombre del negocio</Label>
-            <Input
-              id="business_name"
-              value={businessName}
-              onChange={(event) => setBusinessName(event.target.value)}
-              placeholder="Estudio Norte"
-              autoFocus
-            />
-          </div>
-          <ColorPicker value={primaryColor} onChange={setPrimaryColor} />
-          <LogoUploader
-            userId={userId}
-            logoPath={logoPath}
-            logoUrl={logoUrl}
-            onUploaded={(path, url) => {
-              setLogoPath(path)
-              setLogoUrl(url)
-            }}
-            onRemoved={() => {
-              setLogoPath(null)
-              setLogoUrl(null)
-            }}
-          />
-          <p className="text-xs text-muted-foreground">
-            Si omites el logo, el PDF usa tus iniciales. Color e IVA 16 % ya vienen listos.
-          </p>
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <Button type="button" variant="ghost" disabled={busy} onClick={() => void finishStep1(true)}>
-              Saltar, usar valores de {APP_NAME}
-            </Button>
-            <Button type="button" disabled={busy} onClick={() => void finishStep1(false)}>
-              {busy ? <Loader2Icon className="animate-spin" /> : null}
-              Continuar
-            </Button>
-          </div>
-        </section>
-      ) : null}
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
+        <section className="animate-in fade-in slide-in-from-bottom-2 space-y-5 duration-300">
+          <p className="text-sm text-muted-foreground">{current.hint}</p>
 
-      {step === 2 ? (
-        <section className="space-y-5 rounded-2xl bg-white p-6 ring-1 ring-foreground/10">
-          <div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              size="sm"
-              variant={useExample ? "default" : "outline"}
-              onClick={() => applyExample(true)}
-            >
-              <SparklesIcon />
-              Usar ejemplo
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant={!useExample ? "default" : "outline"}
-              onClick={() => applyExample(false)}
-            >
-              Mi primer cliente
-            </Button>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="client_name">Nombre del cliente</Label>
-            <Input
-              id="client_name"
-              value={clientName}
-              onChange={(event) => setClientName(event.target.value)}
-              placeholder="Ana Pérez"
-            />
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="client_email">Correo</Label>
-              <Input
-                id="client_email"
-                type="email"
-                value={clientEmail}
-                onChange={(event) => setClientEmail(event.target.value)}
-                placeholder="cliente@empresa.mx"
+          {step === 1 ? (
+            <div className="space-y-5 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-foreground/10">
+              <div className="space-y-1.5">
+                <Label htmlFor="business_name">Nombre del negocio</Label>
+                <Input
+                  id="business_name"
+                  value={businessName}
+                  onChange={(event) => setBusinessName(event.target.value)}
+                  placeholder="Estudio Norte"
+                  autoFocus
+                />
+              </div>
+              <ColorPicker value={primaryColor} onChange={setPrimaryColor} />
+              <LogoUploader
+                userId={userId}
+                logoPath={logoPath}
+                logoUrl={logoUrl}
+                onUploaded={(path, url) => {
+                  setLogoPath(path)
+                  setLogoUrl(url)
+                }}
+                onRemoved={() => {
+                  setLogoPath(null)
+                  setLogoUrl(null)
+                }}
               />
+              <p className="text-xs text-muted-foreground">
+                Si omites el logo, usamos tus iniciales. El color pinta encabezados, tabla y totales.
+              </p>
+              <div className="flex justify-end">
+                <Button type="button" disabled={busy} onClick={() => void finishStep1()}>
+                  {busy ? <Loader2Icon className="animate-spin" /> : null}
+                  Continuar
+                </Button>
+              </div>
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="client_company">Empresa (opcional)</Label>
-              <Input
-                id="client_company"
-                value={clientCompany}
-                onChange={(event) => setClientCompany(event.target.value)}
-                placeholder="Empresa"
-              />
-            </div>
-          </div>
-          <p className="text-xs text-muted-foreground">
-            Preparamos una cotización demo con ítems, notas e IVA. Luego la editas o descargas el PDF.
-          </p>
-          <div className="flex justify-end">
-            <Button type="button" disabled={busy} onClick={() => void finishStep2()}>
-              {busy ? <Loader2Icon className="animate-spin" /> : null}
-              Ver mi cotización
-            </Button>
-          </div>
-        </section>
-      ) : null}
+          ) : null}
 
-      {step === 3 && quote ? (
-        <section className="space-y-5">
-          <div className="rounded-2xl bg-teal-50 px-4 py-3 text-sm text-teal-950">
-            Listo. Esta es una cotización de ejemplo con tu marca. Edítala, descárgala o crea otra.
-          </div>
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <Link
-              href={`/app/quotes/${quote.id}`}
-              className={cn(buttonVariants(), "justify-center")}
-            >
-              Editar
-            </Link>
-            <QuotePdfDownload
-              quote={quote}
-              items={items}
+          {step === 2 ? (
+            <div className="space-y-5 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-foreground/10">
+              <TemplatePicker value={template} color={color} onChange={setTemplate} />
+              <p className="text-xs text-muted-foreground">
+                Clásico es el más seguro. Minimal respira. Bold se ve caro en una sola pantalla. Editorial
+                usa serifa, como una revista.
+              </p>
+              <div className="flex justify-between">
+                <Button type="button" variant="ghost" disabled={busy} onClick={() => setStep(1)}>
+                  Atrás
+                </Button>
+                <Button type="button" disabled={busy} onClick={() => void finishStep2()}>
+                  {busy ? <Loader2Icon className="animate-spin" /> : null}
+                  Continuar
+                </Button>
+              </div>
+            </div>
+          ) : null}
+
+          {step === 3 ? (
+            <div className="space-y-5 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-foreground/10">
+              <ul className="space-y-3 text-sm">
+                <li>
+                  <span className="font-medium">Ítems.</span>{" "}
+                  <span className="text-muted-foreground">
+                    Cada fila es un concepto con cantidad y precio. Cotiwi arma subtotal y total.
+                  </span>
+                </li>
+                <li>
+                  <span className="font-medium">IVA 16 %.</span>{" "}
+                  <span className="text-muted-foreground">
+                    México por defecto. Se desglosa solo; no lo calculas a mano.
+                  </span>
+                </li>
+                <li>
+                  <span className="font-medium">BORRADOR.</span>{" "}
+                  <span className="text-muted-foreground">
+                    La marca de agua cubre el PDF mientras está en draft. Al marcarla como final,
+                    desaparece.
+                  </span>
+                </li>
+              </ul>
+              <div className="flex rounded-xl bg-slate-50 p-1 ring-1 ring-foreground/10">
+                <button
+                  type="button"
+                  className={cn(
+                    "flex-1 rounded-lg px-3 py-2 text-sm transition-colors",
+                    !asFinal ? "bg-white font-medium shadow-sm" : "text-muted-foreground"
+                  )}
+                  onClick={() => setAsFinal(false)}
+                >
+                  Ver BORRADOR
+                </button>
+                <button
+                  type="button"
+                  className={cn(
+                    "flex-1 rounded-lg px-3 py-2 text-sm transition-colors",
+                    asFinal ? "bg-white font-medium shadow-sm" : "text-muted-foreground"
+                  )}
+                  onClick={() => setAsFinal(true)}
+                >
+                  Ver final
+                </button>
+              </div>
+
+              {demoId ? (
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <Link
+                    href={`/app/quotes/${demoId}`}
+                    className={cn(buttonVariants(), "justify-center")}
+                  >
+                    Abrir cotización demo
+                  </Link>
+                  <Link
+                    href="/app/quotes/new"
+                    className={cn(buttonVariants({ variant: "outline" }), "justify-center")}
+                  >
+                    Crear una nueva
+                  </Link>
+                </div>
+              ) : (
+                <div className="flex justify-between">
+                  <Button type="button" variant="ghost" disabled={busy} onClick={() => setStep(2)}>
+                    Atrás
+                  </Button>
+                  <Button type="button" disabled={busy} onClick={() => void completeOnboarding()}>
+                    {busy ? <Loader2Icon className="animate-spin" /> : null}
+                    Crear mi demo
+                  </Button>
+                </div>
+              )}
+            </div>
+          ) : null}
+        </section>
+
+        <aside className="lg:sticky lg:top-20">
+          <p className="mb-3 text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">
+            Preview en vivo
+          </p>
+          <div className="origin-top scale-[0.92] sm:scale-100">
+            <QuotePreview
+              quote={preview.quote}
+              items={preview.items}
               businessName={savedName}
               primaryColor={color}
               logoUrl={logoUrl}
+              template={template}
             />
-            <Link
-              href="/app/quotes/new"
-              className={cn(buttonVariants({ variant: "outline" }), "justify-center")}
-            >
-              Crear otra
-            </Link>
           </div>
-          <QuotePreview
-            quote={quote}
-            items={items}
-            businessName={savedName}
-            primaryColor={color}
-            logoUrl={logoUrl}
-          />
-          <div className="text-center">
-            <Button type="button" variant="link" onClick={() => router.push("/app")}>
-              Ir al panel
-            </Button>
-          </div>
-        </section>
-      ) : null}
+        </aside>
+      </div>
     </div>
   )
 }

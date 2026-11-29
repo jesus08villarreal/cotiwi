@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr"
 import { NextResponse, type NextRequest } from "next/server"
 import { getSupabaseAnonKey, getSupabaseUrl } from "@/lib/supabase/env"
+import { needsOnboarding } from "@/lib/onboarding"
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request })
@@ -28,6 +29,7 @@ export async function updateSession(request: NextRequest) {
 
   const path = request.nextUrl.pathname
   const isApp = path === "/app" || path.startsWith("/app/")
+  const isOnboarding = path === "/app/onboarding" || path.startsWith("/app/onboarding/")
   const isAuthPage =
     path === "/login" ||
     path === "/signup" ||
@@ -48,13 +50,13 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url)
   }
 
-  if (user && path === "/app") {
+  if (user && isApp && !isOnboarding) {
     const { data: brand } = await supabase
       .from("brand_settings")
-      .select("business_name")
+      .select("business_name, onboarding_completed_at")
       .eq("user_id", user.id)
       .maybeSingle()
-    if (!brand?.business_name?.trim()) {
+    if (needsOnboarding(brand)) {
       const url = request.nextUrl.clone()
       url.pathname = "/app/onboarding"
       url.search = ""

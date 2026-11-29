@@ -10,7 +10,8 @@ import { logoToDataUrl } from "@/lib/logo-data"
 import { quotePdfFilename } from "@/lib/slug"
 import { markPdfDownloaded } from "@/lib/getting-started"
 import { APP_LOGO_SRC } from "@/lib/product"
-import type { Quote, QuoteItem } from "@/lib/quotes/types"
+import { parseQuoteTemplate } from "@/lib/quotes/templates"
+import type { Quote, QuoteItem, QuoteTemplateId } from "@/lib/quotes/types"
 
 type Props = {
   quote: Quote
@@ -18,6 +19,7 @@ type Props = {
   businessName: string
   primaryColor: string
   logoUrl: string | null
+  template?: QuoteTemplateId | string | null
   variant?: "default" | "outline" | "ghost"
   size?: "default" | "sm" | "lg" | "icon"
   className?: string
@@ -30,6 +32,7 @@ export async function downloadQuotePdf(input: {
   businessName: string
   primaryColor: string
   logoUrl: string | null
+  template?: QuoteTemplateId | string | null
 }) {
   const logoSrc = await logoToDataUrl(input.logoUrl)
   const appLogoSrc = await logoToDataUrl(`${window.location.origin}${APP_LOGO_SRC}`)
@@ -41,6 +44,7 @@ export async function downloadQuotePdf(input: {
       primaryColor={input.primaryColor}
       logoSrc={logoSrc}
       appLogoSrc={appLogoSrc}
+      template={parseQuoteTemplate(input.template)}
     />
   ).toBlob()
 
@@ -59,6 +63,7 @@ export function QuotePdfDownload({
   businessName,
   primaryColor,
   logoUrl,
+  template,
   variant = "outline",
   size = "default",
   className,
@@ -69,7 +74,7 @@ export function QuotePdfDownload({
   async function onClick() {
     setBusy(true)
     try {
-      await downloadQuotePdf({ quote, items, businessName, primaryColor, logoUrl })
+      await downloadQuotePdf({ quote, items, businessName, primaryColor, logoUrl, template })
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "No se pudo generar el PDF")
     } finally {
