@@ -46,22 +46,30 @@ export function AppNav({
     }
   }, [open])
 
+  if (onboarding) {
+    return (
+      <header className="sticky top-0 z-40 shrink-0 border-b bg-white">
+        <div className="flex h-12 items-center justify-between gap-2 px-3">
+          <Link href="/app/onboarding" className="flex items-center gap-2">
+            <img src={APP_LOGO_SRC} alt={APP_NAME} className="size-8 rounded-[10px] shadow-sm" />
+            <span className="text-sm font-medium">{APP_NAME}</span>
+          </Link>
+          <LogoutButton className="min-h-11" />
+        </div>
+      </header>
+    )
+  }
+
   return (
     <header className="sticky top-0 z-40 border-b bg-white/90 backdrop-blur">
       <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-2 px-3 sm:gap-3 sm:px-4">
-        <Link
-          href={onboarding ? "/app/onboarding" : "/app"}
-          className="flex size-11 shrink-0 items-center justify-center"
-        >
+        <Link href="/app" className="flex size-11 shrink-0 items-center justify-center">
           <img src={APP_LOGO_SRC} alt={APP_NAME} className="size-8 rounded-[10px] shadow-sm" />
         </Link>
-        {onboarding ? null : (
-          <div className="min-w-0 flex-1">
-            <CompanySwitcher userId={userId} companies={companies} activeId={activeCompanyId} />
-          </div>
-        )}
-        {onboarding ? <div className="min-w-0 flex-1" /> : null}
-        <nav className={cn("hidden items-center gap-1 md:flex", onboarding && "md:hidden")}>
+        <div className="min-w-0 flex-1">
+          <CompanySwitcher userId={userId} companies={companies} activeId={activeCompanyId} />
+        </div>
+        <nav className="hidden items-center gap-1 md:flex">
           {links
             .filter((link) => link.href !== "/app/profile")
             .map((link) => {

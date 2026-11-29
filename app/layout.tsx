@@ -1,4 +1,4 @@
-import type { Metadata } from "next"
+import type { Metadata, Viewport } from "next"
 import { Geist, Geist_Mono } from "next/font/google"
 import { Providers } from "@/app/providers"
 import { getAppUrl } from "@/lib/app-url"
@@ -16,6 +16,12 @@ const geistMono = Geist_Mono({
 })
 
 const appUrl = getAppUrl()
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  interactiveWidget: "resizes-content",
+}
 
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl),

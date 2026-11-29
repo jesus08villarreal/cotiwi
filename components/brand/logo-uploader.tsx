@@ -88,43 +88,47 @@ export function LogoUploader({ userId, companyId, logoPath, logoUrl, onUploaded,
   }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       <p className="text-sm font-medium">Logo</p>
-      <div
-        className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed p-6 text-center"
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => inputRef.current?.click()}
         onDragOver={(event) => event.preventDefault()}
         onDrop={(event) => {
           event.preventDefault()
           const file = event.dataTransfer.files[0]
           if (file) void onFile(file)
         }}
+        className="flex min-h-28 w-full flex-col items-center justify-center gap-2 rounded-2xl border border-dashed px-4 py-5 text-center active:bg-slate-50"
       >
         {logoUrl ? (
-          <img src={logoUrl} alt="Logo del negocio" className="h-16 max-w-[12rem] object-contain" />
+          <img src={logoUrl} alt="Logo del negocio" className="h-14 max-w-[10rem] object-contain" />
         ) : (
-          <p className="text-sm text-muted-foreground">Arrastra una imagen o elige un archivo</p>
+          <p className="text-sm text-muted-foreground">Toca para subir tu logo</p>
         )}
-        <input
-          ref={inputRef}
-          type="file"
-          accept=".png,.jpg,.jpeg,.webp,.svg"
-          className="hidden"
-          onChange={(event) => {
-            const file = event.target.files?.[0]
-            if (file) void onFile(file)
-            event.target.value = ""
-          }}
-        />
-        <div className="flex gap-2">
-          <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => inputRef.current?.click()}>
-            Subir logo
+        <span className="text-xs text-muted-foreground">PNG, JPG o SVG · máx. 2 MB</span>
+      </button>
+      <input
+        ref={inputRef}
+        type="file"
+        accept=".png,.jpg,.jpeg,.webp,.svg,image/*"
+        className="hidden"
+        onChange={(event) => {
+          const file = event.target.files?.[0]
+          if (file) void onFile(file)
+          event.target.value = ""
+        }}
+      />
+      <div className="flex gap-2">
+        <Button type="button" variant="outline" className="min-h-11 flex-1" disabled={busy} onClick={() => inputRef.current?.click()}>
+          Elegir archivo
+        </Button>
+        {logoPath ? (
+          <Button type="button" variant="ghost" className="min-h-11 flex-1" disabled={busy} onClick={() => void removeLogo()}>
+            Quitar
           </Button>
-          {logoPath ? (
-            <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => void removeLogo()}>
-              Quitar logo
-            </Button>
-          ) : null}
-        </div>
+        ) : null}
       </div>
     </div>
   )

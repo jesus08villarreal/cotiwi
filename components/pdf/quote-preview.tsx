@@ -12,6 +12,7 @@ type Props = {
   primaryColor: string
   logoUrl: string | null
   template?: QuoteTemplateId | string | null
+  fluid?: boolean
 }
 
 function BrandMark({
@@ -154,6 +155,7 @@ export function QuotePreview({
   primaryColor,
   logoUrl,
   template,
+  fluid = false,
 }: Props) {
   const color = primaryColor || "#0F766E"
   const kind = parseQuoteTemplate(template)
@@ -171,7 +173,7 @@ export function QuotePreview({
         "relative overflow-hidden bg-white text-slate-900 shadow-sm ring-1 ring-slate-200 transition-all duration-300",
         sheet
       )}
-      style={{ aspectRatio: "210 / 297" }}
+      style={fluid ? undefined : { aspectRatio: "210 / 297" }}
     >
       {kind === "classic" ? <div className="h-1.5 transition-colors duration-300" style={{ backgroundColor: color }} /> : null}
       {kind === "bold" ? <div className="h-2.5 transition-colors duration-300" style={{ backgroundColor: color }} /> : null}

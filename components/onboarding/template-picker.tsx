@@ -65,7 +65,7 @@ export function TemplatePicker({
   onChange: (id: QuoteTemplateId) => void
 }) {
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
+    <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
       {QUOTE_TEMPLATES.map((item) => {
         const selected = item.id === value
         return (
@@ -74,10 +74,10 @@ export function TemplatePicker({
             type="button"
             onClick={() => onChange(item.id)}
             className={cn(
-              "rounded-2xl p-3 text-left ring-1 transition-all duration-200",
+              "min-h-16 rounded-2xl p-3 text-left ring-1 transition-colors active:scale-[0.99]",
               selected
                 ? "bg-white shadow-sm ring-2 ring-teal-700"
-                : "bg-white/70 ring-foreground/10 hover:-translate-y-0.5 hover:bg-white hover:shadow-sm"
+                : "bg-white ring-foreground/10"
             )}
           >
             <Thumb id={item.id} color={color} />

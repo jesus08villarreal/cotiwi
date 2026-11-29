@@ -3,6 +3,7 @@ import { redirect } from "next/navigation"
 import { connection } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { AppNav } from "@/components/layout/app-nav"
+import { AppFrame } from "@/components/layout/app-frame"
 import { GettingStarted } from "@/components/onboarding/getting-started"
 import { getActiveCompanyId, listCompanies } from "@/lib/companies"
 
@@ -45,7 +46,7 @@ export async function AppShell({ children }: { children: ReactNode }) {
         companies={companies}
         activeCompanyId={activeCompanyId}
       />
-      <div className="mx-auto w-full max-w-6xl flex-1 px-3 py-4 sm:px-4 sm:py-6">{children}</div>
+      <AppFrame>{children}</AppFrame>
       <GettingStarted hasBrand={hasBrand} hasClient={hasClient} hasItems={hasItems} />
     </div>
   )
