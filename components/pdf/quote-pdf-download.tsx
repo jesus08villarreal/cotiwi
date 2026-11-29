@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { QuotePdfDocument } from "@/components/pdf/quote-pdf-document"
 import { logoToDataUrl } from "@/lib/logo-data"
 import { quotePdfFilename } from "@/lib/slug"
+import { markPdfDownloaded } from "@/lib/getting-started"
 import type { Quote, QuoteItem } from "@/lib/quotes/types"
 
 type Props = {
@@ -46,6 +47,7 @@ export async function downloadQuotePdf(input: {
   anchor.download = quotePdfFilename(input.quote.number, input.quote.client_name)
   anchor.click()
   URL.revokeObjectURL(url)
+  markPdfDownloaded()
 }
 
 export function QuotePdfDownload({

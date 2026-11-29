@@ -8,6 +8,7 @@ import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { createClient } from "@/lib/supabase/client"
+import { postAuthPath } from "@/lib/onboarding"
 import { cn } from "cn"
 
 type Mode = "login" | "signup"
@@ -35,7 +36,7 @@ function authErrorMessage(message: string): string {
 export function AuthForm({ mode }: { mode: Mode }) {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const next = searchParams.get("next") || "/app"
+  const next = searchParams.get("next") || "/app/onboarding"
   const queryError = searchParams.get("error")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
@@ -46,6 +47,21 @@ export function AuthForm({ mode }: { mode: Mode }) {
   )
 
   const supabase = createClient()
+
+  async function goAfterAuth() {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
+    const { data: brand } = user
+      ? await supabase
+          .from("brand_settings")
+          .select("business_name")
+          .eq("user_id", user.id)
+          .maybeSingle()
+      : { data: null }
+    router.replace(postAuthPath(brand?.business_name, next))
+    router.refresh()
+  }
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault()
@@ -58,7 +74,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
           email,
           password,
           options: {
-            emailRedirectTo: `${window.location.origin}/auth/callback`,
+            emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent("/app/onboarding")}`,
             data: { full_name: fullName },
           },
         })
@@ -67,15 +83,13 @@ export function AuthForm({ mode }: { mode: Mode }) {
           setNotice("Revisa tu correo para confirmar la cuenta y luego entra.")
           return
         }
-        router.replace(next)
-        router.refresh()
+        await goAfterAuth()
         return
       }
 
       const { error } = await supabase.auth.signInWithPassword({ email, password })
       if (error) throw error
-      router.replace(next)
-      router.refresh()
+      await goAfterAuth()
     } catch (error) {
       const message = error instanceof Error ? error.message : "Error"
       toast.error(authErrorMessage(message))

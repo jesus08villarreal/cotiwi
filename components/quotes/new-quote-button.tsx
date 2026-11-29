@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button"
 import { createClient } from "@/lib/supabase/client"
 import { createDraftQuote } from "@/lib/quotes/create-draft"
 
-export function NewQuoteButton({ label = "Nueva cotización" }: { label?: string }) {
+export function NewQuoteButton({ label = "Crear cotización" }: { label?: string }) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
 

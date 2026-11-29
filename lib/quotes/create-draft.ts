@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import type { Database } from "@/types/database"
 import { nextQuoteNumber } from "@/lib/quotes/numbering"
 import { mapQuote } from "@/lib/quotes/duplicate"
+import { DEFAULT_QUOTE_NOTES } from "@/lib/onboarding"
 import type { Quote } from "@/lib/quotes/types"
 
 export async function createDraftQuote(
@@ -33,6 +34,7 @@ export async function createDraftQuote(
       status: "draft",
       tax_rate: Number.isFinite(taxRate) ? taxRate : 16,
       valid_until: validUntil,
+      notes: DEFAULT_QUOTE_NOTES,
     })
     .select()
     .single()

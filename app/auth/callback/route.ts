@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
+import { postAuthPath } from "@/lib/onboarding"
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url)
@@ -12,7 +13,18 @@ export async function GET(request: Request) {
     const supabase = await createClient()
     const { error } = await supabase.auth.exchangeCodeForSession(code)
     if (!error) {
-      return NextResponse.redirect(`${appUrl}${safeNext}`)
+      const {
+        data: { user },
+      } = await supabase.auth.getUser()
+      const { data: brand } = user
+        ? await supabase
+            .from("brand_settings")
+            .select("business_name")
+            .eq("user_id", user.id)
+            .maybeSingle()
+        : { data: null }
+      const dest = postAuthPath(brand?.business_name, safeNext)
+      return NextResponse.redirect(`${appUrl}${dest}`)
     }
   }
 

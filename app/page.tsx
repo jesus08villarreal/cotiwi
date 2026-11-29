@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { CheckIcon, FileTextIcon, SparklesIcon, PaletteIcon } from "lucide-react"
 import { buttonVariants } from "@/components/ui/button"
+import { APP_LOGO_SRC, APP_NAME } from "@/lib/product"
 import { cn } from "cn"
 
 export default function HomePage() {
@@ -8,7 +9,7 @@ export default function HomePage() {
     <div className="flex min-h-svh flex-col">
       <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-4 py-5">
         <Link href="/" className="flex items-center gap-2">
-          <img src="/logo-cotiza.svg" alt="Cotiza" className="h-12 w-auto" />
+          <img src={APP_LOGO_SRC} alt={APP_NAME} className="h-12 w-auto" />
         </Link>
         <nav className="flex items-center gap-2">
           <Link href="/login" className={cn(buttonVariants({ variant: "ghost" }))}>
@@ -88,7 +89,7 @@ export default function HomePage() {
             {
               icon: FileTextIcon,
               title: "Tabla rápida",
-              body: "Agrega ítems con teclado, reordena y deja que Cotiza calcule subtotal, descuento e IVA.",
+              body: "Agrega ítems con teclado, reordena y deja que Cotiwi calcule subtotal, descuento e IVA.",
             },
             {
               icon: PaletteIcon,
@@ -111,7 +112,7 @@ export default function HomePage() {
       </main>
 
       <footer className="border-t py-6 text-center text-xs text-muted-foreground">
-        Cotiza · cotizaciones en MXN para México
+        Cotiwi · cotizaciones en MXN para México
       </footer>
     </div>
   )

@@ -1,4 +1,4 @@
--- Cotiza MVP schema, RLS, storage, triggers and numbering RPC.
+-- Cotiwi MVP schema, RLS, storage, triggers and numbering RPC.
 -- Run this in the Supabase SQL editor (or via CLI migrations).
 
 create extension if not exists "pgcrypto";

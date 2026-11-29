@@ -11,5 +11,5 @@ export function clientSlug(name: string | null | undefined): string {
 }
 
 export function quotePdfFilename(number: string, clientName: string): string {
-  return `Cotiza-${number}-${clientSlug(clientName)}.pdf`
+  return `Cotiwi-${number}-${clientSlug(clientName)}.pdf`
 }

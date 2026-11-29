@@ -256,7 +256,7 @@ export function QuotePdfDocument({
         ) : null}
 
         <View style={styles.footer} fixed>
-          <Text>Generado con Cotiza</Text>
+          <Text>Generado con Cotiwi</Text>
           <Text
             render={({ pageNumber, totalPages }) => `Página ${pageNumber} de ${totalPages}`}
           />

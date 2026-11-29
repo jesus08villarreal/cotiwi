@@ -39,9 +39,23 @@ export async function updateSession(request: NextRequest) {
 
   if (user && isAuthPage) {
     const url = request.nextUrl.clone()
-    url.pathname = "/app"
+    url.pathname = "/app/onboarding"
     url.search = ""
     return NextResponse.redirect(url)
+  }
+
+  if (user && path === "/app") {
+    const { data: brand } = await supabase
+      .from("brand_settings")
+      .select("business_name")
+      .eq("user_id", user.id)
+      .maybeSingle()
+    if (!brand?.business_name?.trim()) {
+      const url = request.nextUrl.clone()
+      url.pathname = "/app/onboarding"
+      url.search = ""
+      return NextResponse.redirect(url)
+    }
   }
 
   return supabaseResponse

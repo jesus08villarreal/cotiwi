@@ -48,7 +48,9 @@ async function DashboardBody() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Cotizaciones</h1>
-          <p className="text-sm text-muted-foreground">Crea, duplica y descarga PDFs en MXN.</p>
+          <p className="text-sm text-muted-foreground">
+            Crea, duplica y descarga PDFs en MXN. Un PDF listo en unos 10 segundos.
+          </p>
         </div>
         <NewQuoteButton />
       </div>

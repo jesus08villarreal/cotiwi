@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { Geist, Geist_Mono } from "next/font/google"
 import { Providers } from "@/app/providers"
+import { APP_NAME, APP_LOGO_SRC, APP_TAGLINE } from "@/lib/product"
 import "./globals.css"
 
 const geistSans = Geist({
@@ -18,13 +19,12 @@ const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl),
   title: {
-    default: "Cotiza",
-    template: "%s · Cotiza",
+    default: APP_NAME,
+    template: `%s · ${APP_NAME}`,
   },
-  description:
-    "Genera cotizaciones profesionales en minutos. Logo, marca, totales e IVA — un PDF que se ve caro.",
+  description: `${APP_TAGLINE}. Logo, marca, totales e IVA — un PDF que se ve caro.`,
   icons: {
-    icon: "/logo-cotiza.svg",
+    icon: APP_LOGO_SRC,
   },
 }
 

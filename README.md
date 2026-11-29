@@ -1,4 +1,4 @@
-# Cotiza
+# Cotiwi
 
 Cotizador web para freelancers y consultores: ítems, IVA 16 %, marca y PDF en MXN.
 
@@ -60,7 +60,7 @@ npm test
 1. Google Cloud Console → Credentials → OAuth client (Web)
 2. Authorized redirect URI de Google: `https://<project-ref>.supabase.co/auth/v1/callback`
 3. Client ID y secret → Supabase Auth → Google
-4. En la app, el botón “Continuar con Google” redirige a `/auth/callback` y luego a `/app`
+4. En la app, el botón “Continuar con Google” redirige a `/auth/callback` y luego al onboarding (`/app/onboarding`) o al panel si ya configuraste tu marca.
 
 ## SQL
 

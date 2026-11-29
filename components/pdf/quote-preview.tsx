@@ -121,7 +121,7 @@ export function QuotePreview({ quote, items, businessName, primaryColor, logoUrl
           </div>
         ) : null}
 
-        <p className="pt-4 text-[10px] text-slate-400">Generado con Cotiza</p>
+        <p className="pt-4 text-[10px] text-slate-400">Generado con Cotiwi</p>
       </div>
     </article>
   )

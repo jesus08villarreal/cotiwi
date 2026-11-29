@@ -124,42 +124,44 @@ export function QuoteList({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <Input
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Buscar por número o cliente"
-          className="sm:max-w-sm"
-        />
-        <div className="flex gap-2">
-          <Button
-            type="button"
-            variant={filter === "active" ? "default" : "outline"}
-            size="sm"
-            onClick={() => setFilter("active")}
-          >
-            Activas
-          </Button>
-          <Button
-            type="button"
-            variant={filter === "archived" ? "default" : "outline"}
-            size="sm"
-            onClick={() => setFilter("archived")}
-          >
-            Archivadas
-          </Button>
+      {rows.length > 0 || query || filter === "archived" ? (
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <Input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Buscar por número o cliente"
+            className="sm:max-w-sm"
+          />
+          <div className="flex gap-2">
+            <Button
+              type="button"
+              variant={filter === "active" ? "default" : "outline"}
+              size="sm"
+              onClick={() => setFilter("active")}
+            >
+              Activas
+            </Button>
+            <Button
+              type="button"
+              variant={filter === "archived" ? "default" : "outline"}
+              size="sm"
+              onClick={() => setFilter("archived")}
+            >
+              Archivadas
+            </Button>
+          </div>
         </div>
-      </div>
+      ) : null}
 
       {visible.length === 0 ? (
         <div className="rounded-2xl bg-white px-6 py-16 text-center ring-1 ring-foreground/10">
-          <img src="/logo-cotiza.svg" alt="" className="mx-auto mb-4 h-16 w-auto" />
+          <img src="/logo-cotiwi.svg" alt="" className="mx-auto mb-4 h-16 w-auto" />
           <h2 className="text-lg font-medium">Crea tu primera cotización</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            En minutos tendrás un PDF con tu marca, ítems y totales en MXN.
+            En unos 10 segundos tienes un PDF listo para enviar: marca, ítems e IVA 16 %.
           </p>
           <Link href="/app/quotes/new" className={cn(buttonVariants(), "mt-5")}>
-            Nueva cotización
+            Crear cotización
           </Link>
         </div>
       ) : (
