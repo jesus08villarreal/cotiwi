@@ -1,0 +1,3 @@
+-- Optional local seed. The MVP does not require seed data.
+-- Profiles, brand_settings and quote_counters are created by the
+-- handle_new_user trigger on signup.

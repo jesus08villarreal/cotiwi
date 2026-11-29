@@ -1,0 +1,260 @@
+"use client"
+
+import { useMemo, useState } from "react"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { CopyIcon, DownloadIcon, MoreHorizontalIcon, Trash2Icon } from "lucide-react"
+import { toast } from "sonner"
+import { Button, buttonVariants } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { Badge } from "@/components/ui/badge"
+import { createClient } from "@/lib/supabase/client"
+import { formatMxn } from "@/lib/money"
+import { duplicateQuote, mapQuoteItem } from "@/lib/quotes/duplicate"
+import { downloadQuotePdf } from "@/components/pdf/quote-pdf-download"
+import { STATUS_LABEL } from "@/lib/quotes/status"
+import type { BrandSettings, Quote, QuoteStatus } from "@/lib/quotes/types"
+import { cn } from "cn"
+
+type Filter = "active" | "archived"
+
+export function QuoteList({
+  quotes,
+  brand,
+  businessName,
+  logoUrl,
+}: {
+  quotes: Quote[]
+  brand: BrandSettings
+  businessName: string
+  logoUrl: string | null
+}) {
+  const router = useRouter()
+  const supabase = useMemo(() => createClient(), [])
+  const [query, setQuery] = useState("")
+  const [filter, setFilter] = useState<Filter>("active")
+  const [pendingDelete, setPendingDelete] = useState<Quote | null>(null)
+  const [rows, setRows] = useState(quotes)
+
+  const visible = rows.filter((quote) => {
+    const inFilter =
+      filter === "archived" ? quote.status === "archived" : quote.status !== "archived"
+    const haystack = `${quote.number} ${quote.client_name}`.toLowerCase()
+    return inFilter && haystack.includes(query.toLowerCase())
+  })
+
+  async function onDuplicate(quote: Quote) {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
+    if (!user) return
+    const { data: itemRows, error } = await supabase
+      .from("quote_items")
+      .select("*")
+      .eq("quote_id", quote.id)
+      .order("position")
+    if (error) {
+      toast.error(error.message)
+      return
+    }
+    try {
+      const copy = await duplicateQuote(
+        supabase,
+        quote,
+        (itemRows ?? []).map(mapQuoteItem),
+        user.id
+      )
+      toast.success(`Duplicada como ${copy.number}`)
+      router.push(`/app/quotes/${copy.id}`)
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "No se pudo duplicar")
+    }
+  }
+
+  async function onDownload(quote: Quote) {
+    const { data: itemRows, error } = await supabase
+      .from("quote_items")
+      .select("*")
+      .eq("quote_id", quote.id)
+      .order("position")
+    if (error) {
+      toast.error(error.message)
+      return
+    }
+    try {
+      await downloadQuotePdf({
+        quote,
+        items: (itemRows ?? []).map(mapQuoteItem),
+        businessName,
+        primaryColor: brand.primary_color,
+        logoUrl,
+      })
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "No se pudo generar el PDF")
+    }
+  }
+
+  async function confirmDelete() {
+    if (!pendingDelete) return
+    const { error } = await supabase.from("quotes").delete().eq("id", pendingDelete.id)
+    if (error) {
+      toast.error(error.message)
+      return
+    }
+    setRows((current) => current.filter((row) => row.id !== pendingDelete.id))
+    setPendingDelete(null)
+    toast.success("Cotización eliminada")
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <Input
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Buscar por número o cliente"
+          className="sm:max-w-sm"
+        />
+        <div className="flex gap-2">
+          <Button
+            type="button"
+            variant={filter === "active" ? "default" : "outline"}
+            size="sm"
+            onClick={() => setFilter("active")}
+          >
+            Activas
+          </Button>
+          <Button
+            type="button"
+            variant={filter === "archived" ? "default" : "outline"}
+            size="sm"
+            onClick={() => setFilter("archived")}
+          >
+            Archivadas
+          </Button>
+        </div>
+      </div>
+
+      {visible.length === 0 ? (
+        <div className="rounded-2xl bg-white px-6 py-16 text-center ring-1 ring-foreground/10">
+          <img src="/logo-cotiza.svg" alt="" className="mx-auto mb-4 h-16 w-auto" />
+          <h2 className="text-lg font-medium">Crea tu primera cotización</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            En minutos tendrás un PDF con tu marca, ítems y totales en MXN.
+          </p>
+          <Link href="/app/quotes/new" className={cn(buttonVariants(), "mt-5")}>
+            Nueva cotización
+          </Link>
+        </div>
+      ) : (
+        <div className="overflow-x-auto rounded-2xl bg-white ring-1 ring-foreground/10">
+          <table className="w-full min-w-[640px] text-sm">
+            <thead className="bg-slate-50 text-left text-xs text-muted-foreground">
+              <tr>
+                <th className="px-4 py-3 font-medium">Número</th>
+                <th className="px-4 py-3 font-medium">Cliente</th>
+                <th className="px-4 py-3 font-medium">Total</th>
+                <th className="px-4 py-3 font-medium">Estado</th>
+                <th className="px-4 py-3 font-medium">Actualizada</th>
+                <th className="px-4 py-3" />
+              </tr>
+            </thead>
+            <tbody>
+              {visible.map((quote) => (
+                <tr key={quote.id} className="border-t">
+                  <td className="px-4 py-3 font-medium">
+                    <Link href={`/app/quotes/${quote.id}`} className="hover:underline">
+                      {quote.number}
+                    </Link>
+                  </td>
+                  <td className="px-4 py-3">{quote.client_name || "Sin cliente"}</td>
+                  <td className="px-4 py-3 tabular-nums">{formatMxn(quote.total)}</td>
+                  <td className="px-4 py-3">
+                    <StatusBadge status={quote.status} />
+                  </td>
+                  <td className="px-4 py-3 text-muted-foreground">
+                    {new Intl.DateTimeFormat("es-MX", {
+                      dateStyle: "medium",
+                    }).format(new Date(quote.updated_at))}
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger
+                        render={<Button variant="ghost" size="icon-sm" aria-label="Acciones" />}
+                      >
+                        <MoreHorizontalIcon />
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem render={<Link href={`/app/quotes/${quote.id}`} />}>
+                          Abrir
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => void onDuplicate(quote)}>
+                          <CopyIcon />
+                          Duplicar
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => void onDownload(quote)}>
+                          <DownloadIcon />
+                          Descargar PDF
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          variant="destructive"
+                          onClick={() => setPendingDelete(quote)}
+                        >
+                          <Trash2Icon />
+                          Eliminar
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <AlertDialog
+        open={Boolean(pendingDelete)}
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null)
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>¿Eliminar {pendingDelete?.number}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Se borrarán los ítems. El número no se reutilizará.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction variant="destructive" onClick={() => void confirmDelete()}>
+              Eliminar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  )
+}
+
+function StatusBadge({ status }: { status: QuoteStatus }) {
+  const variant = status === "final" ? "default" : status === "archived" ? "outline" : "secondary"
+  return <Badge variant={variant}>{STATUS_LABEL[status]}</Badge>
+}
