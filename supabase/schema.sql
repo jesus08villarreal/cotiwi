@@ -1,4 +1,4 @@
--- Cotiwi MVP schema, RLS, storage, triggers and numbering RPC.
+-- Cotiwi schema, RLS, storage, triggers and numbering RPC.
 -- Run this in the Supabase SQL editor (or via CLI migrations).
 
 create extension if not exists "pgcrypto";
@@ -11,19 +11,42 @@ create table if not exists public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
   email text not null,
   full_name text,
+  active_company_id uuid,
+  onboarding_completed_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
 
+create table if not exists public.companies (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  name text not null default '',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists companies_user_id_idx on public.companies (user_id);
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint where conname = 'profiles_active_company_id_fkey'
+  ) then
+    alter table public.profiles
+      add constraint profiles_active_company_id_fkey
+      foreign key (active_company_id) references public.companies (id) on delete set null;
+  end if;
+end $$;
+
 create table if not exists public.brand_settings (
-  user_id uuid primary key references public.profiles (id) on delete cascade,
+  company_id uuid primary key references public.companies (id) on delete cascade,
+  user_id uuid not null references public.profiles (id) on delete cascade,
   business_name text not null default '',
   logo_path text,
   primary_color text not null default '#0F766E',
   default_tax_rate numeric(5, 2) not null default 16.00,
   currency text not null default 'MXN',
   quote_template text not null default 'classic',
-  onboarding_completed_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint brand_settings_primary_color_hex
@@ -35,13 +58,14 @@ create table if not exists public.brand_settings (
 );
 
 create table if not exists public.quote_counters (
-  user_id uuid primary key references public.profiles (id) on delete cascade,
+  company_id uuid primary key references public.companies (id) on delete cascade,
   last_number integer not null default 0
 );
 
 create table if not exists public.quotes (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references public.profiles (id) on delete cascade,
+  company_id uuid not null references public.companies (id) on delete cascade,
   number text not null,
   status text not null default 'draft',
   client_name text not null default '',
@@ -72,7 +96,7 @@ create table if not exists public.quotes (
     check (tax_rate >= 0 and tax_rate <= 100),
   constraint quotes_discount_value_nonneg
     check (discount_value >= 0),
-  constraint quotes_user_number_unique unique (user_id, number)
+  constraint quotes_company_number_unique unique (company_id, number)
 );
 
 create table if not exists public.quote_items (
@@ -92,6 +116,9 @@ create table if not exists public.quote_items (
 
 create index if not exists quotes_user_id_created_at_idx
   on public.quotes (user_id, created_at desc);
+
+create index if not exists quotes_company_id_created_at_idx
+  on public.quotes (company_id, created_at desc);
 
 create index if not exists quotes_user_id_status_idx
   on public.quotes (user_id, status);
@@ -118,6 +145,11 @@ create trigger set_updated_at
   before update on public.profiles
   for each row execute procedure public.set_updated_at();
 
+drop trigger if exists set_updated_at on public.companies;
+create trigger set_updated_at
+  before update on public.companies
+  for each row execute procedure public.set_updated_at();
+
 drop trigger if exists set_updated_at on public.brand_settings;
 create trigger set_updated_at
   before update on public.brand_settings
@@ -134,7 +166,7 @@ create trigger set_updated_at
   for each row execute procedure public.set_updated_at();
 
 -- ---------------------------------------------------------------------------
--- Signup: profile + brand + counter
+-- Signup: profile only. Onboarding crea la primera company.
 -- ---------------------------------------------------------------------------
 
 create or replace function public.handle_new_user()
@@ -154,13 +186,6 @@ begin
       ''
     )
   );
-
-  insert into public.brand_settings (user_id)
-  values (new.id);
-
-  insert into public.quote_counters (user_id, last_number)
-  values (new.id, 0);
-
   return new;
 end;
 $$;
@@ -171,10 +196,10 @@ create trigger on_auth_user_created
   for each row execute procedure public.handle_new_user();
 
 -- ---------------------------------------------------------------------------
--- Quote numbering RPC
+-- Quote numbering RPC (por company)
 -- ---------------------------------------------------------------------------
 
-create or replace function public.next_quote_number(p_user_id uuid)
+create or replace function public.next_quote_number(p_company_id uuid)
 returns text
 language plpgsql
 security definer
@@ -182,20 +207,22 @@ set search_path = public
 as $$
 declare
   n integer;
+  owner uuid;
 begin
-  if p_user_id is distinct from auth.uid() then
+  select user_id into owner from public.companies where id = p_company_id;
+  if owner is null or owner is distinct from auth.uid() then
     raise exception 'not allowed';
   end if;
 
   update public.quote_counters
   set last_number = last_number + 1
-  where user_id = p_user_id
+  where company_id = p_company_id
   returning last_number into n;
 
   if n is null then
-    insert into public.quote_counters (user_id, last_number)
-    values (p_user_id, 1)
-    on conflict (user_id) do update
+    insert into public.quote_counters (company_id, last_number)
+    values (p_company_id, 1)
+    on conflict (company_id) do update
       set last_number = public.quote_counters.last_number + 1
     returning last_number into n;
   end if;
@@ -212,6 +239,7 @@ revoke execute on function public.next_quote_number(uuid) from anon, public;
 -- ---------------------------------------------------------------------------
 
 alter table public.profiles enable row level security;
+alter table public.companies enable row level security;
 alter table public.brand_settings enable row level security;
 alter table public.quote_counters enable row level security;
 alter table public.quotes enable row level security;
@@ -228,10 +256,36 @@ create policy profiles_update_own on public.profiles
   using (id = auth.uid())
   with check (id = auth.uid());
 
+drop policy if exists companies_select_own on public.companies;
+create policy companies_select_own on public.companies
+  for select to authenticated
+  using (user_id = auth.uid());
+
+drop policy if exists companies_insert_own on public.companies;
+create policy companies_insert_own on public.companies
+  for insert to authenticated
+  with check (user_id = auth.uid());
+
+drop policy if exists companies_update_own on public.companies;
+create policy companies_update_own on public.companies
+  for update to authenticated
+  using (user_id = auth.uid())
+  with check (user_id = auth.uid());
+
+drop policy if exists companies_delete_own on public.companies;
+create policy companies_delete_own on public.companies
+  for delete to authenticated
+  using (user_id = auth.uid());
+
 drop policy if exists brand_select_own on public.brand_settings;
 create policy brand_select_own on public.brand_settings
   for select to authenticated
   using (user_id = auth.uid());
+
+drop policy if exists brand_insert_own on public.brand_settings;
+create policy brand_insert_own on public.brand_settings
+  for insert to authenticated
+  with check (user_id = auth.uid());
 
 drop policy if exists brand_update_own on public.brand_settings;
 create policy brand_update_own on public.brand_settings
@@ -239,10 +293,30 @@ create policy brand_update_own on public.brand_settings
   using (user_id = auth.uid())
   with check (user_id = auth.uid());
 
+drop policy if exists brand_delete_own on public.brand_settings;
+create policy brand_delete_own on public.brand_settings
+  for delete to authenticated
+  using (user_id = auth.uid());
+
 drop policy if exists counters_select_own on public.quote_counters;
 create policy counters_select_own on public.quote_counters
   for select to authenticated
-  using (user_id = auth.uid());
+  using (
+    exists (
+      select 1 from public.companies c
+      where c.id = quote_counters.company_id and c.user_id = auth.uid()
+    )
+  );
+
+drop policy if exists counters_insert_own on public.quote_counters;
+create policy counters_insert_own on public.quote_counters
+  for insert to authenticated
+  with check (
+    exists (
+      select 1 from public.companies c
+      where c.id = quote_counters.company_id and c.user_id = auth.uid()
+    )
+  );
 
 drop policy if exists quotes_select_own on public.quotes;
 create policy quotes_select_own on public.quotes
@@ -252,13 +326,25 @@ create policy quotes_select_own on public.quotes
 drop policy if exists quotes_insert_own on public.quotes;
 create policy quotes_insert_own on public.quotes
   for insert to authenticated
-  with check (user_id = auth.uid());
+  with check (
+    user_id = auth.uid()
+    and exists (
+      select 1 from public.companies c
+      where c.id = quotes.company_id and c.user_id = auth.uid()
+    )
+  );
 
 drop policy if exists quotes_update_own on public.quotes;
 create policy quotes_update_own on public.quotes
   for update to authenticated
   using (user_id = auth.uid())
-  with check (user_id = auth.uid());
+  with check (
+    user_id = auth.uid()
+    and exists (
+      select 1 from public.companies c
+      where c.id = quotes.company_id and c.user_id = auth.uid()
+    )
+  );
 
 drop policy if exists quotes_delete_own on public.quotes;
 create policy quotes_delete_own on public.quotes
@@ -312,8 +398,9 @@ create policy items_delete_own on public.quote_items
   );
 
 grant select, update on public.profiles to authenticated;
-grant select, update on public.brand_settings to authenticated;
-grant select on public.quote_counters to authenticated;
+grant select, insert, update, delete on public.companies to authenticated;
+grant select, insert, update, delete on public.brand_settings to authenticated;
+grant select, insert on public.quote_counters to authenticated;
 grant select, insert, update, delete on public.quotes to authenticated;
 grant select, insert, update, delete on public.quote_items to authenticated;
 

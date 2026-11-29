@@ -4,24 +4,21 @@ import type { Database } from "@/types/database"
 import { nextQuoteNumber } from "@/lib/quotes/numbering"
 import { mapQuote } from "@/lib/quotes/duplicate"
 import { DEFAULT_QUOTE_NOTES } from "@/lib/onboarding"
+import { getActiveCompanyId, getBrandForCompany } from "@/lib/companies"
 import type { Quote } from "@/lib/quotes/types"
 
 export async function createDraftQuote(
   supabase: SupabaseClient<Database>,
-  userId: string
+  userId: string,
+  companyId?: string
 ): Promise<Quote> {
-  const [{ data: brand, error: brandError }, number] = await Promise.all([
-    supabase
-      .from("brand_settings")
-      .select("default_tax_rate")
-      .eq("user_id", userId)
-      .maybeSingle(),
-    nextQuoteNumber(supabase, userId),
-  ])
+  const activeId = companyId ?? (await getActiveCompanyId(supabase, userId))
+  if (!activeId) throw new Error("Crea un negocio antes de cotizar")
 
-  if (brandError) {
-    throw new Error(brandError.message)
-  }
+  const [brand, number] = await Promise.all([
+    getBrandForCompany(supabase, activeId),
+    nextQuoteNumber(supabase, activeId),
+  ])
 
   const taxRate = Number(brand?.default_tax_rate ?? 16)
   const validUntil = format(addDays(new Date(), 30), "yyyy-MM-dd")
@@ -30,6 +27,7 @@ export async function createDraftQuote(
     .from("quotes")
     .insert({
       user_id: userId,
+      company_id: activeId,
       number,
       status: "draft",
       tax_rate: Number.isFinite(taxRate) ? taxRate : 16,

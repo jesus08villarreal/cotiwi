@@ -43,12 +43,12 @@ export function mapBrand(
     ...row,
     default_tax_rate: Number(row.default_tax_rate),
     quote_template: parseQuoteTemplate(row.quote_template),
-    onboarding_completed_at: row.onboarding_completed_at,
   }
 }
 
-export function defaultBrand(userId: string): BrandSettings {
+export function defaultBrand(userId: string, companyId = ""): BrandSettings {
   return {
+    company_id: companyId,
     user_id: userId,
     business_name: "",
     logo_path: null,
@@ -56,7 +56,6 @@ export function defaultBrand(userId: string): BrandSettings {
     default_tax_rate: 16,
     currency: "MXN",
     quote_template: "classic",
-    onboarding_completed_at: null,
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
   }

@@ -15,6 +15,7 @@ import { DEFAULT_PRIMARY_COLOR, isHexColor } from "@/lib/brand"
 import { APP_LOGO_SRC, APP_NAME } from "@/lib/product"
 import { DEMO_CLIENT } from "@/lib/onboarding"
 import { markOnboardingDone } from "@/lib/getting-started"
+import { createCompany, saveCompanyBrand } from "@/lib/companies"
 import { createDemoQuote } from "@/lib/quotes/create-demo"
 import { buildDemoPreview } from "@/lib/quotes/preview-quote"
 import { parseQuoteTemplate } from "@/lib/quotes/templates"
@@ -35,7 +36,7 @@ const STEPS: { n: Step; label: string; title: string; hint: string }[] = [
     n: 2,
     label: "Estilo",
     title: "Elige el look de tus cotizaciones",
-    hint: "Tipografía, tabla y encabezado. Puedes cambiarlo después en Marca.",
+    hint: "Tipografía, tabla y encabezado. Puedes cambiarlo después en Negocios.",
   },
   {
     n: 3,
@@ -68,6 +69,7 @@ export function OnboardingWizard({ userId, profileName, initialBrand, initialLog
   )
   const [asFinal, setAsFinal] = useState(false)
   const [demoId, setDemoId] = useState<string | null>(null)
+  const [companyId, setCompanyId] = useState<string | null>(initialBrand.company_id || null)
 
   const savedName = businessName.trim() || "Mi negocio"
   const color = isHexColor(primaryColor) ? primaryColor : DEFAULT_PRIMARY_COLOR
@@ -83,20 +85,26 @@ export function OnboardingWizard({ userId, profileName, initialBrand, initialLog
   )
   const current = STEPS[step - 1]
 
-  async function saveBrand(extra?: { completed?: boolean }) {
-    const { error } = await supabase
-      .from("brand_settings")
-      .update({
-        business_name: savedName,
-        primary_color: color,
-        default_tax_rate: 16,
-        currency: "MXN",
-        logo_path: logoPath,
-        quote_template: template,
-        onboarding_completed_at: extra?.completed ? new Date().toISOString() : null,
+  async function persistCompany(): Promise<string> {
+    if (companyId) {
+      await saveCompanyBrand(supabase, userId, companyId, {
+        name: savedName,
+        primaryColor: color,
+        logoPath,
+        template,
+        taxRate: 16,
       })
-      .eq("user_id", userId)
-    if (error) throw new Error(error.message)
+      return companyId
+    }
+    const created = await createCompany(supabase, userId, {
+      name: savedName,
+      primaryColor: color,
+      logoPath,
+      template,
+      taxRate: 16,
+    })
+    setCompanyId(created.company.id)
+    return created.company.id
   }
 
   async function finishStep1() {
@@ -106,7 +114,7 @@ export function OnboardingWizard({ userId, profileName, initialBrand, initialLog
     }
     setBusy(true)
     try {
-      await saveBrand()
+      await persistCompany()
       setStep(2)
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "No se pudo guardar tu marca")
@@ -118,7 +126,7 @@ export function OnboardingWizard({ userId, profileName, initialBrand, initialLog
   async function finishStep2() {
     setBusy(true)
     try {
-      await saveBrand()
+      await persistCompany()
       setStep(3)
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "No se pudo guardar el estilo")
@@ -130,8 +138,16 @@ export function OnboardingWizard({ userId, profileName, initialBrand, initialLog
   async function completeOnboarding() {
     setBusy(true)
     try {
-      const demo = await createDemoQuote(supabase, userId, DEMO_CLIENT)
-      await saveBrand({ completed: true })
+      const id = await persistCompany()
+      const demo = await createDemoQuote(supabase, userId, DEMO_CLIENT, id)
+      const { error } = await supabase
+        .from("profiles")
+        .update({
+          onboarding_completed_at: new Date().toISOString(),
+          active_company_id: id,
+        })
+        .eq("id", userId)
+      if (error) throw new Error(error.message)
       markOnboardingDone()
       setDemoId(demo.quote.id)
     } catch (error) {
@@ -145,7 +161,7 @@ export function OnboardingWizard({ userId, profileName, initialBrand, initialLog
     <div className="mx-auto max-w-6xl">
       <div className="mb-8 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <img src={APP_LOGO_SRC} alt={APP_NAME} className="h-10 w-auto" />
+          <img src={APP_LOGO_SRC} alt={APP_NAME} className="size-10 rounded-[12px] shadow-sm" />
           <div>
             <p className="text-xs font-medium uppercase tracking-[0.2em] text-teal-800">
               Paso {step} de 3
@@ -199,6 +215,7 @@ export function OnboardingWizard({ userId, profileName, initialBrand, initialLog
               <ColorPicker value={primaryColor} onChange={setPrimaryColor} />
               <LogoUploader
                 userId={userId}
+                companyId={companyId}
                 logoPath={logoPath}
                 logoUrl={logoUrl}
                 onUploaded={(path, url) => {

@@ -21,14 +21,14 @@ export async function GET(request: Request) {
       const {
         data: { user },
       } = await supabase.auth.getUser()
-      const { data: brand } = user
+      const { data: profile } = user
         ? await supabase
-            .from("brand_settings")
-            .select("business_name, onboarding_completed_at")
-            .eq("user_id", user.id)
+            .from("profiles")
+            .select("onboarding_completed_at, active_company_id")
+            .eq("id", user.id)
             .maybeSingle()
         : { data: null }
-      const dest = postAuthPath(brand, next)
+      const dest = postAuthPath(profile, next)
       return NextResponse.redirect(`${appUrl}${dest}`)
     }
   }

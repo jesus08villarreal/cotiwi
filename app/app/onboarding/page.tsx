@@ -16,16 +16,30 @@ async function OnboardingBody() {
   } = await supabase.auth.getUser()
   if (!user) redirect("/login")
 
-  const [{ data: brandRow }, { data: profile }] = await Promise.all([
-    supabase.from("brand_settings").select("*").eq("user_id", user.id).maybeSingle(),
-    supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle(),
+  const [{ data: profile }, { data: companyRow }] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("full_name, onboarding_completed_at, active_company_id")
+      .eq("id", user.id)
+      .maybeSingle(),
+    supabase
+      .from("companies")
+      .select("id")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: true })
+      .limit(1)
+      .maybeSingle(),
   ])
 
-  const brand = brandRow ? mapBrand(brandRow) : defaultBrand(user.id)
-
-  if (!needsOnboarding(brand)) {
+  if (!needsOnboarding(profile)) {
     redirect("/app")
   }
+
+  const { data: brandRow } = companyRow
+    ? await supabase.from("brand_settings").select("*").eq("company_id", companyRow.id).maybeSingle()
+    : { data: null }
+
+  const brand = brandRow ? mapBrand(brandRow) : defaultBrand(user.id)
 
   return (
     <OnboardingWizard

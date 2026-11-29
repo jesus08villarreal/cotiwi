@@ -4,6 +4,7 @@ import { QuoteList } from "@/components/quotes/quote-list"
 import { NewQuoteButton } from "@/components/quotes/new-quote-button"
 import { mapQuote } from "@/lib/quotes/duplicate"
 import { businessDisplayName, defaultBrand, logoPublicUrl, mapBrand } from "@/lib/brand"
+import { getActiveCompanyId } from "@/lib/companies"
 
 export const metadata = {
   title: "Cotizaciones",
@@ -16,14 +17,23 @@ async function DashboardBody() {
   } = await supabase.auth.getUser()
   if (!user) return null
 
+  const companyId = await getActiveCompanyId(supabase, user.id)
+
   const [{ data: quoteRows }, { data: brandRow }, { data: profile }] = await Promise.all([
-    supabase.from("quotes").select("*").order("created_at", { ascending: false }),
-    supabase.from("brand_settings").select("*").eq("user_id", user.id).maybeSingle(),
+    companyId
+      ? supabase
+          .from("quotes")
+          .select("*")
+          .eq("company_id", companyId)
+          .order("created_at", { ascending: false })
+      : Promise.resolve({ data: [] }),
+    companyId
+      ? supabase.from("brand_settings").select("*").eq("company_id", companyId).maybeSingle()
+      : Promise.resolve({ data: null }),
     supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle(),
   ])
 
-  const brand = brandRow ? mapBrand(brandRow) : defaultBrand(user.id)
-
+  const brand = brandRow ? mapBrand(brandRow) : defaultBrand(user.id, companyId ?? "")
   const quotes = (quoteRows ?? []).map(mapQuote)
   const businessName = businessDisplayName(brand, profile?.full_name)
   const logoUrl = logoPublicUrl(supabase, brand.logo_path)
@@ -34,7 +44,7 @@ async function DashboardBody() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Cotizaciones</h1>
           <p className="text-sm text-muted-foreground">
-            Crea, duplica y descarga PDFs en MXN. Un PDF listo en unos 10 segundos.
+            {businessName}: crea, duplica y descarga PDFs en MXN.
           </p>
         </div>
         <NewQuoteButton />

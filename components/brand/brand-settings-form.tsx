@@ -8,17 +8,19 @@ import { ColorPicker } from "@/components/brand/color-picker"
 import { LogoUploader } from "@/components/brand/logo-uploader"
 import { createClient } from "@/lib/supabase/client"
 import { isHexColor } from "@/lib/brand"
+import { saveCompanyBrand } from "@/lib/companies"
 import { TemplatePicker } from "@/components/onboarding/template-picker"
 import { parseQuoteTemplate } from "@/lib/quotes/templates"
 import type { BrandSettings } from "@/lib/quotes/types"
 
 type Props = {
   userId: string
+  companyId: string
   initial: BrandSettings
   initialLogoUrl: string | null
 }
 
-export function BrandSettingsForm({ userId, initial, initialLogoUrl }: Props) {
+export function BrandSettingsForm({ userId, companyId, initial, initialLogoUrl }: Props) {
   const [brand, setBrand] = useState(initial)
   const [logoUrl, setLogoUrl] = useState(initialLogoUrl)
   const [saveLabel, setSaveLabel] = useState("Guardado")
@@ -28,21 +30,19 @@ export function BrandSettingsForm({ userId, initial, initialLogoUrl }: Props) {
   async function persist(next: BrandSettings) {
     setSaveLabel("Guardando…")
     const color = isHexColor(next.primary_color) ? next.primary_color : initial.primary_color
-    const { error } = await supabase
-      .from("brand_settings")
-      .update({
-        business_name: next.business_name,
-        primary_color: color,
-        default_tax_rate: next.default_tax_rate,
-        quote_template: parseQuoteTemplate(next.quote_template),
+    try {
+      await saveCompanyBrand(supabase, userId, companyId, {
+        name: next.business_name,
+        primaryColor: color,
+        logoPath: next.logo_path,
+        template: parseQuoteTemplate(next.quote_template),
+        taxRate: next.default_tax_rate,
       })
-      .eq("user_id", userId)
-    if (error) {
+      setSaveLabel("Guardado")
+    } catch (error) {
       setSaveLabel("Error al guardar")
-      toast.error(error.message)
-      return
+      toast.error(error instanceof Error ? error.message : "No se pudo guardar")
     }
-    setSaveLabel("Guardado")
   }
 
   function schedule(next: BrandSettings) {
@@ -61,8 +61,8 @@ export function BrandSettingsForm({ userId, initial, initialLogoUrl }: Props) {
   }, [])
 
   return (
-    <div className="max-w-2xl space-y-6 rounded-2xl bg-white p-6 ring-1 ring-foreground/10">
-      <p className="text-xs text-muted-foreground">{saveLabel}</p>
+    <div className="max-w-2xl space-y-6 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-foreground/10">
+      <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{saveLabel}</p>
       <div className="space-y-1.5">
         <Label htmlFor="business_name">Nombre del negocio</Label>
         <Input
@@ -103,6 +103,7 @@ export function BrandSettingsForm({ userId, initial, initialLogoUrl }: Props) {
       </div>
       <LogoUploader
         userId={userId}
+        companyId={companyId}
         logoPath={brand.logo_path}
         logoUrl={logoUrl}
         onUploaded={(path, url) => {

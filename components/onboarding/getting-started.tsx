@@ -41,7 +41,7 @@ export function GettingStarted({ hasBrand, hasClient, hasItems }: Props) {
   if (pathname.startsWith("/app/onboarding")) return null
 
   const items = [
-    { id: "brand", label: "Marca", done: hasBrand, hint: "Nombre y color en Ajustes" },
+    { id: "brand", label: "Marca", done: hasBrand, hint: "Nombre y color en Negocios" },
     { id: "client", label: "Cliente", done: hasClient, hint: "Nombre en la cotización" },
     { id: "items", label: "Ítems", done: hasItems, hint: "Al menos un concepto con precio" },
     { id: "pdf", label: "PDF", done: state.pdf, hint: "Descarga tu primera cotización" },

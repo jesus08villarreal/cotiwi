@@ -28,6 +28,7 @@ export function buildDemoPreview(input?: {
   const quote: Quote = {
     id: "preview",
     user_id: "preview",
+    company_id: "preview",
     number: "Q-0001",
     status: input?.status ?? "draft",
     client_name: input?.clientName ?? DEMO_CLIENT.name,

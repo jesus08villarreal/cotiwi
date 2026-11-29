@@ -16,7 +16,7 @@ export async function duplicateQuote(
   items: QuoteItem[],
   userId: string
 ): Promise<Quote> {
-  const number = await nextQuoteNumber(supabase, userId)
+  const number = await nextQuoteNumber(supabase, quote.company_id)
   const validUntil = format(addDays(new Date(), 30), "yyyy-MM-dd")
   const discountType = quote.discount_type as DiscountType
   const totals = calculateTotals(
@@ -30,6 +30,7 @@ export async function duplicateQuote(
     .from("quotes")
     .insert({
       user_id: userId,
+      company_id: quote.company_id,
       number,
       status: "draft",
       client_name: quote.client_name,

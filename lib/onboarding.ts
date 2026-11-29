@@ -4,19 +4,19 @@ export const GETTING_STARTED_KEY = "cotiwi-getting-started"
 export const PDF_DOWNLOADED_EVENT = "cotiwi:pdf-downloaded"
 
 export type OnboardingGate = {
-  business_name?: string | null
   onboarding_completed_at?: string | null
+  active_company_id?: string | null
 } | null | undefined
 
-export function needsOnboarding(brand: OnboardingGate): boolean {
-  if (!brand) return true
-  if (!brand.onboarding_completed_at) return true
-  if (!brand.business_name?.trim()) return true
+export function needsOnboarding(profile: OnboardingGate): boolean {
+  if (!profile) return true
+  if (!profile.onboarding_completed_at) return true
+  if (!profile.active_company_id) return true
   return false
 }
 
-export function postAuthPath(brand: OnboardingGate, requestedNext?: string | null): string {
-  if (needsOnboarding(brand)) return ONBOARDING_PATH
+export function postAuthPath(profile: OnboardingGate, requestedNext?: string | null): string {
+  if (needsOnboarding(profile)) return ONBOARDING_PATH
   if (
     requestedNext &&
     requestedNext.startsWith("/app") &&

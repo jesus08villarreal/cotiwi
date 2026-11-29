@@ -8,6 +8,8 @@ export type Database = {
           id: string
           email: string
           full_name: string | null
+          active_company_id: string | null
+          onboarding_completed_at: string | null
           created_at: string
           updated_at: string
         }
@@ -15,6 +17,8 @@ export type Database = {
           id: string
           email: string
           full_name?: string | null
+          active_company_id?: string | null
+          onboarding_completed_at?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -22,6 +26,32 @@ export type Database = {
           id?: string
           email?: string
           full_name?: string | null
+          active_company_id?: string | null
+          onboarding_completed_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      companies: {
+        Row: {
+          id: string
+          user_id: string
+          name: string
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          name?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          name?: string
           created_at?: string
           updated_at?: string
         }
@@ -29,6 +59,7 @@ export type Database = {
       }
       brand_settings: {
         Row: {
+          company_id: string
           user_id: string
           business_name: string
           logo_path: string | null
@@ -36,11 +67,11 @@ export type Database = {
           default_tax_rate: number
           currency: string
           quote_template: string
-          onboarding_completed_at: string | null
           created_at: string
           updated_at: string
         }
         Insert: {
+          company_id: string
           user_id: string
           business_name?: string
           logo_path?: string | null
@@ -48,11 +79,11 @@ export type Database = {
           default_tax_rate?: number
           currency?: string
           quote_template?: string
-          onboarding_completed_at?: string | null
           created_at?: string
           updated_at?: string
         }
         Update: {
+          company_id?: string
           user_id?: string
           business_name?: string
           logo_path?: string | null
@@ -60,7 +91,6 @@ export type Database = {
           default_tax_rate?: number
           currency?: string
           quote_template?: string
-          onboarding_completed_at?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -68,15 +98,15 @@ export type Database = {
       }
       quote_counters: {
         Row: {
-          user_id: string
+          company_id: string
           last_number: number
         }
         Insert: {
-          user_id: string
+          company_id: string
           last_number?: number
         }
         Update: {
-          user_id?: string
+          company_id?: string
           last_number?: number
         }
         Relationships: []
@@ -85,6 +115,7 @@ export type Database = {
         Row: {
           id: string
           user_id: string
+          company_id: string
           number: string
           status: string
           client_name: string
@@ -109,6 +140,7 @@ export type Database = {
         Insert: {
           id?: string
           user_id: string
+          company_id: string
           number: string
           status?: string
           client_name?: string
@@ -133,6 +165,7 @@ export type Database = {
         Update: {
           id?: string
           user_id?: string
+          company_id?: string
           number?: string
           status?: string
           client_name?: string
@@ -201,7 +234,7 @@ export type Database = {
     }
     Functions: {
       next_quote_number: {
-        Args: { p_user_id: string }
+        Args: { p_company_id: string }
         Returns: string
       }
     }

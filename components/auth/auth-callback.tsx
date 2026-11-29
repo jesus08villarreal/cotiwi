@@ -46,14 +46,14 @@ export function AuthCallback() {
         return
       }
 
-      const { data: brand } = await supabase
-        .from("brand_settings")
-        .select("business_name, onboarding_completed_at")
-        .eq("user_id", user.id)
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("onboarding_completed_at, active_company_id")
+        .eq("id", user.id)
         .maybeSingle()
 
       if (!cancelled) {
-        router.replace(postAuthPath(brand, safeNext))
+        router.replace(postAuthPath(profile, safeNext))
         router.refresh()
       }
     }

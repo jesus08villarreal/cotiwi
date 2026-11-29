@@ -3,10 +3,10 @@ import type { Database } from "@/types/database"
 
 export async function nextQuoteNumber(
   supabase: SupabaseClient<Database>,
-  userId: string
+  companyId: string
 ): Promise<string> {
   const { data, error } = await supabase.rpc("next_quote_number", {
-    p_user_id: userId,
+    p_company_id: companyId,
   })
 
   if (error || !data) {

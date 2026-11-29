@@ -16,15 +16,16 @@ export type DemoClient = {
 export async function createDemoQuote(
   supabase: SupabaseClient<Database>,
   userId: string,
-  client: DemoClient
+  client: DemoClient,
+  companyId: string
 ): Promise<{ quote: Quote; items: QuoteItem[] }> {
   const [{ data: brand, error: brandError }, number] = await Promise.all([
     supabase
       .from("brand_settings")
       .select("default_tax_rate")
-      .eq("user_id", userId)
+      .eq("company_id", companyId)
       .maybeSingle(),
-    nextQuoteNumber(supabase, userId),
+    nextQuoteNumber(supabase, companyId),
   ])
 
   if (brandError) throw new Error(brandError.message)
@@ -42,6 +43,7 @@ export async function createDemoQuote(
     .from("quotes")
     .insert({
       user_id: userId,
+      company_id: companyId,
       number,
       status: "draft",
       client_name: client.name.trim(),

@@ -159,14 +159,20 @@ export function QuoteList({
         <div className="overflow-hidden rounded-3xl bg-white ring-1 ring-foreground/10">
           <div className="h-1.5 bg-teal-700" />
           <div className="px-6 py-16 text-center">
-            <img src={APP_LOGO_SRC} alt="" className="mx-auto mb-4 h-16 w-auto" />
-            <h2 className="text-lg font-medium tracking-tight">Aún no hay cotizaciones</h2>
+            <img src={APP_LOGO_SRC} alt="" className="mx-auto mb-4 size-16 rounded-[14px] shadow-sm" />
+            <h2 className="text-lg font-medium tracking-tight">
+              {rows.length === 0 ? "Aún no hay cotizaciones" : "Nada coincide"}
+            </h2>
             <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
-              Crea una, agrega ítems y descarga el PDF. El IVA 16 % y tu marca ya van incluidos.
+              {rows.length === 0
+                ? "Crea una, agrega ítems y descarga el PDF. El IVA 16 % y tu marca ya van incluidos."
+                : "Prueba otro cliente, número o cambia el filtro de activas / archivadas."}
             </p>
-            <Link href="/app/quotes/new" className={cn(buttonVariants(), "mt-5")}>
-              Crear cotización
-            </Link>
+            {rows.length === 0 ? (
+              <Link href="/app/quotes/new" className={cn(buttonVariants(), "mt-5")}>
+                Crear cotización
+              </Link>
+            ) : null}
           </div>
         </div>
       ) : (
@@ -184,7 +190,7 @@ export function QuoteList({
             </thead>
             <tbody>
               {visible.map((quote) => (
-                <tr key={quote.id} className="border-t">
+                <tr key={quote.id} className="border-t transition-colors hover:bg-slate-50/80">
                   <td className="px-4 py-3 font-medium">
                     <Link href={`/app/quotes/${quote.id}`} className="hover:underline">
                       {quote.number}

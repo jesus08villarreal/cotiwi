@@ -11,13 +11,14 @@ const MAX_BYTES = 2 * 1024 * 1024
 
 type Props = {
   userId: string
+  companyId?: string | null
   logoPath: string | null
   logoUrl: string | null
   onUploaded: (path: string, publicUrl: string) => void
   onRemoved: () => void
 }
 
-export function LogoUploader({ userId, logoPath, logoUrl, onUploaded, onRemoved }: Props) {
+export function LogoUploader({ userId, companyId, logoPath, logoUrl, onUploaded, onRemoved }: Props) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const supabase = createClient()
@@ -34,7 +35,8 @@ export function LogoUploader({ userId, logoPath, logoUrl, onUploaded, onRemoved 
     }
 
     setBusy(true)
-    const path = `${userId}/logo.${ext === "jpeg" ? "jpg" : ext}`
+    const folder = companyId || "tmp"
+    const path = `${userId}/${folder}/logo.${ext === "jpeg" ? "jpg" : ext}`
     const { error } = await supabase.storage.from(BRAND_BUCKET).upload(path, file, {
       upsert: true,
       contentType: file.type,
@@ -45,16 +47,19 @@ export function LogoUploader({ userId, logoPath, logoUrl, onUploaded, onRemoved 
       return
     }
 
-    const { error: updateError } = await supabase
-      .from("brand_settings")
-      .update({ logo_path: path })
-      .eq("user_id", userId)
+    if (companyId) {
+      const { error: updateError } = await supabase
+        .from("brand_settings")
+        .update({ logo_path: path })
+        .eq("company_id", companyId)
+      if (updateError) {
+        setBusy(false)
+        toast.error(updateError.message)
+        return
+      }
+    }
 
     setBusy(false)
-    if (updateError) {
-      toast.error(updateError.message)
-      return
-    }
 
     const { data } = supabase.storage.from(BRAND_BUCKET).getPublicUrl(path)
     onUploaded(path, `${data.publicUrl}?t=${Date.now()}`)
@@ -66,15 +71,18 @@ export function LogoUploader({ userId, logoPath, logoUrl, onUploaded, onRemoved 
     if (logoPath) {
       await supabase.storage.from(BRAND_BUCKET).remove([logoPath])
     }
-    const { error } = await supabase
-      .from("brand_settings")
-      .update({ logo_path: null })
-      .eq("user_id", userId)
-    setBusy(false)
-    if (error) {
-      toast.error(error.message)
-      return
+    if (companyId) {
+      const { error } = await supabase
+        .from("brand_settings")
+        .update({ logo_path: null })
+        .eq("company_id", companyId)
+      if (error) {
+        setBusy(false)
+        toast.error(error.message)
+        return
+      }
     }
+    setBusy(false)
     onRemoved()
     toast.success("Logo eliminado")
   }

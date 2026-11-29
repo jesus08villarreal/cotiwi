@@ -24,6 +24,10 @@ export const metadata: Metadata = {
     template: `%s · ${APP_NAME}`,
   },
   description: `${APP_TAGLINE}. Logo, marca, totales e IVA — un PDF que se ve caro.`,
+  icons: {
+    icon: [{ url: "/logo-cotiwi.svg", type: "image/svg+xml" }, { url: "/favicon.ico" }],
+    apple: "/apple-touch-icon.png",
+  },
 }
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

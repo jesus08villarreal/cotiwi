@@ -38,14 +38,14 @@ export function ResetPasswordForm() {
       const {
         data: { user },
       } = await supabase.auth.getUser()
-      const { data: brand } = user
+      const { data: profile } = user
         ? await supabase
-            .from("brand_settings")
-            .select("business_name, onboarding_completed_at")
-            .eq("user_id", user.id)
+            .from("profiles")
+            .select("onboarding_completed_at, active_company_id")
+            .eq("id", user.id)
             .maybeSingle()
         : { data: null }
-      router.replace(postAuthPath(brand))
+      router.replace(postAuthPath(profile))
       router.refresh()
     } catch (error) {
       const message = error instanceof Error ? error.message : "Error"

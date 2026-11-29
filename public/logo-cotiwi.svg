@@ -1,8 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 640" role="img" aria-labelledby="cotiwiTitle">
-  <title id="cotiwiTitle">Cotiwi</title>
-  <rect width="512" height="640" fill="#ffffff"/>
-  <path fill="none" stroke="#0F766E" stroke-width="28" stroke-linejoin="round" d="M156 92h168l76 76v268c0 22-18 40-40 40H156c-22 0-40-18-40-40V132c0-22 18-40 40-40z"/>
-  <path fill="#0F766E" d="M324 92l76 76h-52c-13.255 0-24-10.745-24-24V92z"/>
-  <path fill="none" stroke="#0F766E" stroke-width="28" stroke-linecap="round" stroke-linejoin="round" d="M198 318l52 52 108-118"/>
-  <text x="256" y="560" text-anchor="middle" font-family="Inter, ui-sans-serif, system-ui, Segoe UI, sans-serif" font-size="72" font-weight="650" fill="#0F766E" letter-spacing="-1.5">Cotiwi</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" role="img" aria-labelledby="cotiwiMark">
+  <title id="cotiwiMark">Cotiwi</title>
+  <rect width="80" height="80" rx="18" fill="#0F766E"/>
+  <g transform="translate(8 8)">
+    <path fill="#fff" d="M20 16h15.2L44 24.8V46.5A5.5 5.5 0 0 1 38.5 52h-18A5.5 5.5 0 0 1 15 46.5v-25A5.5 5.5 0 0 1 20.5 16H20z"/>
+    <path fill="#99F6E4" d="M35.2 16L44 24.8h-6.2A2.6 2.6 0 0 1 35.2 22.2V16z"/>
+    <path fill="none" stroke="#0F766E" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M23.5 34.2l5.1 5.1 9.4-10.2"/>
+    <ellipse cx="46.2" cy="46.4" rx="7.2" ry="6.2" fill="#115E59"/>
+    <ellipse cx="46.2" cy="46.4" rx="4.4" ry="3.7" fill="#99F6E4"/>
+    <circle cx="46.2" cy="46.4" r="0.7" fill="#0F766E"/>
+    <circle cx="44.4" cy="45.2" r="0.55" fill="#0F766E"/>
+    <circle cx="48" cy="45.4" r="0.55" fill="#0F766E"/>
+    <circle cx="44.8" cy="47.6" r="0.55" fill="#0F766E"/>
+    <circle cx="47.6" cy="47.5" r="0.55" fill="#0F766E"/>
+  </g>
 </svg>

@@ -16,19 +16,22 @@ async function EditorBody({ id }: { id: string }) {
   } = await supabase.auth.getUser()
   if (!user) return null
 
-  const [{ data: quoteRow }, { data: itemRows }, { data: brandRow }, { data: profile }] =
-    await Promise.all([
-      supabase.from("quotes").select("*").eq("id", id).maybeSingle(),
-      supabase.from("quote_items").select("*").eq("quote_id", id).order("position"),
-      supabase.from("brand_settings").select("*").eq("user_id", user.id).maybeSingle(),
-      supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle(),
-    ])
+  const [{ data: quoteRow }, { data: itemRows }, { data: profile }] = await Promise.all([
+    supabase.from("quotes").select("*").eq("id", id).maybeSingle(),
+    supabase.from("quote_items").select("*").eq("quote_id", id).order("position"),
+    supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle(),
+  ])
 
   if (!quoteRow) notFound()
 
   const quote = mapQuote(quoteRow)
+  const { data: brandRow } = await supabase
+    .from("brand_settings")
+    .select("*")
+    .eq("company_id", quote.company_id)
+    .maybeSingle()
   const items = (itemRows ?? []).map(mapQuoteItem)
-  const brand = brandRow ? mapBrand(brandRow) : defaultBrand(user.id)
+  const brand = brandRow ? mapBrand(brandRow) : defaultBrand(user.id, quote.company_id)
 
   return (
     <QuoteEditor

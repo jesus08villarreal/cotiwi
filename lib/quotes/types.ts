@@ -6,6 +6,7 @@ export type QuoteTemplateId = "classic" | "minimal" | "bold" | "editorial"
 export type Quote = {
   id: string
   user_id: string
+  company_id: string
   number: string
   status: QuoteStatus
   client_name: string
@@ -42,6 +43,7 @@ export type QuoteItem = {
 }
 
 export type BrandSettings = {
+  company_id: string
   user_id: string
   business_name: string
   logo_path: string | null
@@ -49,7 +51,14 @@ export type BrandSettings = {
   default_tax_rate: number
   currency: string
   quote_template: QuoteTemplateId
-  onboarding_completed_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type Company = {
+  id: string
+  user_id: string
+  name: string
   created_at: string
   updated_at: string
 }
@@ -58,6 +67,8 @@ export type Profile = {
   id: string
   email: string
   full_name: string | null
+  active_company_id: string | null
+  onboarding_completed_at: string | null
   created_at: string
   updated_at: string
 }

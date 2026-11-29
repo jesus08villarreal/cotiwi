@@ -44,19 +44,24 @@ export async function updateSession(request: NextRequest) {
   }
 
   if (user && isAuthPage) {
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("onboarding_completed_at, active_company_id")
+      .eq("id", user.id)
+      .maybeSingle()
     const url = request.nextUrl.clone()
-    url.pathname = "/app/onboarding"
+    url.pathname = needsOnboarding(profile) ? "/app/onboarding" : "/app"
     url.search = ""
     return NextResponse.redirect(url)
   }
 
   if (user && isApp && !isOnboarding) {
-    const { data: brand } = await supabase
-      .from("brand_settings")
-      .select("business_name, onboarding_completed_at")
-      .eq("user_id", user.id)
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("onboarding_completed_at, active_company_id")
+      .eq("id", user.id)
       .maybeSingle()
-    if (needsOnboarding(brand)) {
+    if (needsOnboarding(profile)) {
       const url = request.nextUrl.clone()
       url.pathname = "/app/onboarding"
       url.search = ""

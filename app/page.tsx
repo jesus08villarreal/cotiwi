@@ -9,7 +9,7 @@ export default function HomePage() {
     <div className="flex min-h-svh flex-col">
       <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-4 py-5">
         <Link href="/" className="flex items-center gap-2">
-          <img src={APP_LOGO_SRC} alt={APP_NAME} className="h-12 w-auto" />
+          <img src={APP_LOGO_SRC} alt={APP_NAME} className="size-10 rounded-[12px] shadow-sm" />
         </Link>
         <nav className="flex items-center gap-2">
           <Link href="/login" className={cn(buttonVariants({ variant: "ghost" }))}>
