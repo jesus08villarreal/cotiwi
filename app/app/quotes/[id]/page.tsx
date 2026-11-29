@@ -5,6 +5,8 @@ import { QuoteEditor } from "@/components/quotes/quote-editor"
 import { mapQuote, mapQuoteItem } from "@/lib/quotes/duplicate"
 import { businessDisplayName, defaultBrand, logoPublicUrl, mapBrand } from "@/lib/brand"
 
+export const instant = false
+
 export const metadata = {
   title: "Editor de cotización",
 }

@@ -5,6 +5,8 @@ import { OnboardingWizard } from "@/components/onboarding/onboarding-wizard"
 import { defaultBrand, logoPublicUrl, mapBrand } from "@/lib/brand"
 import { needsOnboarding } from "@/lib/onboarding"
 
+export const instant = false
+
 export const metadata = {
   title: "Empezar",
 }

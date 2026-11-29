@@ -47,7 +47,7 @@ export function UserMenu({ email, name }: { email: string; name?: string | null 
         render={
           <Button
             variant="ghost"
-            className="max-w-[14rem] gap-2 truncate text-sm font-normal hover:bg-slate-100"
+            className="min-h-11 max-w-[14rem] gap-2 truncate text-sm font-normal hover:bg-slate-100"
           />
         }
       >

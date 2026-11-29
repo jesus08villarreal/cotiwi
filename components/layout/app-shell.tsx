@@ -1,11 +1,13 @@
 import type { ReactNode } from "react"
 import { redirect } from "next/navigation"
+import { connection } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { AppNav } from "@/components/layout/app-nav"
 import { GettingStarted } from "@/components/onboarding/getting-started"
 import { getActiveCompanyId, listCompanies } from "@/lib/companies"
 
 export async function AppShell({ children }: { children: ReactNode }) {
+  await connection()
   const supabase = await createClient()
   const {
     data: { user },
@@ -43,7 +45,7 @@ export async function AppShell({ children }: { children: ReactNode }) {
         companies={companies}
         activeCompanyId={activeCompanyId}
       />
-      <div className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">{children}</div>
+      <div className="mx-auto w-full max-w-6xl flex-1 px-3 py-4 sm:px-4 sm:py-6">{children}</div>
       <GettingStarted hasBrand={hasBrand} hasClient={hasClient} hasItems={hasItems} />
     </div>
   )

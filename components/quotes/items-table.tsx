@@ -51,32 +51,111 @@ export function ItemsTable({ items, onChange }: Props) {
     )
   }
 
-  function onKeyDown(event: React.KeyboardEvent, index: number) {
+  function move(index: number, delta: number) {
+    const next = [...sorted]
+    const target = index + delta
+    if (target < 0 || target >= next.length) return
+    const [row] = next.splice(index, 1)
+    next.splice(target, 0, row)
+    onChange(reindex(next))
+  }
+
+  function onKeyDown(event: React.KeyboardEvent<HTMLInputElement>, index: number) {
     if (event.key === "Enter" && index === sorted.length - 1) {
       event.preventDefault()
       addRow()
     }
   }
 
-  function move(index: number, dir: -1 | 1) {
-    const next = index + dir
-    if (next < 0 || next >= sorted.length) return
-    const copy = [...sorted]
-    const [row] = copy.splice(index, 1)
-    copy.splice(next, 0, row)
-    onChange(reindex(copy))
+  function remove(id: string) {
+    onChange(reindex(sorted.filter((row) => row.id !== id)))
   }
 
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
         <h2 className="text-sm font-medium">Ítems</h2>
-        <Button type="button" variant="outline" size="sm" onClick={addRow}>
+        <Button type="button" variant="outline" onClick={addRow}>
           <PlusIcon />
           Ítem
         </Button>
       </div>
-      <div className="overflow-x-auto rounded-xl ring-1 ring-foreground/10">
+
+      <div className="space-y-3 md:hidden">
+        {sorted.map((item, index) => (
+          <article key={item.id} className="space-y-2 rounded-2xl bg-white p-3 ring-1 ring-foreground/10">
+            <Input
+              value={item.concept}
+              onChange={(event) => patch(item.id, { concept: event.target.value })}
+              onKeyDown={(event) => onKeyDown(event, index)}
+              placeholder="Concepto"
+            />
+            <Input
+              value={item.description ?? ""}
+              onChange={(event) => patch(item.id, { description: event.target.value || null })}
+              onKeyDown={(event) => onKeyDown(event, index)}
+              placeholder="Detalle"
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <Input
+                type="number"
+                min={0}
+                step="0.01"
+                value={item.quantity}
+                onChange={(event) => patch(item.id, { quantity: Number(event.target.value) || 0 })}
+                aria-label="Cantidad"
+              />
+              <Input
+                type="number"
+                min={0}
+                step="0.01"
+                value={item.unit_price}
+                onChange={(event) => patch(item.id, { unit_price: Number(event.target.value) || 0 })}
+                aria-label="Precio unitario"
+              />
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-sm font-medium tabular-nums">{formatMxn(item.line_total)}</p>
+              <div className="flex gap-1">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="size-11"
+                  onClick={() => move(index, -1)}
+                  disabled={index === 0}
+                  aria-label="Subir"
+                >
+                  <ArrowUpIcon />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="size-11"
+                  onClick={() => move(index, 1)}
+                  disabled={index === sorted.length - 1}
+                  aria-label="Bajar"
+                >
+                  <ArrowDownIcon />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="size-11"
+                  onClick={() => remove(item.id)}
+                  aria-label="Eliminar ítem"
+                >
+                  <Trash2Icon />
+                </Button>
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+
+      <div className="hidden overflow-x-auto rounded-xl ring-1 ring-foreground/10 md:block">
         <table className="w-full min-w-[720px] text-sm">
           <thead className="bg-slate-50 text-left text-xs text-muted-foreground">
             <tr>
@@ -164,7 +243,7 @@ export function ItemsTable({ items, onChange }: Props) {
                     type="button"
                     variant="ghost"
                     size="icon-sm"
-                    onClick={() => onChange(reindex(sorted.filter((row) => row.id !== item.id)))}
+                    onClick={() => remove(item.id)}
                     aria-label="Eliminar ítem"
                   >
                     <Trash2Icon />

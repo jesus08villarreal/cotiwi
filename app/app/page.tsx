@@ -6,6 +6,8 @@ import { mapQuote } from "@/lib/quotes/duplicate"
 import { businessDisplayName, defaultBrand, logoPublicUrl, mapBrand } from "@/lib/brand"
 import { getActiveCompanyId } from "@/lib/companies"
 
+export const instant = false
+
 export const metadata = {
   title: "Cotizaciones",
 }

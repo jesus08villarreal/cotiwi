@@ -6,6 +6,8 @@ import { BrandSettingsForm } from "@/components/brand/brand-settings-form"
 import { DeleteCompanyButton } from "@/components/companies/delete-company-button"
 import { defaultBrand, logoPublicUrl, mapBrand } from "@/lib/brand"
 
+export const instant = false
+
 export const metadata = {
   title: "Editar negocio",
 }

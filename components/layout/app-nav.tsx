@@ -1,10 +1,12 @@
 "use client"
 
+import { useEffect, useState } from "react"
 import Link from "next/link"
-import { usePathname } from "next/navigation"
-import { Building2Icon, FileTextIcon } from "lucide-react"
+import { usePathname, useRouter } from "next/navigation"
+import { Building2Icon, FileTextIcon, LogOutIcon, MenuIcon, UserIcon, XIcon } from "lucide-react"
 import { cn } from "cn"
-import { LogoutButton, UserMenu } from "@/components/layout/user-menu"
+import { Button } from "@/components/ui/button"
+import { LogoutButton, signOutAndRedirect, UserMenu } from "@/components/layout/user-menu"
 import { CompanySwitcher } from "@/components/layout/company-switcher"
 import { APP_LOGO_SRC, APP_NAME } from "@/lib/product"
 import type { Company } from "@/lib/quotes/types"
@@ -12,6 +14,7 @@ import type { Company } from "@/lib/quotes/types"
 const links = [
   { href: "/app", label: "Cotizaciones", icon: FileTextIcon },
   { href: "/app/companies", label: "Negocios", icon: Building2Icon },
+  { href: "/app/profile", label: "Mi perfil", icon: UserIcon },
 ]
 
 export function AppNav({
@@ -28,20 +31,40 @@ export function AppNav({
   activeCompanyId: string | null
 }) {
   const pathname = usePathname()
+  const router = useRouter()
   const onboarding = pathname.startsWith("/app/onboarding")
+  const [open, setOpen] = useState(false)
+
+  useEffect(() => {
+    setOpen(false)
+  }, [pathname])
+
+  useEffect(() => {
+    document.body.style.overflow = open ? "hidden" : ""
+    return () => {
+      document.body.style.overflow = ""
+    }
+  }, [open])
 
   return (
     <header className="sticky top-0 z-40 border-b bg-white/90 backdrop-blur">
-      <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-3 px-4">
-        <div className="flex min-w-0 items-center gap-4">
-          <Link href={onboarding ? "/app/onboarding" : "/app"} className="flex shrink-0 items-center">
-            <img src={APP_LOGO_SRC} alt={APP_NAME} className="h-8 w-8 rounded-[10px] shadow-sm" />
-          </Link>
-          {onboarding ? null : (
+      <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-2 px-3 sm:gap-3 sm:px-4">
+        <Link
+          href={onboarding ? "/app/onboarding" : "/app"}
+          className="flex size-11 shrink-0 items-center justify-center"
+        >
+          <img src={APP_LOGO_SRC} alt={APP_NAME} className="size-8 rounded-[10px] shadow-sm" />
+        </Link>
+        {onboarding ? null : (
+          <div className="min-w-0 flex-1">
             <CompanySwitcher userId={userId} companies={companies} activeId={activeCompanyId} />
-          )}
-          <nav className={cn("items-center gap-1", onboarding ? "hidden" : "hidden sm:flex")}>
-            {links.map((link) => {
+          </div>
+        )}
+        {onboarding ? <div className="min-w-0 flex-1" /> : null}
+        <nav className={cn("hidden items-center gap-1 md:flex", onboarding && "md:hidden")}>
+          {links
+            .filter((link) => link.href !== "/app/profile")
+            .map((link) => {
               const active =
                 link.href === "/app"
                   ? pathname === "/app" || pathname.startsWith("/app/quotes")
@@ -51,7 +74,7 @@ export function AppNav({
                   key={link.href}
                   href={link.href}
                   className={cn(
-                    "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
+                    "inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
                     active
                       ? "bg-teal-50 font-medium text-teal-900"
                       : "text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -62,24 +85,71 @@ export function AppNav({
                 </Link>
               )
             })}
-          </nav>
-        </div>
-        <div className="flex items-center gap-1">
-          <LogoutButton className="hidden sm:inline-flex" />
+        </nav>
+        <div className="hidden items-center gap-1 md:flex">
+          <LogoutButton className="min-h-11" />
           <UserMenu email={email} name={name} />
         </div>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="size-11 shrink-0 md:hidden"
+          aria-label={open ? "Cerrar menú" : "Abrir menú"}
+          aria-expanded={open}
+          onClick={() => setOpen((current) => !current)}
+        >
+          {open ? <XIcon /> : <MenuIcon />}
+        </Button>
       </div>
-      <nav className={cn("flex gap-1 border-t px-3 py-1 sm:hidden", onboarding && "hidden")}>
-        {links.map((link) => (
-          <Link
-            key={link.href}
-            href={link.href}
-            className="flex-1 rounded-md py-1.5 text-center text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          >
-            {link.label}
-          </Link>
-        ))}
-      </nav>
+
+      {open ? (
+        <div className="fixed inset-0 top-14 z-50 md:hidden">
+          <button
+            type="button"
+            className="absolute inset-0 bg-slate-900/40"
+            aria-label="Cerrar menú"
+            onClick={() => setOpen(false)}
+          />
+          <div className="absolute inset-x-0 top-0 flex max-h-[calc(100dvh-3.5rem)] flex-col overflow-y-auto bg-white shadow-lg">
+            <div className="border-b px-4 py-3">
+              <p className="truncate text-sm font-medium">{name?.trim() || email}</p>
+              <p className="truncate text-xs text-muted-foreground">{email}</p>
+            </div>
+            <nav className="flex flex-col p-2">
+              {links.map((link) => {
+                const active =
+                  link.href === "/app"
+                    ? pathname === "/app" || pathname.startsWith("/app/quotes")
+                    : pathname.startsWith(link.href)
+                return (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    className={cn(
+                      "flex min-h-12 items-center gap-3 rounded-xl px-3 text-base transition-colors",
+                      active
+                        ? "bg-teal-50 font-medium text-teal-900"
+                        : "text-foreground hover:bg-muted"
+                    )}
+                  >
+                    <link.icon className="size-5" />
+                    {link.label}
+                  </Link>
+                )
+              })}
+              <button
+                type="button"
+                className="mt-2 flex min-h-12 items-center gap-3 rounded-xl px-3 text-left text-base text-destructive hover:bg-destructive/10"
+                onClick={() => void signOutAndRedirect(router)}
+              >
+                <LogOutIcon className="size-5" />
+                Salir
+              </button>
+            </nav>
+          </div>
+        </div>
+      ) : null}
     </header>
   )
 }

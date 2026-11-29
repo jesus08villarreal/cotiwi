@@ -38,8 +38,7 @@ export function CompanySwitcher({
       }}
     >
       <SelectTrigger
-        size="sm"
-        className="h-9 max-w-[11rem] border-transparent bg-slate-50 hover:bg-slate-100 focus-visible:border-ring sm:max-w-[14rem]"
+        className="h-11 w-full max-w-full min-w-0 border-transparent bg-slate-50 hover:bg-slate-100 focus-visible:border-ring sm:max-w-[14rem]"
       >
         <Building2Icon className="size-3.5 text-teal-800" />
         <SelectValue />

@@ -3,6 +3,8 @@ import Link from "next/link"
 import { createClient } from "@/lib/supabase/server"
 import { NewCompanyForm } from "@/components/companies/new-company-form"
 
+export const instant = false
+
 export const metadata = {
   title: "Nuevo negocio",
 }

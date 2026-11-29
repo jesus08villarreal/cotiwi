@@ -1,12 +1,16 @@
 import { Suspense } from "react"
+import { connection } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { ProfileForm } from "@/components/profile/profile-form"
+
+export const instant = false
 
 export const metadata = {
   title: "Mi perfil",
 }
 
 async function ProfileBody() {
+  await connection()
   const supabase = await createClient()
   const {
     data: { user },
@@ -15,7 +19,7 @@ async function ProfileBody() {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("full_name, email")
+    .select("full_name")
     .eq("id", user.id)
     .maybeSingle()
 
@@ -28,7 +32,7 @@ async function ProfileBody() {
       </div>
       <ProfileForm
         userId={user.id}
-        email={user.email ?? profile?.email ?? ""}
+        email={user.email ?? ""}
         initialName={profile?.full_name ?? ""}
       />
     </div>

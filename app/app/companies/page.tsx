@@ -9,6 +9,8 @@ import { listCompaniesWithBrand } from "@/lib/companies"
 import { APP_LOGO_SRC } from "@/lib/product"
 import { cn } from "cn"
 
+export const instant = false
+
 export const metadata = {
   title: "Negocios",
 }

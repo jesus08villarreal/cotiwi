@@ -166,7 +166,7 @@ export function OnboardingWizard({ userId, profileName, initialBrand, initialLog
             <p className="text-xs font-medium uppercase tracking-[0.2em] text-teal-800">
               Paso {step} de 3
             </p>
-            <h1 className="text-2xl font-semibold tracking-tight">{current.title}</h1>
+            <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">{current.title}</h1>
           </div>
         </div>
       </div>
@@ -201,7 +201,7 @@ export function OnboardingWizard({ userId, profileName, initialBrand, initialLog
           <p className="text-sm text-muted-foreground">{current.hint}</p>
 
           {step === 1 ? (
-            <div className="space-y-5 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-foreground/10">
+            <div className="space-y-5 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-foreground/10 sm:p-6">
               <div className="space-y-1.5">
                 <Label htmlFor="business_name">Nombre del negocio</Label>
                 <Input
@@ -231,7 +231,7 @@ export function OnboardingWizard({ userId, profileName, initialBrand, initialLog
                 Si omites el logo, usamos tus iniciales. El color pinta encabezados, tabla y totales.
               </p>
               <div className="flex justify-end">
-                <Button type="button" disabled={busy} onClick={() => void finishStep1()}>
+                <Button type="button" className="w-full sm:w-auto" disabled={busy} onClick={() => void finishStep1()}>
                   {busy ? <Loader2Icon className="animate-spin" /> : null}
                   Continuar
                 </Button>
@@ -240,17 +240,17 @@ export function OnboardingWizard({ userId, profileName, initialBrand, initialLog
           ) : null}
 
           {step === 2 ? (
-            <div className="space-y-5 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-foreground/10">
+            <div className="space-y-5 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-foreground/10 sm:p-6">
               <TemplatePicker value={template} color={color} onChange={setTemplate} />
               <p className="text-xs text-muted-foreground">
                 Clásico es el más seguro. Minimal respira. Bold se ve caro en una sola pantalla. Editorial
                 usa serifa, como una revista.
               </p>
-              <div className="flex justify-between">
-                <Button type="button" variant="ghost" disabled={busy} onClick={() => setStep(1)}>
+              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
+                <Button type="button" variant="ghost" className="w-full sm:w-auto" disabled={busy} onClick={() => setStep(1)}>
                   Atrás
                 </Button>
-                <Button type="button" disabled={busy} onClick={() => void finishStep2()}>
+                <Button type="button" className="w-full sm:w-auto" disabled={busy} onClick={() => void finishStep2()}>
                   {busy ? <Loader2Icon className="animate-spin" /> : null}
                   Continuar
                 </Button>
@@ -259,7 +259,7 @@ export function OnboardingWizard({ userId, profileName, initialBrand, initialLog
           ) : null}
 
           {step === 3 ? (
-            <div className="space-y-5 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-foreground/10">
+            <div className="space-y-5 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-foreground/10 sm:p-6">
               <ul className="space-y-3 text-sm">
                 <li>
                   <span className="font-medium">Ítems.</span>{" "}
@@ -320,11 +320,11 @@ export function OnboardingWizard({ userId, profileName, initialBrand, initialLog
                   </Link>
                 </div>
               ) : (
-                <div className="flex justify-between">
-                  <Button type="button" variant="ghost" disabled={busy} onClick={() => setStep(2)}>
+                <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
+                  <Button type="button" variant="ghost" className="w-full sm:w-auto" disabled={busy} onClick={() => setStep(2)}>
                     Atrás
                   </Button>
-                  <Button type="button" disabled={busy} onClick={() => void completeOnboarding()}>
+                  <Button type="button" className="w-full sm:w-auto" disabled={busy} onClick={() => void completeOnboarding()}>
                     {busy ? <Loader2Icon className="animate-spin" /> : null}
                     Crear mi demo
                   </Button>
@@ -338,7 +338,7 @@ export function OnboardingWizard({ userId, profileName, initialBrand, initialLog
           <p className="mb-3 text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">
             Preview en vivo
           </p>
-          <div className="origin-top scale-[0.92] sm:scale-100">
+          <div className="origin-top overflow-x-auto sm:overflow-visible">
             <QuotePreview
               quote={preview.quote}
               items={preview.items}

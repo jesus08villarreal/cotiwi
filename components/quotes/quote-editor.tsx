@@ -361,7 +361,7 @@ export function QuoteEditor({
               if (value) patchQuote({ status: value as QuoteStatus })
             }}
           >
-            <SelectTrigger className="w-36">
+            <SelectTrigger className="h-11 w-full min-w-0 sm:w-36">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
