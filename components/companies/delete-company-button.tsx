@@ -6,6 +6,7 @@ import { toast } from "sonner"
 import { ConfirmDelete } from "@/components/ui/confirm-delete"
 import { createClient } from "@/lib/supabase/client"
 import { deleteCompany } from "@/lib/companies"
+import { refreshApp } from "@/lib/refresh-app"
 
 export function DeleteCompanyButton({
   userId,
@@ -26,7 +27,7 @@ export function DeleteCompanyButton({
       await deleteCompany(supabase, userId, companyId)
       toast.success("Negocio eliminado")
       router.replace("/app/companies")
-      router.refresh()
+      await refreshApp(() => router.refresh())
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "No se pudo eliminar")
       setBusy(false)

@@ -12,6 +12,7 @@ import { DecimalInput } from "@/components/quotes/decimal-input"
 import { UseProductButton } from "@/components/products/use-product-button"
 import { createClient } from "@/lib/supabase/client"
 import { deleteProduct, saveProduct, updateProduct, type Product } from "@/lib/products"
+import { refreshApp } from "@/lib/refresh-app"
 
 export function ProductForm({
   userId,
@@ -47,7 +48,7 @@ export function ProductForm({
         toast.success("Producto guardado")
       }
       router.replace("/app/products")
-      router.refresh()
+      await refreshApp(() => router.refresh())
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "No se pudo guardar")
       setBusy(false)
@@ -61,7 +62,7 @@ export function ProductForm({
       await deleteProduct(supabase, initial.id)
       toast.success("Producto eliminado")
       router.replace("/app/products")
-      router.refresh()
+      await refreshApp(() => router.refresh())
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "No se pudo eliminar")
       setDeleting(false)

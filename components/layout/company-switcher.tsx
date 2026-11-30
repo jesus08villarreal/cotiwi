@@ -11,6 +11,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { createClient } from "@/lib/supabase/client"
 import { setActiveCompany } from "@/lib/companies"
 import { companyDisplayName } from "@/lib/brand"
+import { refreshApp } from "@/lib/refresh-app"
 import { cn } from "cn"
 
 export type SwitcherCompany = {
@@ -95,7 +96,7 @@ export function CompanySwitcher({
       if (pathname.startsWith("/app/quotes")) {
         router.push("/app")
       }
-      router.refresh()
+      await refreshApp(() => router.refresh())
     } catch (error: unknown) {
       setOptimisticId(null)
       toast.error(error instanceof Error ? error.message : "No se pudo cambiar de negocio")

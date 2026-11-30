@@ -33,7 +33,7 @@ export async function AppShell({ children }: { children: ReactNode }) {
   const companies = rows.map(({ company, brand }) => ({
     id: company.id,
     name: companyDisplayName(company.name, brand?.business_name),
-    logoUrl: logoPublicUrl(supabase, brand?.logo_path),
+    logoUrl: logoPublicUrl(supabase, brand?.logo_path, brand?.updated_at),
     color: brand?.primary_color || DEFAULT_PRIMARY_COLOR,
   }))
 

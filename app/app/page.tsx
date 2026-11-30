@@ -38,7 +38,7 @@ async function DashboardBody() {
   const brand = brandRow ? mapBrand(brandRow) : defaultBrand(user.id, companyId ?? "")
   const quotes = (quoteRows ?? []).map(mapQuote)
   const businessName = businessDisplayName(brand, profile?.full_name)
-  const logoUrl = logoPublicUrl(supabase, brand.logo_path)
+  const logoUrl = logoPublicUrl(supabase, brand.logo_path, brand.updated_at)
 
   return (
     <div className="space-y-6">

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { createClient } from "@/lib/supabase/client"
+import { refreshApp } from "@/lib/refresh-app"
 
 export function ProfileForm({
   userId,
@@ -35,7 +36,7 @@ export function ProfileForm({
       return
     }
     toast.success("Nombre guardado")
-    router.refresh()
+    await refreshApp(() => router.refresh())
   }
 
   async function savePassword() {

@@ -48,7 +48,7 @@ async function OnboardingBody() {
       userId={user.id}
       profileName={profile?.full_name ?? null}
       initialBrand={brand}
-      initialLogoUrl={logoPublicUrl(supabase, brand.logo_path)}
+      initialLogoUrl={logoPublicUrl(supabase, brand.logo_path, brand.updated_at)}
       termsAcceptedAt={profile?.terms_accepted_at}
     />
   )

@@ -56,7 +56,7 @@ async function CompanyBody({ id }: { id: string }) {
         userId={user.id}
         companyId={company.id}
         initial={brand}
-        initialLogoUrl={logoPublicUrl(supabase, brand.logo_path)}
+        initialLogoUrl={logoPublicUrl(supabase, brand.logo_path, brand.updated_at)}
       />
       <DeleteCompanyButton userId={user.id} companyId={company.id} name={company.name} />
     </div>

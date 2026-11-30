@@ -78,6 +78,20 @@ export async function getClient(
   return data ? mapClient(data) : null
 }
 
+export function clientToQuotePatch(client: Client): {
+  client_id: string
+  client_name: string
+  client_email: string
+  client_company: string | null
+} {
+  return {
+    client_id: client.id,
+    client_name: client.name,
+    client_email: client.email ?? "",
+    client_company: client.company_name,
+  }
+}
+
 export async function createClient(
   supabase: SupabaseClient<Database>,
   userId: string,
@@ -106,24 +120,21 @@ export async function updateClient(
   const row = cleanDraft(input)
   const { data, error } = await supabase.from("clients").update(row).eq("id", id).select().single()
   if (error || !data) throw new Error(error?.message ?? "No se pudo actualizar el cliente")
-  return mapClient(data)
+  const client = mapClient(data)
+  const patch = clientToQuotePatch(client)
+  const { error: quotesError } = await supabase
+    .from("quotes")
+    .update({
+      client_name: patch.client_name,
+      client_email: patch.client_email,
+      client_company: patch.client_company,
+    })
+    .eq("client_id", id)
+  if (quotesError) throw new Error(quotesError.message)
+  return client
 }
 
 export async function deleteClient(supabase: SupabaseClient<Database>, id: string): Promise<void> {
   const { error } = await supabase.from("clients").delete().eq("id", id)
   if (error) throw new Error(error.message)
-}
-
-export function clientToQuotePatch(client: Client): {
-  client_id: string
-  client_name: string
-  client_email: string
-  client_company: string | null
-} {
-  return {
-    client_id: client.id,
-    client_name: client.name,
-    client_email: client.email ?? "",
-    client_company: client.company_name,
-  }
 }

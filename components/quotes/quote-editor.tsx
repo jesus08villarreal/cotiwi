@@ -41,6 +41,7 @@ import { PhotoListButton } from "@/components/quotes/photo-list-button"
 import { ConfirmDelete } from "@/components/ui/confirm-delete"
 import { formatMxn } from "@/lib/money"
 import { listProducts, type Product } from "@/lib/products"
+import { APP_REFRESH_EVENT, refreshApp } from "@/lib/refresh-app"
 import { DecimalInput } from "@/components/quotes/decimal-input"
 import { QuotePdfPreview } from "@/components/pdf/quote-pdf-preview"
 import { QuotePdfShareSheet } from "@/components/pdf/quote-pdf-download"
@@ -99,6 +100,8 @@ export function QuoteEditor({
   const [tab, setTab] = useState(initialShareOpen ? "preview" : "edit")
   const [shareOpen, setShareOpen] = useState(initialShareOpen)
   const [template, setTemplate] = useState<QuoteTemplateId>(initialTemplate)
+  const [seenTemplate, setSeenTemplate] = useState(initialTemplate)
+  const [seenQuote, setSeenQuote] = useState(initialQuote)
   const [extrasOpen, setExtrasOpen] = useState(false)
   const [products, setProducts] = useState<Product[]>([])
   const [loadingProducts, setLoadingProducts] = useState(true)
@@ -115,6 +118,32 @@ export function QuoteEditor({
   const saveStateRef = useRef<SaveState>("saved")
   const persistLock = useRef(Promise.resolve())
   const persistRef = useRef<() => Promise<boolean>>(async () => true)
+  if (initialTemplate !== seenTemplate) {
+    setSeenTemplate(initialTemplate)
+    setTemplate(initialTemplate)
+  }
+  if (initialQuote !== seenQuote) {
+    setSeenQuote(initialQuote)
+    if (saveStateRef.current === "saved") {
+      const current = quoteRef.current
+      if (
+        current.client_id !== initialQuote.client_id ||
+        current.client_name !== initialQuote.client_name ||
+        current.client_email !== initialQuote.client_email ||
+        current.client_company !== initialQuote.client_company
+      ) {
+        const next = {
+          ...current,
+          client_id: initialQuote.client_id,
+          client_name: initialQuote.client_name,
+          client_email: initialQuote.client_email,
+          client_company: initialQuote.client_company,
+        }
+        quoteRef.current = next
+        setQuote(next)
+      }
+    }
+  }
 
   useEffect(() => {
     quoteRef.current = quote
@@ -123,21 +152,32 @@ export function QuoteEditor({
 
   useEffect(() => {
     let cancelled = false
-    setLoadingProducts(true)
-    void listProducts(supabase, initialQuote.company_id)
-      .then((rows) => {
+    async function loadCatalog() {
+      setLoadingProducts(true)
+      try {
+        const rows = await listProducts(supabase, initialQuote.company_id)
         if (!cancelled) setProducts(rows)
-      })
-      .catch((error: unknown) => {
+      } catch (error: unknown) {
         if (!cancelled) {
           toast.error(error instanceof Error ? error.message : "No se pudieron cargar los productos")
         }
-      })
-      .finally(() => {
+      } finally {
         if (!cancelled) setLoadingProducts(false)
-      })
+      }
+    }
+    void loadCatalog()
+    function onRefresh() {
+      void loadCatalog()
+    }
+    function onVisibility() {
+      if (document.visibilityState === "visible") void loadCatalog()
+    }
+    window.addEventListener(APP_REFRESH_EVENT, onRefresh)
+    document.addEventListener("visibilitychange", onVisibility)
     return () => {
       cancelled = true
+      window.removeEventListener(APP_REFRESH_EVENT, onRefresh)
+      document.removeEventListener("visibilitychange", onVisibility)
     }
   }, [initialQuote.company_id, supabase])
 
@@ -355,6 +395,7 @@ export function QuoteEditor({
     }
     toast.success("Cotización eliminada")
     router.replace("/app")
+    await refreshApp(() => router.refresh())
   }
 
   async function onTemplate(id: QuoteTemplateId) {
@@ -371,6 +412,7 @@ export function QuoteEditor({
       toast.error("No se pudo guardar la plantilla")
       return
     }
+    await refreshApp(() => router.refresh())
   }
 
   useEffect(() => {

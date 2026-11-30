@@ -18,6 +18,7 @@ import { createCompany, saveCompanyBrand } from "@/lib/companies"
 import { acceptTerms } from "@/lib/terms"
 import { TermsCheckbox } from "@/components/legal/terms-checkbox"
 import { createDemoQuote } from "@/lib/quotes/create-demo"
+import { refreshApp } from "@/lib/refresh-app"
 import { buildDemoPreview } from "@/lib/quotes/preview-quote"
 import { parseQuoteTemplate } from "@/lib/quotes/templates"
 import type { BrandSettings, QuoteTemplateId } from "@/lib/quotes/types"
@@ -123,7 +124,7 @@ export function OnboardingWizard({
       if (error) throw new Error(error.message)
       markOnboardingDone()
       router.replace(`/app/quotes/${demo.quote.id}?pdf=1`)
-      router.refresh()
+      await refreshApp(() => router.refresh())
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "No se pudo crear el ejemplo")
       setBusy(false)

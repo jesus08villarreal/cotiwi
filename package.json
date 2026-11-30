@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test lib/quotes/calculations.test.ts lib/quotes/templates.test.ts lib/quotes/decimal.test.ts lib/quotes/empty-draft.test.ts lib/quotes/group.test.ts lib/quotes/share.test.ts lib/logo-crop.test.ts lib/products.test.ts lib/clients.test.ts lib/ai/match-catalog.test.ts lib/ai/read-list.test.ts lib/onboarding.test.ts",
+    "test": "tsx --test lib/quotes/calculations.test.ts lib/quotes/templates.test.ts lib/quotes/decimal.test.ts lib/quotes/empty-draft.test.ts lib/quotes/group.test.ts lib/quotes/share.test.ts lib/logo-crop.test.ts lib/brand.test.ts lib/products.test.ts lib/clients.test.ts lib/ai/match-catalog.test.ts lib/ai/read-list.test.ts lib/onboarding.test.ts",
     "postinstall": "node scripts/copy-pdf-worker.mjs"
   },
   "dependencies": {

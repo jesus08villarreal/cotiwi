@@ -10,6 +10,7 @@ import { LogoSquare } from "@/components/brand/logo-square"
 import { createClient } from "@/lib/supabase/client"
 import { setActiveCompany } from "@/lib/companies"
 import { companyDisplayName } from "@/lib/brand"
+import { refreshApp } from "@/lib/refresh-app"
 import { parseQuoteTemplate, templateMeta } from "@/lib/quotes/templates"
 import type { BrandSettings, Company } from "@/lib/quotes/types"
 import { cn } from "cn"
@@ -73,7 +74,7 @@ export function CompanyCard({
                 .then(() => {
                   toast.success(`Ahora cotizas con ${name}`)
                   router.push("/app")
-                  router.refresh()
+                  void refreshApp(() => router.refresh())
                 })
                 .catch((error: unknown) => {
                   setSwitching(false)

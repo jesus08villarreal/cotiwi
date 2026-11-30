@@ -24,6 +24,7 @@ import { mapQuoteItem } from "@/lib/quotes/duplicate"
 import { QuotePdfShareSheet } from "@/components/pdf/quote-pdf-download"
 import { STATUS_LABEL } from "@/lib/quotes/status"
 import { AppLogo } from "@/components/brand/app-logo"
+import { refreshApp } from "@/lib/refresh-app"
 import type { BrandSettings, Quote, QuoteItem, QuoteStatus } from "@/lib/quotes/types"
 import { cn } from "cn"
 
@@ -47,7 +48,12 @@ export function QuoteList({
   const [pendingDelete, setPendingDelete] = useState<Quote | null>(null)
   const [shareTarget, setShareTarget] = useState<{ quote: Quote; items: QuoteItem[] } | null>(null)
   const [rows, setRows] = useState(quotes)
+  const [quotesProp, setQuotesProp] = useState(quotes)
   const [busy, setBusy] = useState<{ id: string; kind: "share" | "delete" } | null>(null)
+  if (quotes !== quotesProp) {
+    setQuotesProp(quotes)
+    setRows(quotes)
+  }
 
   const visible = rows.filter((quote) => {
     const inFilter =
@@ -85,7 +91,7 @@ export function QuoteList({
     setPendingDelete(null)
     setBusy(null)
     toast.success("Cotización eliminada")
-    router.refresh()
+    await refreshApp(() => router.refresh())
   }
 
   return (

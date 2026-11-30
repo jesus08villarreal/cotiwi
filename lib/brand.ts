@@ -17,13 +17,21 @@ export function businessDisplayName(
   return "Mi negocio"
 }
 
+export function withCacheBust(url: string, version?: string | number | null): string {
+  if (version === null || version === undefined || version === "") return url
+  const sep = url.includes("?") ? "&" : "?"
+  return `${url}${sep}v=${encodeURIComponent(String(version))}`
+}
+
 export function logoPublicUrl(
   supabase: SupabaseClient<Database>,
-  path: string | null | undefined
+  path: string | null | undefined,
+  version?: string | number | null
 ): string | null {
   if (!path) return null
   const { data } = supabase.storage.from(BRAND_BUCKET).getPublicUrl(path)
-  return data.publicUrl || null
+  if (!data.publicUrl) return null
+  return withCacheBust(data.publicUrl, version)
 }
 
 export function companyDisplayName(

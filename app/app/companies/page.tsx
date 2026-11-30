@@ -72,7 +72,7 @@ async function CompaniesBody() {
               company={company}
               brand={brand}
               active={company.id === activeId}
-              logoUrl={logoPublicUrl(supabase, brand?.logo_path)}
+              logoUrl={logoPublicUrl(supabase, brand?.logo_path, brand?.updated_at)}
             />
           ))}
         </div>

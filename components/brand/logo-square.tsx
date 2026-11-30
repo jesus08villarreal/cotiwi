@@ -26,7 +26,7 @@ export function LogoSquare({ src, name, color, size = "sm", className }: Props) 
       style={src ? undefined : { backgroundColor: color }}
     >
       {src ? (
-        <img src={src} alt="" className="size-full object-contain" />
+        <img key={src} src={src} alt="" className="size-full object-contain" />
       ) : (
         <span className="font-semibold text-white">{initials(name)}</span>
       )}

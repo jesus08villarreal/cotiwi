@@ -2,7 +2,7 @@ export async function logoToDataUrl(url: string | null | undefined): Promise<str
   if (!url) return null
 
   try {
-    const response = await fetch(url)
+    const response = await fetch(url, { cache: "no-store" })
     if (!response.ok) return null
     const blob = await response.blob()
     if (blob.type.includes("svg")) return null

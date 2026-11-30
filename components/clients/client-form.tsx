@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label"
 import { ConfirmDelete } from "@/components/ui/confirm-delete"
 import { createClient as createBrowserClient } from "@/lib/supabase/client"
 import { createClient, deleteClient, updateClient, type Client } from "@/lib/clients"
+import { refreshApp } from "@/lib/refresh-app"
 
 export type ClientFormValue = {
   name: string
@@ -120,7 +121,7 @@ export function ClientForm({
         toast.success("Cliente guardado")
         router.replace("/app/clients")
       }
-      router.refresh()
+      await refreshApp(() => router.refresh())
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "No se pudo guardar")
       setBusy(false)
@@ -134,7 +135,7 @@ export function ClientForm({
       await deleteClient(supabase, initial.id)
       toast.success("Cliente eliminado")
       router.replace("/app/clients")
-      router.refresh()
+      await refreshApp(() => router.refresh())
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "No se pudo eliminar")
       setDeleting(false)

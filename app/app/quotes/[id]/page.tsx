@@ -41,7 +41,7 @@ async function EditorBody({ id, openPdf }: { id: string; openPdf: boolean }) {
       initialItems={items}
       businessName={businessDisplayName(brand, profile?.full_name)}
       primaryColor={brand.primary_color}
-      logoUrl={logoPublicUrl(supabase, brand.logo_path)}
+      logoUrl={logoPublicUrl(supabase, brand.logo_path, brand.updated_at)}
       template={brand.quote_template}
       initialShareOpen={openPdf}
     />

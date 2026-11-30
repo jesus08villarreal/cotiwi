@@ -11,6 +11,7 @@ import { TemplatePicker } from "@/components/onboarding/template-picker"
 import { createClient } from "@/lib/supabase/client"
 import { DEFAULT_PRIMARY_COLOR, isHexColor } from "@/lib/brand"
 import { createCompany } from "@/lib/companies"
+import { refreshApp } from "@/lib/refresh-app"
 import type { QuoteTemplateId } from "@/lib/quotes/types"
 
 export function NewCompanyForm({ userId }: { userId: string }) {
@@ -38,7 +39,7 @@ export function NewCompanyForm({ userId }: { userId: string }) {
       })
       toast.success("Negocio creado")
       router.replace(`/app/companies/${created.company.id}`)
-      router.refresh()
+      await refreshApp(() => router.refresh())
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "No se pudo crear")
       setBusy(false)

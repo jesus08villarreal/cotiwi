@@ -1,6 +1,7 @@
 "use client"
 
 import { useId, useState } from "react"
+import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { LogoCropperDialog } from "@/components/brand/logo-cropper"
@@ -8,6 +9,7 @@ import { LogoSquare } from "@/components/brand/logo-square"
 import { Spinner } from "@/components/ui/spinner"
 import { createClient } from "@/lib/supabase/client"
 import { BRAND_BUCKET, DEFAULT_PRIMARY_COLOR } from "@/lib/brand"
+import { refreshApp } from "@/lib/refresh-app"
 import { cn } from "cn"
 
 const MAX_BYTES = 2 * 1024 * 1024
@@ -51,6 +53,7 @@ export function LogoUploader({
   onRemoved,
   ensureCompany,
 }: Props) {
+  const router = useRouter()
   const inputId = useId()
   const [busy, setBusy] = useState(false)
   const [cropFile, setCropFile] = useState<File | null>(null)
@@ -79,14 +82,14 @@ export function LogoUploader({
     const first = await supabase.storage.from(BRAND_BUCKET).upload(path, file, {
       upsert: true,
       contentType,
-      cacheControl: "3600",
+      cacheControl: "0",
     })
     if (!first.error) return
     await supabase.storage.from(BRAND_BUCKET).remove([path])
     const second = await supabase.storage.from(BRAND_BUCKET).upload(path, file, {
       upsert: true,
       contentType,
-      cacheControl: "3600",
+      cacheControl: "0",
     })
     if (second.error) throw new Error(second.error.message)
   }
@@ -110,6 +113,7 @@ export function LogoUploader({
       if (updateError) throw new Error(updateError.message)
       const { data } = supabase.storage.from(BRAND_BUCKET).getPublicUrl(path)
       onUploaded(path, `${data.publicUrl}?t=${Date.now()}`)
+      await refreshApp(() => router.refresh())
       toast.success("Logo actualizado")
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "No se pudo subir el logo")
@@ -132,6 +136,7 @@ export function LogoUploader({
         if (error) throw new Error(error.message)
       }
       onRemoved()
+      await refreshApp(() => router.refresh())
       toast.success("Logo eliminado")
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "No se pudo quitar el logo")

@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -9,6 +10,7 @@ import { LogoUploader } from "@/components/brand/logo-uploader"
 import { createClient } from "@/lib/supabase/client"
 import { isHexColor } from "@/lib/brand"
 import { saveCompanyBrand } from "@/lib/companies"
+import { refreshApp } from "@/lib/refresh-app"
 import { PendingLabel } from "@/components/ui/spinner"
 import { TemplatePicker } from "@/components/onboarding/template-picker"
 import { parseQuoteTemplate } from "@/lib/quotes/templates"
@@ -22,13 +24,16 @@ type Props = {
 }
 
 export function BrandSettingsForm({ userId, companyId, initial, initialLogoUrl }: Props) {
+  const router = useRouter()
   const [brand, setBrand] = useState(initial)
   const [logoUrl, setLogoUrl] = useState(initialLogoUrl)
   const [saveLabel, setSaveLabel] = useState("Guardado")
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const brandRef = useRef(brand)
   const supabase = createClient()
 
-  async function persist(next: BrandSettings) {
+  async function persist() {
+    const next = brandRef.current
     setSaveLabel("Guardando…")
     const color = isHexColor(next.primary_color) ? next.primary_color : initial.primary_color
     try {
@@ -39,6 +44,7 @@ export function BrandSettingsForm({ userId, companyId, initial, initialLogoUrl }
         template: parseQuoteTemplate(next.quote_template),
         taxRate: next.default_tax_rate,
       })
+      await refreshApp(() => router.refresh())
       setSaveLabel("Guardado")
     } catch (error) {
       setSaveLabel("Error al guardar")
@@ -47,11 +53,12 @@ export function BrandSettingsForm({ userId, companyId, initial, initialLogoUrl }
   }
 
   function schedule(next: BrandSettings) {
+    brandRef.current = next
     setBrand(next)
     setSaveLabel("Cambios pendientes")
     if (timer.current) clearTimeout(timer.current)
     timer.current = setTimeout(() => {
-      void persist(next)
+      void persist()
     }, 800)
   }
 
@@ -112,11 +119,19 @@ export function BrandSettingsForm({ userId, companyId, initial, initialLogoUrl }
         businessName={brand.business_name}
         color={isHexColor(brand.primary_color) ? brand.primary_color : "#0F766E"}
         onUploaded={(path, url) => {
-          setBrand((current) => ({ ...current, logo_path: path }))
+          setBrand((current) => {
+            const next = { ...current, logo_path: path }
+            brandRef.current = next
+            return next
+          })
           setLogoUrl(url)
         }}
         onRemoved={() => {
-          setBrand((current) => ({ ...current, logo_path: null }))
+          setBrand((current) => {
+            const next = { ...current, logo_path: null }
+            brandRef.current = next
+            return next
+          })
           setLogoUrl(null)
         }}
       />
