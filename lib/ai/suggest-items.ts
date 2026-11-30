@@ -16,19 +16,19 @@ export async function suggestItems(
   })
 
   if (response.status === 401) {
-    throw new Error("Inicia sesión para sugerir un desglose")
+    throw new Error("Inicia sesión para armar la lista")
   }
   if (response.status === 400) {
-    throw new Error("Escribe una descripción del trabajo (1 a 4000 caracteres)")
+    throw new Error("Escribe lo que te pidieron (1 a 4000 caracteres)")
   }
   if (response.status === 429) {
     throw new Error("Demasiadas solicitudes. Intenta de nuevo en unos minutos")
   }
   if (response.status === 502) {
-    throw new Error("El proveedor de IA no está disponible")
+    throw new Error("No se pudo armar la lista ahora")
   }
   if (!response.ok) {
-    throw new Error("No se pudo sugerir el desglose")
+    throw new Error("No se pudo armar la lista")
   }
 
   return (await response.json()) as SuggestItemsResponse

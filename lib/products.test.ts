@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
-import { isNewProductName, matchProducts, type Product } from "./products"
+import { bestCatalogMatch, isNewProductName, matchProducts, type Product } from "./products"
 
 const sample: Product[] = [
   {
@@ -34,6 +34,16 @@ describe("matchProducts", () => {
   it("encuentra por coincidencia interior", () => {
     const rows = matchProducts(sample, "visual")
     assert.equal(rows[0]?.name, "Identidad visual")
+  })
+})
+
+describe("bestCatalogMatch", () => {
+  it("elige el que empieza igual antes que uno que solo contiene", () => {
+    assert.equal(bestCatalogMatch(sample, "la")?.name, "Landing page")
+  })
+
+  it("es null si no hay parecido de verdad", () => {
+    assert.equal(bestCatalogMatch(sample, "balatas"), null)
   })
 })
 

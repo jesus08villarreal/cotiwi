@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useMemo, useState, type ReactNode } from "react"
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon, Trash2Icon } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -11,46 +11,37 @@ import { Spinner } from "@/components/ui/spinner"
 import { createClient } from "@/lib/supabase/client"
 import { formatMxn } from "@/lib/money"
 import { lineTotal } from "@/lib/quotes/calculations"
-import { listProducts, saveProduct, type Product } from "@/lib/products"
+import { saveProduct, type Product } from "@/lib/products"
 import type { QuoteItem } from "@/lib/quotes/types"
 
 type Props = {
   items: QuoteItem[]
   companyId: string
   userId: string
+  products: Product[]
+  loadingProducts?: boolean
+  onProductsChange: (products: Product[]) => void
   onChange: (items: QuoteItem[]) => void
+  suggestSlot?: ReactNode
 }
 
 function reindex(items: QuoteItem[]): QuoteItem[] {
   return items.map((item, index) => ({ ...item, position: index }))
 }
 
-export function ItemsTable({ items, companyId, userId, onChange }: Props) {
+export function ItemsTable({
+  items,
+  companyId,
+  userId,
+  products,
+  loadingProducts = false,
+  onProductsChange,
+  onChange,
+  suggestSlot,
+}: Props) {
   const supabase = useMemo(() => createClient(), [])
   const sorted = [...items].sort((a, b) => a.position - b.position)
-  const [products, setProducts] = useState<Product[]>([])
-  const [loadingProducts, setLoadingProducts] = useState(true)
   const [savingId, setSavingId] = useState<string | null>(null)
-
-  useEffect(() => {
-    let cancelled = false
-    setLoadingProducts(true)
-    void listProducts(supabase, companyId)
-      .then((rows) => {
-        if (!cancelled) setProducts(rows)
-      })
-      .catch((error: unknown) => {
-        if (!cancelled) {
-          toast.error(error instanceof Error ? error.message : "No se pudieron cargar los productos")
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setLoadingProducts(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [companyId, supabase])
 
   async function saveItemProduct(item: QuoteItem) {
     setSavingId(item.id)
@@ -60,10 +51,11 @@ export function ItemsTable({ items, companyId, userId, onChange }: Props) {
         description: item.description,
         unit_price: item.unit_price,
       })
-      setProducts((current) => {
-        const without = current.filter((row) => row.id !== saved.id)
-        return [...without, saved].sort((a, b) => a.name.localeCompare(b.name, "es"))
-      })
+      onProductsChange(
+        [...products.filter((row) => row.id !== saved.id), saved].sort((a, b) =>
+          a.name.localeCompare(b.name, "es")
+        )
+      )
       toast.success("Guardado en productos")
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "No se pudo guardar el producto")
@@ -131,29 +123,30 @@ export function ItemsTable({ items, companyId, userId, onChange }: Props) {
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="flex items-center gap-2 text-sm font-medium">
             Ítems
             {loadingProducts ? <Spinner className="size-3.5 text-muted-foreground" /> : null}
           </h2>
           <p className="hidden text-xs text-muted-foreground lg:block">
-            Tab y Enter agregan. Alt+↑/↓ reordena. Los conceptos se sugieren de tus productos.
+            Escribe y sale tu catálogo. Tab y Enter agregan. Alt+↑/↓ reordena.
           </p>
         </div>
-        <Button type="button" variant="outline" onClick={addRow}>
-          <PlusIcon />
-          Ítem
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {suggestSlot}
+          <Button type="button" variant="outline" onClick={addRow}>
+            <PlusIcon />
+            Ítem
+          </Button>
+        </div>
       </div>
 
       {sorted.length === 0 ? (
-        <div className="space-y-3 rounded-2xl bg-white px-4 py-8 text-center ring-1 ring-foreground/10">
-          <p className="text-sm text-muted-foreground">Agrega el primer concepto o sugiere un desglose.</p>
-          <Button type="button" onClick={addRow}>
-            <PlusIcon />
-            Agregar ítem
-          </Button>
+        <div className="rounded-2xl bg-white px-4 py-8 text-center ring-1 ring-foreground/10">
+          <p className="text-sm text-muted-foreground">
+            Balatas, aceite, mano de obra. Agrégalos o arma la lista de un jalón.
+          </p>
         </div>
       ) : null}
 

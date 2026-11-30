@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label"
 import { DEFAULT_PRIMARY_COLOR, isHexColor } from "@/lib/brand"
 import { cn } from "cn"
 
-const PRESETS = ["#0F766E", "#0F172A", "#BE123C", "#C2410C", "#1D4ED8", "#7C3AED"]
+const PRESETS = ["#0E4A43", "#0F766E", "#0F172A", "#BE123C", "#C2410C", "#1D4ED8"]
 
 type Props = {
   value: string

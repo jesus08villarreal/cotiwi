@@ -88,7 +88,7 @@ export function ProductForm({
               id="product-name"
               value={name}
               onChange={(event) => setName(event.target.value)}
-              placeholder="Diseño de marca"
+              placeholder="Balatas delanteras"
               autoFocus
             />
           </div>
@@ -98,7 +98,7 @@ export function ProductForm({
               id="product-detail"
               value={description}
               onChange={(event) => setDescription(event.target.value)}
-              placeholder="Qué incluye, alcance o notas"
+              placeholder="Marca, auto o detalle. El SKU no es obligatorio."
               rows={3}
             />
           </div>

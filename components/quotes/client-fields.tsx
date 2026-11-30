@@ -138,7 +138,7 @@ export function ClientFields({ quote, onChange }: Props) {
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <Label htmlFor="client-search">Cliente</Label>
+        <Label htmlFor="client-search">¿A quién se la mandas?</Label>
         <Button
           type="button"
           variant="ghost"
@@ -162,7 +162,7 @@ export function ClientFields({ quote, onChange }: Props) {
             aria-expanded={showList}
             aria-controls={listId}
             aria-autocomplete="list"
-            placeholder={loading ? "Cargando clientes…" : "Buscar o elegir de la lista"}
+            placeholder={loading ? "Cargando clientes…" : "Busca el cliente o dale a Nuevo"}
             disabled={loading}
             onFocus={() => setOpen(true)}
             onChange={(event) => {
@@ -202,8 +202,8 @@ export function ClientFields({ quote, onChange }: Props) {
               {matches.length === 0 ? (
                 <p className="px-3 py-3 text-sm text-muted-foreground">
                   {clients.length === 0
-                    ? "Aún no hay clientes. Crea uno con Nuevo."
-                    : "Nadie coincide. Crea uno con Nuevo."}
+                    ? "Aún no hay clientes. Mételo con Nuevo."
+                    : "Nadie coincide. Mételo con Nuevo."}
                 </p>
               ) : (
                 matches.map((client, index) => (

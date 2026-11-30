@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { ArchiveIcon, CheckIcon, ChevronDownIcon, CopyIcon, MoreHorizontalIcon, PaletteIcon, SaveIcon } from "lucide-react"
+import { ArchiveIcon, CheckIcon, CopyIcon, MoreHorizontalIcon, PaletteIcon, SaveIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -36,7 +36,9 @@ import {
 import { ClientFields } from "@/components/quotes/client-fields"
 import { ItemsTable } from "@/components/quotes/items-table"
 import { TotalsPanel } from "@/components/quotes/totals-panel"
-import { AiSuggestButton } from "@/components/quotes/ai-suggest-button"
+import { AiSuggestButton, type AcceptedSuggestItem } from "@/components/quotes/ai-suggest-button"
+import { formatMxn } from "@/lib/money"
+import { listProducts, type Product } from "@/lib/products"
 import { DecimalInput } from "@/components/quotes/decimal-input"
 import { QuotePdfPreview } from "@/components/pdf/quote-pdf-preview"
 import { QuotePdfShare } from "@/components/pdf/quote-pdf-download"
@@ -62,7 +64,6 @@ import type {
   QuoteItem,
   QuoteStatus,
   QuoteTemplateId,
-  SuggestedItem,
 } from "@/lib/quotes/types"
 
 type SaveState = "idle" | "saving" | "saved" | "error"
@@ -93,7 +94,9 @@ export function QuoteEditor({
   const [saveState, setSaveState] = useState<SaveState>("saved")
   const [tab, setTab] = useState("edit")
   const [template, setTemplate] = useState<QuoteTemplateId>(initialTemplate)
-  const [aiOpen, setAiOpen] = useState(() => Boolean(initialQuote.ai_brief?.trim()))
+  const [extrasOpen, setExtrasOpen] = useState(false)
+  const [products, setProducts] = useState<Product[]>([])
+  const [loadingProducts, setLoadingProducts] = useState(true)
   const [confirmDuplicate, setConfirmDuplicate] = useState(false)
   const [duplicating, setDuplicating] = useState(false)
   const [markingFinal, setMarkingFinal] = useState(false)
@@ -111,6 +114,26 @@ export function QuoteEditor({
     quoteRef.current = quote
     itemsRef.current = items
   }, [quote, items])
+
+  useEffect(() => {
+    let cancelled = false
+    setLoadingProducts(true)
+    void listProducts(supabase, initialQuote.company_id)
+      .then((rows) => {
+        if (!cancelled) setProducts(rows)
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          toast.error(error instanceof Error ? error.message : "No se pudieron cargar los productos")
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingProducts(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [initialQuote.company_id, supabase])
 
   const totals = useMemo(
     () =>
@@ -247,23 +270,24 @@ export function QuoteEditor({
     scheduleSave()
   }
 
-  function applySuggestions(suggested: SuggestedItem[]) {
+  function applySuggestions(suggested: AcceptedSuggestItem[]) {
     const now = new Date().toISOString()
-    const start = itemsRef.current.length
+    const current = itemsRef.current.filter(
+      (item) => item.concept.trim() || item.unit_price > 0 || Boolean(item.description?.trim())
+    )
     const extra: QuoteItem[] = suggested.map((item, index) => ({
       id: crypto.randomUUID(),
       quote_id: quote.id,
-      position: start + index,
+      position: current.length + index,
       concept: item.concept,
       description: item.description || null,
       quantity: item.quantity || 1,
-      unit_price: 0,
-      line_total: 0,
+      unit_price: item.unit_price,
+      line_total: lineTotal(item.quantity || 1, item.unit_price),
       created_at: now,
       updated_at: now,
     }))
-    replaceItems([...itemsRef.current, ...extra])
-    setAiOpen(false)
+    replaceItems([...current, ...extra])
   }
 
   function requestStatus(status: QuoteStatus) {
@@ -395,104 +419,46 @@ export function QuoteEditor({
         items={items}
         companyId={quote.company_id}
         userId={quote.user_id}
+        products={products}
+        loadingProducts={loadingProducts}
+        onProductsChange={setProducts}
         onChange={replaceItems}
+        suggestSlot={
+          <AiSuggestButton
+            brief={quote.ai_brief ?? ""}
+            quoteId={quote.id}
+            companyId={quote.company_id}
+            userId={quote.user_id}
+            products={products}
+            onBriefChange={(ai_brief) => patchQuote({ ai_brief })}
+            onProductsChange={setProducts}
+            onItems={applySuggestions}
+          />
+        }
       />
 
-      <div className="space-y-3">
-        <div className="space-y-1.5">
-          <Label>IVA</Label>
-          <div className="flex flex-wrap items-center gap-2">
-            {TAX_PRESETS.map((rate) => (
-              <Button
-                key={rate}
-                type="button"
-                variant={quote.tax_rate === rate ? "default" : "outline"}
-                className="min-h-11"
-                onClick={() => patchQuote({ tax_rate: rate })}
-              >
-                {rate}%
-              </Button>
-            ))}
-            <DecimalInput
-              className="w-24"
-              value={quote.tax_rate}
-              onCommit={(tax_rate) => patchQuote({ tax_rate: Math.min(100, Math.max(0, tax_rate)) })}
-              aria-label="IVA %"
-            />
-          </div>
-          <p className="text-xs text-muted-foreground">México: 16 % de IVA por defecto.</p>
-        </div>
-
-        {quote.discount_type === "none" ? (
-          <Button
-            type="button"
-            variant="ghost"
-            className="px-0 text-primary"
-            onClick={() => patchQuote({ discount_type: "percent", discount_value: 0 })}
-          >
-            Aplicar descuento
-          </Button>
-        ) : (
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label>Descuento</Label>
-              <Select
-                value={quote.discount_type}
-                onValueChange={(value) => {
-                  if (!value) return
-                  const next = value as DiscountType
-                  if (next === "none") {
-                    patchQuote({ discount_type: "none", discount_value: 0 })
-                    return
-                  }
-                  patchQuote({ discount_type: next })
-                }}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="percent">Porcentaje (%)</SelectItem>
-                  <SelectItem value="amount">Monto (MXN)</SelectItem>
-                  <SelectItem value="none">Quitar descuento</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="discount_value">
-                {quote.discount_type === "amount" ? "Monto (MXN)" : "Porcentaje (%)"}
-              </Label>
-              <DecimalInput
-                id="discount_value"
-                blankWhenZero
-                value={quote.discount_value}
-                onCommit={(discount_value) => patchQuote({ discount_value })}
-              />
-            </div>
-          </div>
-        )}
-      </div>
-
-      <div className="space-y-3">
-        <div className="space-y-1.5">
-          <Label htmlFor="valid_until">Vigencia</Label>
-          <Input
-            id="valid_until"
-            type="date"
-            value={quote.valid_until ?? ""}
-            onChange={(event) => patchQuote({ valid_until: event.target.value || null })}
+      <div className="space-y-1.5">
+        <Label>IVA</Label>
+        <div className="flex flex-wrap items-center gap-2">
+          {TAX_PRESETS.map((rate) => (
+            <Button
+              key={rate}
+              type="button"
+              variant={quote.tax_rate === rate ? "default" : "outline"}
+              className="min-h-11"
+              onClick={() => patchQuote({ tax_rate: rate })}
+            >
+              {rate}%
+            </Button>
+          ))}
+          <DecimalInput
+            className="w-24"
+            value={quote.tax_rate}
+            onCommit={(tax_rate) => patchQuote({ tax_rate: Math.min(100, Math.max(0, tax_rate)) })}
+            aria-label="IVA %"
           />
         </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="notes">Notas y condiciones</Label>
-          <Textarea
-            id="notes"
-            value={quote.notes ?? ""}
-            onChange={(event) => patchQuote({ notes: event.target.value })}
-            placeholder="Forma de pago, alcance, vigencia…"
-            rows={4}
-          />
-        </div>
+        <p className="text-xs text-muted-foreground">México: 16 % por defecto.</p>
       </div>
 
       <TotalsPanel quote={liveQuote} />
@@ -501,27 +467,81 @@ export function QuoteEditor({
         <button
           type="button"
           className="flex min-h-11 w-full items-center justify-between gap-2 px-4 py-3 text-left text-sm font-medium"
-          onClick={() => setAiOpen((open) => !open)}
-          aria-expanded={aiOpen}
+          onClick={() => setExtrasOpen((open) => !open)}
+          aria-expanded={extrasOpen}
         >
-          Sugerir desglose con IA
-          <ChevronDownIcon className={aiOpen ? "rotate-180" : undefined} />
+          Descuento, vigencia y notas
+          <span className="text-xs font-normal text-muted-foreground">{extrasOpen ? "Cerrar" : "Opcional"}</span>
         </button>
-        {aiOpen ? (
-          <div className="space-y-2 border-t px-4 py-3">
-            <Label htmlFor="ai_brief">Describe el trabajo</Label>
-            <Textarea
-              id="ai_brief"
-              value={quote.ai_brief ?? ""}
-              onChange={(event) => patchQuote({ ai_brief: event.target.value })}
-              placeholder="Landing page + identidad visual para cafetería en CDMX, incluye 3 revisiones"
-              rows={3}
-            />
-            <AiSuggestButton
-              brief={quote.ai_brief ?? ""}
-              quoteId={quote.id}
-              onItems={applySuggestions}
-            />
+        {extrasOpen ? (
+          <div className="space-y-4 border-t px-4 py-3">
+            {quote.discount_type === "none" ? (
+              <Button
+                type="button"
+                variant="ghost"
+                className="px-0 text-primary"
+                onClick={() => patchQuote({ discount_type: "percent", discount_value: 0 })}
+              >
+                Aplicar descuento
+              </Button>
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label>Descuento</Label>
+                  <Select
+                    value={quote.discount_type}
+                    onValueChange={(value) => {
+                      if (!value) return
+                      const next = value as DiscountType
+                      if (next === "none") {
+                        patchQuote({ discount_type: "none", discount_value: 0 })
+                        return
+                      }
+                      patchQuote({ discount_type: next })
+                    }}
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="percent">Porcentaje (%)</SelectItem>
+                      <SelectItem value="amount">Monto (MXN)</SelectItem>
+                      <SelectItem value="none">Quitar descuento</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="discount_value">
+                    {quote.discount_type === "amount" ? "Monto (MXN)" : "Porcentaje (%)"}
+                  </Label>
+                  <DecimalInput
+                    id="discount_value"
+                    blankWhenZero
+                    value={quote.discount_value}
+                    onCommit={(discount_value) => patchQuote({ discount_value })}
+                  />
+                </div>
+              </div>
+            )}
+            <div className="space-y-1.5">
+              <Label htmlFor="valid_until">Vigencia</Label>
+              <Input
+                id="valid_until"
+                type="date"
+                value={quote.valid_until ?? ""}
+                onChange={(event) => patchQuote({ valid_until: event.target.value || null })}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="notes">Notas y condiciones</Label>
+              <Textarea
+                id="notes"
+                value={quote.notes ?? ""}
+                onChange={(event) => patchQuote({ notes: event.target.value })}
+                placeholder="Anticipo, garantía, vigencia…"
+                rows={4}
+              />
+            </div>
           </div>
         ) : null}
       </div>
@@ -543,7 +563,7 @@ export function QuoteEditor({
     quote.status === "final" ? "default" : quote.status === "archived" ? "outline" : "secondary"
 
   return (
-    <div className="space-y-4 pb-24 lg:pb-0">
+    <div className="space-y-4 pb-32 lg:pb-0">
       <div className="space-y-3">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -691,7 +711,11 @@ export function QuoteEditor({
             {preview}
           </TabsContent>
         </Tabs>
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-white p-3 lg:hidden">
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-white p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
+          <div className="mb-2 flex items-baseline justify-between gap-2 px-0.5">
+            <span className="text-sm text-muted-foreground">Total</span>
+            <span className="text-lg font-semibold tabular-nums">{formatMxn(liveQuote.total)}</span>
+          </div>
           <QuotePdfShare
             quote={liveQuote}
             items={items}

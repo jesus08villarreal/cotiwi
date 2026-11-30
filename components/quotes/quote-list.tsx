@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { Fragment, useMemo, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { CopyIcon, MoreHorizontalIcon, Share2Icon, Trash2Icon } from "lucide-react"
@@ -29,6 +29,7 @@ import { formatMxn } from "@/lib/money"
 import { duplicateQuote, mapQuoteItem } from "@/lib/quotes/duplicate"
 import { QuotePdfShareSheet } from "@/components/pdf/quote-pdf-download"
 import { STATUS_LABEL } from "@/lib/quotes/status"
+import { groupQuotes, type QuoteGroupBy } from "@/lib/quotes/group"
 import { AppLogo } from "@/components/brand/app-logo"
 import type { BrandSettings, Quote, QuoteItem, QuoteStatus } from "@/lib/quotes/types"
 import { cn } from "cn"
@@ -50,6 +51,7 @@ export function QuoteList({
   const supabase = useMemo(() => createClient(), [])
   const [query, setQuery] = useState("")
   const [filter, setFilter] = useState<Filter>("active")
+  const [groupBy, setGroupBy] = useState<QuoteGroupBy>("date")
   const [pendingDelete, setPendingDelete] = useState<Quote | null>(null)
   const [pendingDuplicate, setPendingDuplicate] = useState<Quote | null>(null)
   const [shareTarget, setShareTarget] = useState<{ quote: Quote; items: QuoteItem[] } | null>(null)
@@ -62,6 +64,7 @@ export function QuoteList({
     const haystack = `${quote.number} ${quote.client_name} ${quote.client_company ?? ""}`.toLowerCase()
     return inFilter && haystack.includes(query.toLowerCase())
   })
+  const groups = groupQuotes(visible, groupBy)
 
   async function onDuplicate(quote: Quote) {
     setBusy({ id: quote.id, kind: "duplicate" })
@@ -138,7 +141,7 @@ export function QuoteList({
             placeholder="Buscar por número, cliente o empresa"
             className="sm:max-w-sm"
           />
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button
               type="button"
               variant={filter === "active" ? "default" : "outline"}
@@ -155,6 +158,22 @@ export function QuoteList({
             >
               Archivadas
             </Button>
+            <Button
+              type="button"
+              variant={groupBy === "date" ? "secondary" : "outline"}
+              className="min-h-11"
+              onClick={() => setGroupBy("date")}
+            >
+              Por fecha
+            </Button>
+            <Button
+              type="button"
+              variant={groupBy === "client" ? "secondary" : "outline"}
+              className="min-h-11"
+              onClick={() => setGroupBy("client")}
+            >
+              Por cliente
+            </Button>
           </div>
         </div>
       ) : null}
@@ -165,12 +184,12 @@ export function QuoteList({
           <div className="px-6 py-16 text-center">
             <AppLogo className="mx-auto mb-4 size-16" alt="" />
             <h2 className="text-lg font-medium tracking-tight">
-              {rows.length === 0 ? "Aún no hay cotizaciones" : "Nada coincide"}
+              {rows.length === 0 ? "El mostrador está vacío" : "Nada coincide"}
             </h2>
             <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
               {rows.length === 0
-                ? "Crea una, agrega ítems y descarga el PDF. El IVA 16 % y tu marca ya van incluidos."
-                : "Prueba otro cliente, número o cambia el filtro de activas / archivadas."}
+                ? "Arma la primera: cliente, tres piezas, PDF. El IVA 16 % ya va incluido."
+                : "Prueba otro cliente, número o cambia el filtro."}
             </p>
             {rows.length === 0 ? (
               <Link href="/app/quotes/new" className={cn(buttonVariants(), "mt-5")}>
@@ -181,62 +200,23 @@ export function QuoteList({
         </div>
       ) : (
         <>
-          <div className="space-y-3 md:hidden">
-            {visible.map((quote) => (
-              <article
-                key={quote.id}
-                className="rounded-2xl bg-white p-4 ring-1 ring-foreground/10"
-              >
-                <Link href={`/app/quotes/${quote.id}`} className="block space-y-1">
-                  <div className="flex items-start justify-between gap-2">
-                    <p className="font-semibold tracking-tight">{quote.number}</p>
-                    <StatusBadge status={quote.status} />
-                  </div>
-                  <p className="text-sm text-muted-foreground">
-                    {quote.client_name || "Sin cliente"}
-                  </p>
-                  <p className="text-lg font-semibold tabular-nums">{formatMxn(quote.total)}</p>
-                  <p className="text-xs text-muted-foreground">{formatUpdated(quote.updated_at)}</p>
-                </Link>
-                <div className="mt-3 grid grid-cols-3 gap-2">
-                  <Link
-                    href={`/app/quotes/${quote.id}`}
-                    className={cn(buttonVariants({ variant: "outline" }), "min-h-11")}
-                  >
-                    Abrir
-                  </Link>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="min-h-11"
-                    pending={busy?.id === quote.id && busy.kind === "share"}
-                    onClick={() => void onShare(quote)}
-                  >
-                    Compartir
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="min-h-11"
-                    pending={busy?.id === quote.id && busy.kind === "duplicate"}
-                    onClick={() => setPendingDuplicate(quote)}
-                  >
-                    Duplicar
-                  </Button>
-                </div>
-                <div className="mt-1 flex justify-end">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    className="min-h-11 text-destructive"
-                    pending={busy?.id === quote.id && busy.kind === "delete"}
-                    onClick={() => setPendingDelete(quote)}
-                  >
-                    <Trash2Icon />
-                    Eliminar
-                  </Button>
-                </div>
-              </article>
+          <div className="space-y-6 md:hidden">
+            {groups.map((group) => (
+              <section key={group.key} className="space-y-3">
+                <h2 className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">
+                  {group.label}
+                </h2>
+                {group.quotes.map((quote) => (
+                  <QuoteCard
+                    key={quote.id}
+                    quote={quote}
+                    busy={busy}
+                    onShare={() => void onShare(quote)}
+                    onDuplicate={() => setPendingDuplicate(quote)}
+                    onDelete={() => setPendingDelete(quote)}
+                  />
+                ))}
+              </section>
             ))}
           </div>
 
@@ -253,51 +233,60 @@ export function QuoteList({
                 </tr>
               </thead>
               <tbody>
-                {visible.map((quote) => (
-                  <tr key={quote.id} className="border-t transition-colors hover:bg-slate-50/80">
-                    <td className="px-4 py-3 font-medium">
-                      <Link href={`/app/quotes/${quote.id}`} className="hover:underline">
-                        {quote.number}
-                      </Link>
-                    </td>
-                    <td className="px-4 py-3">{quote.client_name || "Sin cliente"}</td>
-                    <td className="px-4 py-3 tabular-nums">{formatMxn(quote.total)}</td>
-                    <td className="px-4 py-3">
-                      <StatusBadge status={quote.status} />
-                    </td>
-                    <td className="px-4 py-3 text-muted-foreground">
-                      {formatUpdated(quote.updated_at)}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger
-                          render={<Button variant="ghost" size="icon" className="size-11" aria-label="Acciones" />}
-                        >
-                          <MoreHorizontalIcon />
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem render={<Link href={`/app/quotes/${quote.id}`} />}>
-                            Abrir
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => setPendingDuplicate(quote)}>
-                            <CopyIcon />
-                            Duplicar
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => void onShare(quote)}>
-                            <Share2Icon />
-                            Compartir
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            variant="destructive"
-                            onClick={() => setPendingDelete(quote)}
-                          >
-                            <Trash2Icon />
-                            Eliminar
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </td>
-                  </tr>
+                {groups.map((group) => (
+                  <Fragment key={group.key}>
+                    <tr className="border-t bg-slate-50/80">
+                      <td colSpan={6} className="px-4 py-2 text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">
+                        {group.label}
+                      </td>
+                    </tr>
+                    {group.quotes.map((quote) => (
+                      <tr key={quote.id} className="border-t transition-colors hover:bg-slate-50/80">
+                        <td className="px-4 py-3 font-medium">
+                          <Link href={`/app/quotes/${quote.id}`} className="hover:underline">
+                            {quote.number}
+                          </Link>
+                        </td>
+                        <td className="px-4 py-3">{quote.client_name || "Sin cliente"}</td>
+                        <td className="px-4 py-3 tabular-nums">{formatMxn(quote.total)}</td>
+                        <td className="px-4 py-3">
+                          <StatusBadge status={quote.status} />
+                        </td>
+                        <td className="px-4 py-3 text-muted-foreground">
+                          {formatUpdated(quote.updated_at)}
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <DropdownMenu>
+                            <DropdownMenuTrigger
+                              render={<Button variant="ghost" size="icon" className="size-11" aria-label="Acciones" />}
+                            >
+                              <MoreHorizontalIcon />
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuItem render={<Link href={`/app/quotes/${quote.id}`} />}>
+                                Abrir
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => setPendingDuplicate(quote)}>
+                                <CopyIcon />
+                                Duplicar
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => void onShare(quote)}>
+                                <Share2Icon />
+                                Compartir
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                variant="destructive"
+                                onClick={() => setPendingDelete(quote)}
+                              >
+                                <Trash2Icon />
+                                Eliminar
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </td>
+                      </tr>
+                    ))}
+                  </Fragment>
                 ))}
               </tbody>
             </table>
@@ -375,6 +364,72 @@ export function QuoteList({
         />
       ) : null}
     </div>
+  )
+}
+
+function QuoteCard({
+  quote,
+  busy,
+  onShare,
+  onDuplicate,
+  onDelete,
+}: {
+  quote: Quote
+  busy: { id: string; kind: "duplicate" | "share" | "delete" } | null
+  onShare: () => void
+  onDuplicate: () => void
+  onDelete: () => void
+}) {
+  return (
+    <article className="rounded-2xl bg-white p-4 ring-1 ring-foreground/10">
+      <Link href={`/app/quotes/${quote.id}`} className="block space-y-1">
+        <div className="flex items-start justify-between gap-2">
+          <p className="font-semibold tracking-tight">{quote.number}</p>
+          <StatusBadge status={quote.status} />
+        </div>
+        <p className="text-sm text-muted-foreground">{quote.client_name || "Sin cliente"}</p>
+        <p className="text-lg font-semibold tabular-nums">{formatMxn(quote.total)}</p>
+        <p className="text-xs text-muted-foreground">{formatUpdated(quote.updated_at)}</p>
+      </Link>
+      <div className="mt-3 grid grid-cols-3 gap-2">
+        <Link
+          href={`/app/quotes/${quote.id}`}
+          className={cn(buttonVariants({ variant: "outline" }), "min-h-11")}
+        >
+          Abrir
+        </Link>
+        <Button
+          type="button"
+          variant="outline"
+          className="min-h-11"
+          pending={busy?.id === quote.id && busy.kind === "share"}
+          onClick={onShare}
+        >
+          Compartir
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          className="min-h-11"
+          pending={busy?.id === quote.id && busy.kind === "duplicate"}
+          onClick={onDuplicate}
+        >
+          Duplicar
+        </Button>
+      </div>
+      <div className="mt-1 flex justify-end">
+        <Button
+          type="button"
+          variant="ghost"
+          className="min-h-11 text-destructive"
+          pending={busy?.id === quote.id && busy.kind === "delete"}
+          onClick={onDelete}
+        >
+          <Trash2Icon />
+          Eliminar
+        </Button>
+      </div>
+    </article>
   )
 }
 

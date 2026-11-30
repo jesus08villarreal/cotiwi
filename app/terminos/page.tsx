@@ -142,6 +142,7 @@ export default function TerminosPage() {
       </main>
 
       <footer className="border-t py-6 text-center text-xs text-muted-foreground">
+        <p className="mb-2">© 2026 {APP_NAME}. Todos los derechos reservados.</p>
         <Link href="/" className="hover:text-foreground hover:underline">
           Volver al inicio
         </Link>

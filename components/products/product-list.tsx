@@ -1,0 +1,93 @@
+"use client"
+
+import { useMemo, useState } from "react"
+import Link from "next/link"
+import { Input } from "@/components/ui/input"
+import { buttonVariants } from "@/components/ui/button"
+import { UseProductButton } from "@/components/products/use-product-button"
+import { formatMxn } from "@/lib/money"
+import type { Product } from "@/lib/products"
+import { cn } from "cn"
+
+export function ProductList({ products, userId }: { products: Product[]; userId: string }) {
+  const [query, setQuery] = useState("")
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    if (!q) return products
+    return products.filter((product) => {
+      const hay = `${product.name} ${product.description ?? ""}`.toLowerCase()
+      return hay.includes(q)
+    })
+  }, [products, query])
+
+  const groups = useMemo(() => {
+    const buckets = new Map<string, Product[]>()
+    for (const product of visible) {
+      const letter = (product.name.trim()[0] ?? "#").toUpperCase()
+      const key = /[A-ZÁÉÍÓÚÑ]/.test(letter) ? letter : "#"
+      const current = buckets.get(key) ?? []
+      current.push(product)
+      buckets.set(key, current)
+    }
+    return [...buckets.entries()].sort(([a], [b]) => a.localeCompare(b, "es"))
+  }, [visible])
+
+  return (
+    <div className="space-y-4">
+      <Input
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+        placeholder="Buscar balatas, aceite, mano de obra…"
+      />
+      {visible.length === 0 ? (
+        <div className="overflow-hidden rounded-3xl bg-white ring-1 ring-foreground/10">
+          <div className="h-1.5 bg-primary" />
+          <div className="px-6 py-16 text-center">
+            <h2 className="text-lg font-medium tracking-tight">
+              {products.length === 0 ? "Aún no hay productos" : "Nada coincide"}
+            </h2>
+            <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
+              {products.length === 0
+                ? "Balatas, aceite, mano de obra. Guárdalos una vez y reutilízalos. Sin inventario ni SKU."
+                : "Prueba otro nombre o detalle."}
+            </p>
+            {products.length === 0 ? (
+              <Link href="/app/products/new" className={cn(buttonVariants(), "mt-5 min-h-11")}>
+                Agregar producto
+              </Link>
+            ) : null}
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-6">
+          {groups.map(([letter, rows]) => (
+            <section key={letter} className="overflow-hidden rounded-3xl bg-white ring-1 ring-foreground/10">
+              <h2 className="border-b border-foreground/8 px-4 py-2 text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">
+                {letter}
+              </h2>
+              <ul>
+                {rows.map((product, index) => (
+                  <li
+                    key={product.id}
+                    className={`flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between ${
+                      index === 0 ? "" : "border-t border-foreground/8"
+                    }`}
+                  >
+                    <Link href={`/app/products/${product.id}`} className="min-w-0 flex-1">
+                      <span className="block truncate font-medium">{product.name}</span>
+                      <span className="block truncate text-sm text-muted-foreground">
+                        {product.description?.trim() ? `${product.description} · ` : ""}
+                        {formatMxn(product.unit_price)}
+                      </span>
+                    </Link>
+                    <UseProductButton userId={userId} product={product} className="w-full shrink-0 sm:w-auto" />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}

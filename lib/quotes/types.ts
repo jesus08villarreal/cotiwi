@@ -82,8 +82,14 @@ export type QuoteTotals = {
   total: number
 }
 
+export type SuggestedItemSource = "catalog" | "new"
+
 export type SuggestedItem = {
   concept: string
   description: string
   quantity: number
+  unit_price: number
+  source: SuggestedItemSource
+  product_id: string | null
+  create_in_catalog: boolean
 }

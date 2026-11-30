@@ -28,11 +28,13 @@ export function mapProduct(row: Database["public"]["Tables"]["products"]["Row"])
   }
 }
 
-export function matchProducts(products: Product[], query: string, limit = 8): Product[] {
+type NamedProduct = Pick<Product, "id" | "name" | "description" | "unit_price">
+
+export function matchProducts<T extends NamedProduct>(products: T[], query: string, limit = 8): T[] {
   const q = query.trim().toLowerCase()
   if (!q) return products.slice(0, limit)
-  const starts: Product[] = []
-  const contains: Product[] = []
+  const starts: T[] = []
+  const contains: T[] = []
   for (const product of products) {
     const name = product.name.toLowerCase()
     if (name.startsWith(q)) starts.push(product)
@@ -41,10 +43,29 @@ export function matchProducts(products: Product[], query: string, limit = 8): Pr
   return [...starts, ...contains].slice(0, limit)
 }
 
-export function isNewProductName(products: Product[], query: string): boolean {
+export function isNewProductName(products: NamedProduct[], query: string): boolean {
   const q = query.trim().toLowerCase()
   if (!q) return false
   return !products.some((product) => product.name.trim().toLowerCase() === q)
+}
+
+export function findProductByName<T extends NamedProduct>(products: T[], query: string): T | null {
+  const q = query.trim().toLowerCase()
+  if (!q) return null
+  return products.find((product) => product.name.trim().toLowerCase() === q) ?? null
+}
+
+export function bestCatalogMatch<T extends NamedProduct>(products: T[], query: string): T | null {
+  const q = query.trim().toLowerCase()
+  if (q.length < 2) return null
+  const exact = findProductByName(products, q)
+  if (exact) return exact
+  const ranked = matchProducts(products, q, 5)
+  const top = ranked[0]
+  if (!top) return null
+  const name = top.name.toLowerCase()
+  if (name.startsWith(q) || q.startsWith(name) || name.includes(q) || q.includes(name)) return top
+  return null
 }
 
 export async function listProducts(
