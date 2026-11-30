@@ -14,7 +14,7 @@ export default function CheckEmailPage({
   searchParams: Promise<{ email?: string }>
 }) {
   return (
-    <AuthShell title="Revisa tu correo" subtitle="Confirma tu cuenta para entrar a Cotiwi.">
+    <AuthShell title="Revisa tu correo" subtitle="Confirma y en 2 minutos tienes el PDF.">
       <Suspense fallback={<p className="text-sm text-muted-foreground">Cargando…</p>}>
         <CheckEmailBody searchParams={searchParams} />
       </Suspense>

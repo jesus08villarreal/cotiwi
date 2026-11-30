@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { ArchiveIcon, CheckIcon, CopyIcon, MoreHorizontalIcon, PaletteIcon, SaveIcon } from "lucide-react"
+import { ArchiveIcon, CheckIcon, CopyIcon, MoreHorizontalIcon, PaletteIcon, SaveIcon, Share2Icon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -43,7 +43,7 @@ import { formatMxn } from "@/lib/money"
 import { listProducts, type Product } from "@/lib/products"
 import { DecimalInput } from "@/components/quotes/decimal-input"
 import { QuotePdfPreview } from "@/components/pdf/quote-pdf-preview"
-import { QuotePdfShare } from "@/components/pdf/quote-pdf-download"
+import { QuotePdfShareSheet } from "@/components/pdf/quote-pdf-download"
 import { TemplatePicker } from "@/components/onboarding/template-picker"
 import {
   Dialog,
@@ -79,6 +79,7 @@ type Props = {
   primaryColor: string
   logoUrl: string | null
   template?: QuoteTemplateId
+  initialShareOpen?: boolean
 }
 
 export function QuoteEditor({
@@ -88,13 +89,15 @@ export function QuoteEditor({
   primaryColor,
   logoUrl,
   template: initialTemplate = "classic",
+  initialShareOpen = false,
 }: Props) {
   const router = useRouter()
   const supabase = useMemo(() => createClient(), [])
   const [quote, setQuote] = useState(initialQuote)
   const [items, setItems] = useState(initialItems)
   const [saveState, setSaveState] = useState<SaveState>("saved")
-  const [tab, setTab] = useState("edit")
+  const [tab, setTab] = useState(initialShareOpen ? "preview" : "edit")
+  const [shareOpen, setShareOpen] = useState(initialShareOpen)
   const [template, setTemplate] = useState<QuoteTemplateId>(initialTemplate)
   const [extrasOpen, setExtrasOpen] = useState(false)
   const [products, setProducts] = useState<Product[]>([])
@@ -657,14 +660,10 @@ export function QuoteEditor({
               <CopyIcon />
               Duplicar
             </Button>
-            <QuotePdfShare
-              quote={liveQuote}
-              items={items}
-              businessName={businessName}
-              primaryColor={primaryColor}
-              logoUrl={logoUrl}
-              template={template}
-            />
+            <Button type="button" variant="outline" onClick={() => setShareOpen(true)}>
+              <Share2Icon />
+              Compartir
+            </Button>
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={<Button variant="outline" size="icon" className="size-11" aria-label="Más acciones" />}
@@ -774,18 +773,23 @@ export function QuoteEditor({
             <span className="text-sm text-muted-foreground">Total</span>
             <span className="text-lg font-semibold tabular-nums">{formatMxn(liveQuote.total)}</span>
           </div>
-          <QuotePdfShare
-            quote={liveQuote}
-            items={items}
-            businessName={businessName}
-            primaryColor={primaryColor}
-            logoUrl={logoUrl}
-            template={template}
-            variant="default"
-            className="w-full"
-          />
+          <Button type="button" className="w-full" onClick={() => setShareOpen(true)}>
+            <Share2Icon />
+            Compartir
+          </Button>
         </div>
       </div>
+
+      <QuotePdfShareSheet
+        open={shareOpen}
+        onOpenChange={setShareOpen}
+        quote={liveQuote}
+        items={items}
+        businessName={businessName}
+        primaryColor={primaryColor}
+        logoUrl={logoUrl}
+        template={template}
+      />
 
       <Dialog open={styleOpen} onOpenChange={setStyleOpen}>
         <DialogContent className="sm:max-w-lg" showCloseButton>

@@ -48,7 +48,7 @@ export function ClientFieldsGrid({
           id="client-company"
           value={value.company_name}
           onChange={(event) => patch({ company_name: event.target.value })}
-          placeholder="Café Aurora"
+          placeholder="Taller Hermanos Cruz"
         />
       </div>
       <div className="grid gap-4 sm:grid-cols-2">

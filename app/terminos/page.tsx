@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { buttonVariants } from "@/components/ui/button"
-import { APP_NAME } from "@/lib/product"
+import { APP_NAME, LANDING_CTA_SHORT } from "@/lib/product"
 import { AppLogo } from "@/components/brand/app-logo"
 import { cn } from "cn"
 
@@ -19,7 +19,7 @@ export default function TerminosPage() {
             <span className="text-sm font-medium">{APP_NAME}</span>
           </Link>
           <Link href="/signup" className={cn(buttonVariants(), "min-h-11")}>
-            Crear cuenta
+            {LANDING_CTA_SHORT}
           </Link>
         </div>
       </header>

@@ -54,7 +54,7 @@ export function NewCompanyForm({ userId }: { userId: string }) {
             id="name"
             value={name}
             onChange={(event) => setName(event.target.value)}
-            placeholder="Estudio Norte"
+            placeholder="Refacciones La 20"
             autoFocus
           />
         </div>

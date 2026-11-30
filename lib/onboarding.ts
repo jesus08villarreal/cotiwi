@@ -28,36 +28,42 @@ export function postAuthPath(profile: OnboardingGate, requestedNext?: string | n
 }
 
 export const DEMO_CLIENT = {
-  name: "Café Aurora",
-  email: "hola@cafeaurora.mx",
-  company: "Café Aurora",
+  name: "Taller Hermanos Cruz",
+  email: "",
+  company: "Taller Hermanos Cruz",
+}
+
+export const DEMO_BUSINESS = {
+  name: "Refacciones La 20",
+  place: "Guadalupe, N.L.",
+  initials: "L20",
+  phone: "81 1234 5678",
 }
 
 export const DEMO_ITEMS = [
   {
-    concept: "Identidad visual",
-    description: "Logo, paleta y tipografías. Hasta 3 revisiones.",
+    concept: "Juego de balatas delanteras",
+    description: "Nissan Versa 2018",
     quantity: 1,
-    unit_price: 12_000,
+    unit_price: 1_280,
   },
   {
-    concept: "Landing page",
-    description: "Una página responsive, copy base y handoff.",
+    concept: "Aceite 5W-30 + filtro",
+    description: "4 litros, marca de mostrador",
     quantity: 1,
-    unit_price: 18_500,
+    unit_price: 780,
   },
   {
-    concept: "Acompañamiento",
-    description: "Dos sesiones de revisión y ajustes menores.",
+    concept: "Mano de obra",
+    description: "Cambio de aceite y balatas",
     quantity: 1,
-    unit_price: 4_500,
+    unit_price: 450,
   },
 ] as const
 
-export const DEFAULT_QUOTE_NOTES = `Vigencia de 30 días a partir de la fecha de emisión.
-Precios en pesos mexicanos (MXN). El IVA del 16 % está desglosado en esta cotización.
-Para iniciar: 50 % al aceptar y el resto contra entrega.
-Cualquier alcance extra se cotiza por separado.`
+export const DEFAULT_QUOTE_NOTES = `Vigencia de 15 días.
+Precios en pesos mexicanos (MXN). IVA 16 % desglosado.
+Sujeto a existencia.`
 
 export const DEFAULT_AI_BRIEF =
-  "Identidad visual y landing page para cafetería en CDMX, con 3 revisiones y dos sesiones de acompañamiento."
+  "Balatas delanteras, aceite 5W-30 y mano de obra para Nissan Versa 2018."

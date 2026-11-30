@@ -8,7 +8,7 @@ import { needsOnboarding } from "@/lib/onboarding"
 export const instant = false
 
 export const metadata = {
-  title: "Empezar",
+  title: "Tu PDF en 2 minutos",
 }
 
 async function OnboardingBody() {

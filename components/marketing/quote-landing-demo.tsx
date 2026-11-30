@@ -1,12 +1,15 @@
 import { APP_NAME } from "@/lib/product"
+import { DEMO_BUSINESS, DEMO_CLIENT, DEMO_ITEMS } from "@/lib/onboarding"
+import { calculateTotals, lineTotal } from "@/lib/quotes/calculations"
+import { formatMxn } from "@/lib/money"
 
 const COLOR = "#0E4A43"
 
-const ROWS = [
-  { concept: "Juego de balatas delanteras", detail: "Nissan Versa 2018", qty: "1", price: "$1,280.00", total: "$1,280.00" },
-  { concept: "Aceite 5W-30 + filtro", detail: "4 litros, marca de mostrador", qty: "1", price: "$780.00", total: "$780.00" },
-  { concept: "Mano de obra", detail: "Cambio de aceite y balatas", qty: "1", price: "$450.00", total: "$450.00" },
-]
+const priced = DEMO_ITEMS.map((item) => ({
+  ...item,
+  line_total: lineTotal(item.quantity, item.unit_price),
+}))
+const totals = calculateTotals(priced, "none", 0, 16)
 
 export function QuoteLandingDemo() {
   return (
@@ -20,11 +23,11 @@ export function QuoteLandingDemo() {
                 className="flex size-10 shrink-0 items-center justify-center text-[11px] font-semibold text-white"
                 style={{ backgroundColor: COLOR }}
               >
-                L20
+                {DEMO_BUSINESS.initials}
               </span>
               <div className="min-w-0">
-                <p className="truncate text-[15px] font-semibold leading-tight">Refacciones La 20</p>
-                <p className="text-xs text-[#5A6B67]">Guadalupe, N.L.</p>
+                <p className="truncate text-[15px] font-semibold leading-tight">{DEMO_BUSINESS.name}</p>
+                <p className="text-xs text-[#5A6B67]">{DEMO_BUSINESS.place}</p>
               </div>
             </div>
             <div className="shrink-0 text-right">
@@ -39,8 +42,8 @@ export function QuoteLandingDemo() {
 
           <div className="text-[13px]">
             <p className="text-[10px] uppercase tracking-[0.14em] text-[#5A6B67]">Cliente</p>
-            <p className="font-medium">Taller Hermanos Cruz</p>
-            <p className="text-[#5A6B67]">81 1234 5678</p>
+            <p className="font-medium">{DEMO_CLIENT.name}</p>
+            <p className="text-[#5A6B67]">{DEMO_BUSINESS.phone}</p>
           </div>
 
           <table className="w-full table-fixed text-left text-[13px]">
@@ -51,15 +54,15 @@ export function QuoteLandingDemo() {
               </tr>
             </thead>
             <tbody>
-              {ROWS.map((row, index) => (
+              {priced.map((row, index) => (
                 <tr key={row.concept} className={index % 2 === 0 ? "bg-[#F7F7F6]" : "bg-white"}>
                   <td className="px-2 py-2 pr-3">
                     <p className="font-medium leading-snug">{row.concept}</p>
                     <p className="text-[11px] text-[#5A6B67]">
-                      {row.qty} × {row.price} · {row.detail}
+                      {row.quantity} × {formatMxn(row.unit_price)} · {row.description}
                     </p>
                   </td>
-                  <td className="px-2 py-2 text-right tabular-nums">{row.total}</td>
+                  <td className="px-2 py-2 text-right tabular-nums">{formatMxn(row.line_total)}</td>
                 </tr>
               ))}
             </tbody>
@@ -68,15 +71,15 @@ export function QuoteLandingDemo() {
           <div className="ml-auto w-[11.5rem] space-y-1 text-[13px]">
             <div className="flex justify-between text-[#5A6B67]">
               <span>Subtotal</span>
-              <span className="tabular-nums">$2,510.00</span>
+              <span className="tabular-nums">{formatMxn(totals.subtotal)}</span>
             </div>
             <div className="flex justify-between text-[#5A6B67]">
               <span>IVA 16 %</span>
-              <span className="tabular-nums">$401.60</span>
+              <span className="tabular-nums">{formatMxn(totals.tax_amount)}</span>
             </div>
             <div className="flex justify-between border-t border-[#E8E8E6] pt-1.5 text-[15px] font-semibold" style={{ color: COLOR }}>
               <span>Total MXN</span>
-              <span className="tabular-nums">$2,911.60</span>
+              <span className="tabular-nums">{formatMxn(totals.total)}</span>
             </div>
           </div>
 

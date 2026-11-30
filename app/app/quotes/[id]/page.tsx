@@ -11,7 +11,7 @@ export const metadata = {
   title: "Editor de cotización",
 }
 
-async function EditorBody({ id }: { id: string }) {
+async function EditorBody({ id, openPdf }: { id: string; openPdf: boolean }) {
   const supabase = await createClient()
   const {
     data: { user },
@@ -43,19 +43,33 @@ async function EditorBody({ id }: { id: string }) {
       primaryColor={brand.primary_color}
       logoUrl={logoPublicUrl(supabase, brand.logo_path)}
       template={brand.quote_template}
+      initialShareOpen={openPdf}
     />
   )
 }
 
-export default function QuotePage({ params }: { params: Promise<{ id: string }> }) {
+export default function QuotePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>
+  searchParams: Promise<{ pdf?: string }>
+}) {
   return (
     <Suspense fallback={<p className="text-sm text-muted-foreground">Cargando editor…</p>}>
-      <EditorFromParams params={params} />
+      <EditorFromParams params={params} searchParams={searchParams} />
     </Suspense>
   )
 }
 
-async function EditorFromParams({ params }: { params: Promise<{ id: string }> }) {
+async function EditorFromParams({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>
+  searchParams: Promise<{ pdf?: string }>
+}) {
   const { id } = await params
-  return <EditorBody id={id} />
+  const { pdf } = await searchParams
+  return <EditorBody id={id} openPdf={pdf === "1"} />
 }

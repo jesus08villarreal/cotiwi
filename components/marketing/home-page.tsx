@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { buttonVariants } from "@/components/ui/button"
-import { APP_NAME } from "@/lib/product"
+import { APP_NAME, LANDING_CTA, LANDING_CTA_SHORT } from "@/lib/product"
 import { AppLogo } from "@/components/brand/app-logo"
 import { QuoteLandingDemo } from "@/components/marketing/quote-landing-demo"
 import { cn } from "cn"
@@ -31,8 +31,9 @@ export function HomePage() {
           >
             Ingresar
           </Link>
-          <Link href="/signup" className={cn(buttonVariants(), "h-11 shrink-0")}>
-            Crear
+          <Link href="/signup" className={cn(buttonVariants(), "h-11 shrink-0 px-2.5 text-[13px] sm:px-3 sm:text-sm")}>
+            <span className="sm:hidden">{LANDING_CTA_SHORT}</span>
+            <span className="hidden sm:inline">{LANDING_CTA}</span>
           </Link>
         </div>
       </header>
@@ -69,9 +70,12 @@ export function HomePage() {
             <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:items-center">
               <Link
                 href="/signup"
-                className={cn(buttonVariants({ size: "lg" }), "min-h-12 justify-center")}
+                className={cn(
+                  buttonVariants({ size: "lg" }),
+                  "min-h-12 justify-center whitespace-normal text-center"
+                )}
               >
-                Crear cuenta
+                {LANDING_CTA}
               </Link>
               <Link
                 href="/login"
@@ -84,7 +88,7 @@ export function HomePage() {
               </Link>
             </div>
             <p className="mt-4 text-sm text-muted-foreground">
-              Gratis para empezar. Correo y contraseña. Sin tarjeta.
+              En 2 minutos tienes el PDF. Correo y contraseña. Sin tarjeta.
             </p>
           </div>
           <QuoteLandingDemo />
@@ -180,9 +184,12 @@ export function HomePage() {
           <div className="mt-7 flex flex-col items-stretch justify-center gap-2 sm:flex-row sm:items-center">
             <Link
               href="/signup"
-              className={cn(buttonVariants({ size: "lg" }), "min-h-12 justify-center")}
+              className={cn(
+                buttonVariants({ size: "lg" }),
+                "min-h-12 justify-center whitespace-normal text-center"
+              )}
             >
-              Crear cuenta
+              {LANDING_CTA}
             </Link>
             <Link
               href="/login"

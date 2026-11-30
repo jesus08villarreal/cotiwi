@@ -72,7 +72,7 @@ export function BrandSettingsForm({ userId, companyId, initial, initialLogoUrl }
           id="business_name"
           value={brand.business_name}
           onChange={(event) => schedule({ ...brand, business_name: event.target.value })}
-          placeholder="Estudio Norte"
+          placeholder="Refacciones La 20"
         />
       </div>
       <ColorPicker

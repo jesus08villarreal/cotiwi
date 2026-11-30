@@ -12,6 +12,7 @@ import { postAuthPath } from "@/lib/onboarding"
 import { authCallbackUrl } from "@/lib/app-url"
 import { acceptTerms } from "@/lib/terms"
 import { TermsCheckbox } from "@/components/legal/terms-checkbox"
+import { LANDING_CTA, LANDING_CTA_SHORT } from "@/lib/product"
 import { cn } from "cn"
 
 type Mode = "login" | "signup"
@@ -40,7 +41,6 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const queryError = searchParams.get("error")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
-  const [fullName, setFullName] = useState("")
   const [acceptedTerms, setAcceptedTerms] = useState(false)
   const [loading, setLoading] = useState(false)
   const [notice, setNotice] = useState<string | null>(
@@ -84,7 +84,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
           password,
           options: {
             emailRedirectTo: authCallbackUrl("/app/onboarding"),
-            data: { full_name: fullName, terms_accepted: "true" },
+            data: { terms_accepted: "true" },
           },
         })
         if (error) throw error
@@ -113,18 +113,6 @@ export function AuthForm({ mode }: { mode: Mode }) {
   return (
     <div className="mx-auto w-full max-w-sm">
       <form onSubmit={onSubmit} className="space-y-4">
-        {mode === "signup" ? (
-          <div className="space-y-1.5">
-            <Label htmlFor="fullName">Nombre</Label>
-            <Input
-              id="fullName"
-              autoComplete="name"
-              value={fullName}
-              onChange={(event) => setFullName(event.target.value)}
-              placeholder="Ana Pérez"
-            />
-          </div>
-        ) : null}
         <div className="space-y-1.5">
           <Label htmlFor="email">Correo</Label>
           <Input
@@ -165,8 +153,12 @@ export function AuthForm({ mode }: { mode: Mode }) {
         {notice ? (
           <p className="rounded-lg bg-primary/10 px-3 py-2 text-sm text-foreground">{notice}</p>
         ) : null}
-        <Button type="submit" className="w-full" pending={loading}>
-          {mode === "login" ? "Entrar" : "Crear cuenta"}
+        <Button
+          type="submit"
+          className="w-full whitespace-normal text-center"
+          pending={loading}
+        >
+          {mode === "login" ? "Entrar" : LANDING_CTA}
         </Button>
       </form>
       <p className="mt-6 text-center text-sm text-muted-foreground">
@@ -174,7 +166,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
           <>
             ¿No tienes cuenta?{" "}
             <Link href="/signup" className={cn(buttonVariants({ variant: "link" }), "h-auto px-0")}>
-              Crear cuenta
+              {LANDING_CTA_SHORT}
             </Link>
           </>
         ) : (
