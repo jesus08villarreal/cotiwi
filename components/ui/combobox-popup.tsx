@@ -2,8 +2,16 @@
 
 import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react"
 import { createPortal } from "react-dom"
-import { placeCombobox } from "@/lib/combobox-popup"
+import {
+  placeCombobox,
+  readFixedOrigin,
+  revealField,
+  toFixedCss,
+  visibleView,
+} from "@/lib/combobox-popup"
 import { cn } from "cn"
+
+const DROPDOWN_ROOM = 160
 
 export function ComboboxPopup({
   open,
@@ -31,19 +39,31 @@ export function ComboboxPopup({
       if (!el) return
       const r = el.getBoundingClientRect()
       const vv = window.visualViewport
-      const view = vv
-        ? { top: vv.offsetTop, left: vv.offsetLeft, height: vv.height, width: vv.width }
-        : { top: 0, left: 0, height: window.innerHeight, width: window.innerWidth }
-      setBox(placeCombobox({ top: r.top, left: r.left, bottom: r.bottom, width: r.width }, view))
+      const view = visibleView(vv, window.innerHeight, window.innerWidth)
+      const laid = placeCombobox(
+        { top: r.top, left: r.left, bottom: r.bottom, width: r.width },
+        view
+      )
+      const css = toFixedCss(laid, readFixedOrigin())
+      setBox({ top: css.top, left: css.left, width: laid.width, maxHeight: laid.maxHeight })
     }
 
-    place()
+    function revealThenPlace() {
+      const el = anchorRef.current
+      if (el) revealField(el, DROPDOWN_ROOM)
+      place()
+      requestAnimationFrame(place)
+    }
+
+    revealThenPlace()
+    const later = window.setTimeout(place, 280)
     const vv = window.visualViewport
     vv?.addEventListener("resize", place)
     vv?.addEventListener("scroll", place)
     window.addEventListener("resize", place)
     window.addEventListener("scroll", place, true)
     return () => {
+      window.clearTimeout(later)
       vv?.removeEventListener("resize", place)
       vv?.removeEventListener("scroll", place)
       window.removeEventListener("resize", place)

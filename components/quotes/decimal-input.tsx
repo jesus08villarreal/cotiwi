@@ -2,8 +2,8 @@
 
 import { useEffect, useState, type ComponentProps } from "react"
 import { Input } from "@/components/ui/input"
+import { revealField } from "@/lib/combobox-popup"
 import { isDecimalTyping, parseDecimalInput } from "@/lib/quotes/decimal"
-import { cn } from "cn"
 
 type Props = Omit<ComponentProps<typeof Input>, "value" | "onChange" | "type" | "inputMode"> & {
   value: number
@@ -35,11 +35,11 @@ export function DecimalInput({
       ref={ref}
       inputMode="decimal"
       autoComplete="off"
-      className={cn("scroll-mt-20 scroll-mb-4", className)}
+      className={className}
       value={text}
       onFocus={(event) => {
         setFocused(true)
-        event.currentTarget.scrollIntoView({ block: "center", inline: "nearest" })
+        revealField(event.currentTarget)
         onFocus?.(event)
       }}
       onChange={(event) => {

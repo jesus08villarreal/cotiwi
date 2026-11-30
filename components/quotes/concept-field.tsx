@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { ComboboxPopup } from "@/components/ui/combobox-popup"
+import { revealField } from "@/lib/combobox-popup"
 import { formatMxn } from "@/lib/money"
 import { isNewProductName, matchProducts, shouldSaveNewProduct, type Product } from "@/lib/products"
 import { cn } from "cn"
@@ -81,9 +82,9 @@ export function ConceptField({
         placeholder={loading ? "Cargando catálogo…" : placeholder}
         onFocus={(event) => {
           setOpen(true)
-          event.currentTarget.scrollIntoView({ block: "center", inline: "nearest" })
+          revealField(event.currentTarget)
         }}
-        className={cn("scroll-mt-20 scroll-mb-4", inputClassName)}
+        className={inputClassName}
         onChange={(event) => {
           onChange(event.target.value)
           setOpen(true)

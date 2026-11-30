@@ -35,6 +35,7 @@ import { QuoteFlowStepper } from "@/components/quotes/quote-flow-stepper"
 import { TaxRateBar } from "@/components/quotes/tax-rate-bar"
 import { TotalsPanel } from "@/components/quotes/totals-panel"
 import { matchClients, type Client } from "@/lib/clients"
+import { revealField } from "@/lib/combobox-popup"
 import { calculateTotals } from "@/lib/quotes/calculations"
 import { canOpenQuoteFlowStep, type QuoteFlowStep } from "@/lib/quotes/flow"
 import type { Product } from "@/lib/products"
@@ -167,7 +168,10 @@ export function QuoteUxLab() {
               placeholder="Nombre"
               autoComplete="off"
               className="h-14 text-lg"
-              onFocus={() => setOpenClients(true)}
+              onFocus={(event) => {
+                setOpenClients(true)
+                revealField(event.currentTarget)
+              }}
               onChange={(event) => {
                 setQuery(event.target.value)
                 setClientName(event.target.value)

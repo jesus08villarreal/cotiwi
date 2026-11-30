@@ -6,6 +6,7 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { ComboboxPopup } from "@/components/ui/combobox-popup"
 import { Input } from "@/components/ui/input"
+import { revealField } from "@/lib/combobox-popup"
 import { createClient as createBrowserClient } from "@/lib/supabase/client"
 import {
   clientToQuotePatch,
@@ -174,10 +175,10 @@ export function ClientFields({ quote, onChange, onCommitted, ref }: Props) {
         disabled={loading || saving}
         autoComplete="off"
         autoFocus
-        className="h-14 scroll-mt-20 scroll-mb-4 text-lg"
+        className="h-14 text-lg"
         onFocus={(event) => {
           setOpen(true)
-          event.currentTarget.scrollIntoView({ block: "center", inline: "nearest" })
+          revealField(event.currentTarget)
         }}
         onChange={(event) => typeName(event.target.value)}
         onKeyDown={(event) => {
