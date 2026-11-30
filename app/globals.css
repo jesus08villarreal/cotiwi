@@ -128,10 +128,10 @@
   html {
     @apply font-sans;
     scroll-padding-top: 4.5rem;
-    scroll-padding-bottom: 0.5rem;
+    scroll-padding-bottom: 7.5rem;
   }
   html[data-keyboard] {
-    scroll-padding-bottom: 0.25rem;
+    scroll-padding-bottom: 0.5rem;
   }
   body:has([data-slot="dialog-content"]:not([hidden])) [data-editor-footer],
   body:has([data-slot="alert-dialog-content"]:not([hidden])) [data-editor-footer],
@@ -147,5 +147,62 @@
   [data-slot="alert-dialog-viewport"][hidden],
   [data-slot="dialog-viewport"][hidden] {
     display: none !important;
+  }
+}
+
+@keyframes quote-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes quote-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes quote-row-out {
+  to {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@keyframes quote-tick {
+  0% {
+    color: var(--primary);
+  }
+  100% {
+    color: inherit;
+  }
+}
+
+.quote-step-in {
+  animation: quote-in 200ms ease-out;
+}
+.quote-row-in {
+  animation: quote-row-in 180ms ease-out;
+}
+.quote-row-out {
+  animation: quote-row-out 180ms ease-in forwards;
+}
+.quote-total-tick {
+  animation: quote-tick 420ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quote-step-in,
+  .quote-row-in,
+  .quote-row-out,
+  .quote-total-tick {
+    animation: none;
   }
 }

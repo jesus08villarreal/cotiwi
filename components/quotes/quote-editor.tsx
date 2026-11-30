@@ -55,6 +55,7 @@ import {
   quoteNeedsBlankItem,
   type QuoteFlowStep,
 } from "@/lib/quotes/flow"
+import { quoteStepDelay, scrollQuoteToTop } from "@/lib/quotes/motion"
 import { STATUS_LABEL } from "@/lib/quotes/status"
 import { PendingLabel, Spinner } from "@/components/ui/spinner"
 import type {
@@ -116,6 +117,7 @@ export function QuoteEditor({
   const [confirmFinal, setConfirmFinal] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
   const [discountOpen, setDiscountOpen] = useState(false)
+  const stepTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const saving = useRef(false)
   const quoteRef = useRef(quote)
@@ -154,6 +156,12 @@ export function QuoteEditor({
     quoteRef.current = quote
     itemsRef.current = items
   }, [quote, items])
+
+  useEffect(() => {
+    return () => {
+      if (stepTimer.current) clearTimeout(stepTimer.current)
+    }
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -328,10 +336,19 @@ export function QuoteEditor({
     }
   }
 
-  function requestStep(next: QuoteFlowStep) {
-    if (!canOpenQuoteFlowStep(next, quoteRef.current.client_name, itemsRef.current)) return
+  function showStep(next: QuoteFlowStep) {
+    if (stepTimer.current) {
+      clearTimeout(stepTimer.current)
+      stepTimer.current = null
+    }
     if (next === "items") ensureItems()
     setStep(next)
+    scrollQuoteToTop()
+  }
+
+  function requestStep(next: QuoteFlowStep) {
+    if (!canOpenQuoteFlowStep(next, quoteRef.current.client_name, itemsRef.current)) return
+    showStep(next)
   }
 
   async function goNext() {
@@ -343,8 +360,7 @@ export function QuoteEditor({
           (await clientFieldsRef.current?.commit()) ?? hasClientName(quoteRef.current.client_name)
         if (!ok) return
         await flushSave()
-        ensureItems()
-        setStep("items")
+        showStep("items")
         return
       }
       if (step === "items") {
@@ -353,7 +369,7 @@ export function QuoteEditor({
           return
         }
         await flushSave()
-        setStep("pdf")
+        showStep("pdf")
         return
       }
       setShareOpen(true)
@@ -363,9 +379,12 @@ export function QuoteEditor({
   }
 
   function afterClientCommitted() {
-    ensureItems()
-    setStep("items")
-    void flushSave()
+    if (stepTimer.current) clearTimeout(stepTimer.current)
+    stepTimer.current = setTimeout(() => {
+      stepTimer.current = null
+      showStep("items")
+      void flushSave()
+    }, quoteStepDelay())
   }
 
   function setTaxRate(tax_rate: number) {
@@ -819,7 +838,7 @@ export function QuoteEditor({
             </span>
           </div>
           <div className="flex items-center gap-1">
-            <Badge variant={badgeVariant} className="h-7 px-2.5">
+            <Badge key={quote.status} variant={badgeVariant} className="h-7 px-2.5 quote-step-in">
               {STATUS_LABEL[quote.status]}
             </Badge>
             <div className="hidden lg:flex lg:items-center lg:gap-2">
@@ -845,7 +864,7 @@ export function QuoteEditor({
       </div>
 
       {step === "client" ? (
-        <div className="mx-auto w-full max-w-lg space-y-3">
+        <div key="client" className="quote-step-in mx-auto w-full max-w-lg space-y-3">
           <h2 className="text-[1.65rem] font-semibold leading-tight tracking-tight">¿A quién se la mandas?</h2>
           <ClientFields
             ref={clientFieldsRef}
@@ -857,7 +876,7 @@ export function QuoteEditor({
       ) : null}
 
       {step === "items" ? (
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,420px)]">
+        <div key="items" className="quote-step-in grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,420px)]">
           <div className="space-y-4">
             {quote.client_name.trim() ? (
               <p className="truncate text-base text-muted-foreground">Para {quote.client_name}</p>
@@ -885,7 +904,11 @@ export function QuoteEditor({
         </div>
       ) : null}
 
-      {step === "pdf" ? preview : null}
+      {step === "pdf" ? (
+        <div key="pdf" className="quote-step-in">
+          {preview}
+        </div>
+      ) : null}
 
       <div
         data-editor-footer

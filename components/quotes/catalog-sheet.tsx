@@ -154,7 +154,7 @@ export function ChoiceRow({
     <button
       type="button"
       className={cn(
-        "flex min-h-12 w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-base hover:bg-accent",
+        "flex min-h-12 w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-base transition-colors duration-200 hover:bg-accent",
         selected && "bg-accent",
         destructive && "text-destructive hover:bg-destructive/10"
       )}

@@ -1,6 +1,7 @@
 "use client"
 
-import { useState } from "react"
+import { useRef, useState } from "react"
+import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import {
   AlertDialog,
@@ -42,6 +43,7 @@ import { TotalsPanel } from "@/components/quotes/totals-panel"
 import { findClientByName, matchClients, type Client } from "@/lib/clients"
 import { calculateTotals } from "@/lib/quotes/calculations"
 import { canOpenQuoteFlowStep, type QuoteFlowStep } from "@/lib/quotes/flow"
+import { quoteStepDelay, scrollQuoteToTop } from "@/lib/quotes/motion"
 import type { Product } from "@/lib/products"
 import type { Quote, QuoteItem } from "@/lib/quotes/types"
 
@@ -133,6 +135,7 @@ export function QuoteUxLab() {
   const [markedFinal, setMarkedFinal] = useState(false)
   const [discountOpen, setDiscountOpen] = useState(false)
   const [discountType, setDiscountType] = useState<"percent" | "amount" | "none">("none")
+  const stepTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const matches = matchClients(clients, query, CATALOG_PICK_LIMIT)
   const customName = query.trim()
   const customLabel =
@@ -147,13 +150,33 @@ export function QuoteUxLab() {
     total: totals.total,
   } as Quote
 
+  function showStep(next: QuoteFlowStep) {
+    if (stepTimer.current) {
+      clearTimeout(stepTimer.current)
+      stepTimer.current = null
+    }
+    setStep(next)
+    scrollQuoteToTop()
+  }
+
+  function afterClientPicked(name: string) {
+    setClientName(name)
+    setOpenClients(false)
+    setQuery("")
+    if (stepTimer.current) clearTimeout(stepTimer.current)
+    stepTimer.current = setTimeout(() => {
+      stepTimer.current = null
+      showStep("items")
+    }, quoteStepDelay())
+  }
+
   return (
     <div className="mx-auto min-h-svh max-w-[390px] space-y-4 bg-background px-3 py-4 pb-36">
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-xs text-muted-foreground">Cotización</p>
           <h1 className="text-2xl font-semibold tracking-tight">Q-0001</h1>
-          {markedFinal ? <p className="mt-1 text-sm font-medium">Final</p> : null}
+          {markedFinal ? <p className="quote-step-in mt-1 text-sm font-medium">Final</p> : null}
         </div>
         <Button type="button" variant="secondary" className="min-h-11 shrink-0" onClick={() => setConfirmFinal(true)}>
           Marcar como final
@@ -163,11 +186,11 @@ export function QuoteUxLab() {
       <QuoteFlowStepper
         step={step}
         canOpen={(next) => canOpenQuoteFlowStep(next, clientName, items)}
-        onChange={setStep}
+        onChange={showStep}
       />
 
       {step === "client" ? (
-        <div className="space-y-3">
+        <div key="client" className="quote-step-in space-y-3">
           <h2 className="text-[1.65rem] font-semibold leading-tight tracking-tight">¿A quién se la mandas?</h2>
           <CatalogTrigger
             label=""
@@ -189,24 +212,14 @@ export function QuoteUxLab() {
             hasItems={matches.length > 0}
             empty="No hay coincidencias. Escribe un nombre."
             customLabel={customLabel}
-            onCustom={() => {
-              setClientName(customName)
-              setOpenClients(false)
-              setQuery("")
-              setStep("items")
-            }}
+            onCustom={() => afterClientPicked(customName)}
           >
             {matches.map((client) => (
               <button
                 key={client.id}
                 type="button"
                 className="flex min-h-12 w-full flex-col items-start justify-center rounded-xl px-3 py-2 text-left hover:bg-accent"
-                onClick={() => {
-                  setClientName(client.name)
-                  setOpenClients(false)
-                  setQuery("")
-                  setStep("items")
-                }}
+                onClick={() => afterClientPicked(client.name)}
               >
                 <span className="text-base font-medium">{client.name}</span>
                 {client.company_name ? (
@@ -219,7 +232,7 @@ export function QuoteUxLab() {
       ) : null}
 
       {step === "items" ? (
-        <div className="space-y-4">
+        <div key="items" className="quote-step-in space-y-4">
           {clientName ? <p className="truncate text-base text-muted-foreground">Para {clientName}</p> : null}
           <ItemsTable
             items={items}
@@ -302,6 +315,16 @@ export function QuoteUxLab() {
         </div>
       ) : null}
 
+      {step === "pdf" ? (
+        <div key="pdf" className="quote-step-in space-y-3">
+          {clientName ? <p className="truncate text-base text-muted-foreground">Para {clientName}</p> : null}
+          <div className="rounded-2xl bg-white px-4 py-8 text-center ring-1 ring-foreground/10">
+            <p className="text-lg font-semibold tracking-tight">Q-0001</p>
+            <p className="mt-1 text-sm text-muted-foreground">Vista del PDF. Compártela cuando esté lista.</p>
+          </div>
+        </div>
+      ) : null}
+
       <div
         data-editor-footer
         className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-[390px] border-t bg-white p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] [[data-keyboard]_&]:hidden"
@@ -315,10 +338,22 @@ export function QuoteUxLab() {
           type="button"
           className="w-full min-h-11"
           onClick={() => {
-            if (step === "client" && clientName.trim()) setStep("items")
+            if (step === "client") {
+              if (!clientName.trim()) {
+                setOpenClients(true)
+                return
+              }
+              showStep("items")
+              return
+            }
+            if (step === "items") {
+              showStep("pdf")
+              return
+            }
+            setSheetOpen(true)
           }}
         >
-          {step === "client" ? "Siguiente" : "Ver PDF"}
+          {step === "client" ? "Siguiente" : step === "items" ? "Ver PDF" : "Compartir"}
         </Button>
       </div>
 
@@ -339,10 +374,23 @@ export function QuoteUxLab() {
             ))}
           </SheetBody>
           <SheetFooter>
-            <Button type="button" variant="outline" onClick={() => setSheetOpen(false)}>
-              Cancelar
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                toast.success("PDF guardado")
+                setSheetOpen(false)
+              }}
+            >
+              Guardar
             </Button>
-            <Button type="button" onClick={() => setSheetOpen(false)}>
+            <Button
+              type="button"
+              onClick={() => {
+                toast.success("Cotización enviada")
+                setSheetOpen(false)
+              }}
+            >
               Enviar
             </Button>
           </SheetFooter>

@@ -102,6 +102,7 @@ export function QuotePdfShareSheet({
     try {
       triggerPdfDownload(built.blob, built.filename)
       markPdfDownloaded()
+      toast.success("PDF guardado")
       onOpenChange(false)
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "No se pudo guardar el PDF")
@@ -118,6 +119,8 @@ export function QuotePdfShareSheet({
       markPdfDownloaded()
       if (result === "whatsapp") {
         toast.success("PDF listo. Si WhatsApp no lo adjunta, usa el archivo que se guardó.")
+      } else {
+        toast.success("Cotización enviada")
       }
       onOpenChange(false)
     } catch (error) {

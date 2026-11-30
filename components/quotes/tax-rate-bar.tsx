@@ -22,8 +22,8 @@ export function TaxRateBar({
             aria-pressed={taxRate === rate}
             className={
               taxRate === rate
-                ? "flex size-11 shrink-0 items-center justify-center rounded-lg bg-primary text-sm font-medium text-primary-foreground"
-                : "flex size-11 shrink-0 items-center justify-center rounded-lg text-sm font-medium text-muted-foreground ring-1 ring-foreground/15"
+                ? "flex size-11 shrink-0 items-center justify-center rounded-lg bg-primary text-sm font-medium text-primary-foreground transition-colors duration-200"
+                : "flex size-11 shrink-0 items-center justify-center rounded-lg text-sm font-medium text-muted-foreground ring-1 ring-foreground/15 transition-colors duration-200"
             }
             onClick={() => onChange(rate)}
           >
@@ -34,7 +34,9 @@ export function TaxRateBar({
           <span className="shrink-0 pl-0.5 text-sm font-medium tabular-nums">{taxRate}%</span>
         )}
       </div>
-      <span className="shrink-0 text-base font-semibold tabular-nums">{formatMxn(total)}</span>
+      <span key={total} className="quote-total-tick shrink-0 text-base font-semibold tabular-nums">
+        {formatMxn(total)}
+      </span>
     </div>
   )
 }

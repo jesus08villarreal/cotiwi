@@ -13,7 +13,9 @@ import { formatMxn } from "@/lib/money"
 import { lineTotal } from "@/lib/quotes/calculations"
 import { saveProduct, shouldSaveNewProduct, upsertProductList, type Product } from "@/lib/products"
 import { parseDecimalInput } from "@/lib/quotes/decimal"
+import { quoteRowDelay, revealQuoteItem } from "@/lib/quotes/motion"
 import type { QuoteItem } from "@/lib/quotes/types"
+import { cn } from "cn"
 
 type Props = {
   items: QuoteItem[]
@@ -69,7 +71,11 @@ export function ItemsTable({
   const [savingId, setSavingId] = useState<string | null>(null)
   const [focusTarget, setFocusTarget] = useState<{ id: string; field: ItemField } | null>(null)
   const [wide, setWide] = useState(false)
+  const [leavingIds, setLeavingIds] = useState<string[]>([])
   const inFlight = useRef(new Set<string>())
+  const leaveTimers = useRef(new Map<string, number>())
+  const sortedRef = useRef(sorted)
+  sortedRef.current = sorted
 
   useEffect(() => {
     const mq = window.matchMedia("(min-width: 1024px)")
@@ -89,6 +95,12 @@ export function ItemsTable({
     })
     return () => cancelAnimationFrame(frame)
   }, [focusTarget, items])
+
+  useEffect(() => {
+    return () => {
+      for (const timer of leaveTimers.current.values()) window.clearTimeout(timer)
+    }
+  }, [])
 
   async function saveItemProduct(item: QuoteItem) {
     const key = item.concept.trim().toLowerCase()
@@ -156,7 +168,8 @@ export function ItemsTable({
         },
       ])
     )
-    if (focus) setFocusTarget({ id, field: "concept" })
+    if (focus && wide) setFocusTarget({ id, field: "concept" })
+    window.requestAnimationFrame(() => revealQuoteItem(id))
   }
 
   function move(index: number, delta: number) {
@@ -176,7 +189,24 @@ export function ItemsTable({
   }
 
   function remove(id: string) {
-    onChange(reindex(sorted.filter((row) => row.id !== id)))
+    if (leaveTimers.current.has(id)) return
+    setLeavingIds((current) => (current.includes(id) ? current : [...current, id]))
+    const delay = quoteRowDelay()
+    if (delay === 0) {
+      onChange(reindex(sortedRef.current.filter((row) => row.id !== id)))
+      setLeavingIds((current) => current.filter((rowId) => rowId !== id))
+      return
+    }
+    const timer = window.setTimeout(() => {
+      leaveTimers.current.delete(id)
+      setLeavingIds((current) => current.filter((rowId) => rowId !== id))
+      onChange(reindex(sortedRef.current.filter((row) => row.id !== id)))
+    }, delay)
+    leaveTimers.current.set(id, timer)
+  }
+
+  function rowMotionClass(id: string) {
+    return leavingIds.includes(id) ? "quote-row-out pointer-events-none" : "quote-row-in"
   }
 
   function conceptField(item: QuoteItem) {
@@ -190,13 +220,14 @@ export function ItemsTable({
         inputClassName={simple ? "h-14 text-lg" : undefined}
         fieldKey={`${item.id}:concept`}
         onChange={(concept) => patch(item.id, { concept })}
-        onPick={(product) =>
+        onPick={(product) => {
           patch(item.id, {
             concept: product.name,
             description: product.description,
             unit_price: product.unit_price,
           })
-        }
+          window.requestAnimationFrame(() => revealQuoteItem(item.id))
+        }}
         onSave={(name) => {
           patch(item.id, { concept: name })
           void saveItemProduct({ ...item, concept: name })
@@ -256,7 +287,11 @@ export function ItemsTable({
       {sorted.length > 0 && !wide ? (
         <div className="divide-y divide-foreground/10 rounded-2xl bg-white ring-1 ring-foreground/10">
           {sorted.map((item, index) => (
-            <div key={item.id} className="space-y-2 p-3">
+            <div
+              key={item.id}
+              data-quote-item={item.id}
+              className={cn("space-y-2 p-3", rowMotionClass(item.id))}
+            >
               {conceptField(item)}
               {simple ? null : (
                 <Input
@@ -374,7 +409,11 @@ export function ItemsTable({
           </thead>
           <tbody>
             {sorted.map((item, index) => (
-              <tr key={item.id} className="border-t">
+              <tr
+                key={item.id}
+                data-quote-item={item.id}
+                className={cn("border-t", rowMotionClass(item.id))}
+              >
                 <td className="px-1 py-1">
                   <div className="flex flex-col">
                     <Button

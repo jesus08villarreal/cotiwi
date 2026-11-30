@@ -8,7 +8,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
     <>
       <KeyboardInset />
       {children}
-      <Toaster position="top-right" richColors closeButton />
+      <Toaster position="top-center" offset={12} mobileOffset={12} richColors closeButton />
     </>
   )
 }

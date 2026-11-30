@@ -149,7 +149,7 @@ export function ClientFields({ quote, onChange, onCommitted, ref }: Props) {
 
   if (!showingPicker) {
     return (
-      <div className="flex items-start justify-between gap-3">
+      <div className="quote-step-in flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="truncate text-[1.65rem] font-semibold leading-tight tracking-tight">{displayName}</p>
           {displayMeta ? (
