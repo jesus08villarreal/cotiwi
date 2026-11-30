@@ -5,7 +5,6 @@ import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import { loadPdfDocument, releasePdfDocument } from "@/lib/pdf/pdfjs-client"
-import { cn } from "cn"
 
 type Props = {
   blob: Blob | null
@@ -80,13 +79,12 @@ export function PdfSheet({ blob, compact = false, loading = false, error = null,
           ) : null}
         </div>
       ) : (
-        <div className={cn("flex flex-col gap-3", compact && "gap-0")}>
+        <div className="flex flex-col gap-3">
           {Array.from({ length: pageCount }, (_, index) => (
             <PdfPage
               key={pdf ? `p-${index + 1}-${pdf.fingerprints[0] ?? "doc"}` : `placeholder-${index}`}
               pdf={pdf}
               pageNumber={index + 1}
-              compact={compact}
               busy={busy}
             />
           ))}
@@ -99,12 +97,10 @@ export function PdfSheet({ blob, compact = false, loading = false, error = null,
 function PdfPage({
   pdf,
   pageNumber,
-  compact,
   busy,
 }: {
   pdf: PDFDocumentProxy | null
   pageNumber: number
-  compact: boolean
   busy: boolean
 }) {
   const articleRef = useRef<HTMLElement>(null)
@@ -160,10 +156,7 @@ function PdfPage({
     <article
       ref={articleRef}
       aria-label={`Página ${pageNumber} del PDF`}
-      className={cn(
-        "relative w-full overflow-hidden bg-white shadow-[0_1px_2px_rgba(15,23,42,0.06),0_18px_40px_rgba(15,23,42,0.14)] ring-1 ring-slate-300/70",
-        compact && "max-h-36"
-      )}
+      className="relative w-full min-w-0 overflow-hidden bg-white shadow-[0_1px_2px_rgba(15,23,42,0.06),0_18px_40px_rgba(15,23,42,0.14)] ring-1 ring-slate-300/70"
       style={{ aspectRatio: ratio }}
     >
       <canvas ref={canvasRef} className="absolute inset-0 block size-full" />

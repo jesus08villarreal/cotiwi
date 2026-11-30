@@ -51,7 +51,6 @@ export function OnboardingWizard({
     parseQuoteTemplate(initialBrand.quote_template)
   )
   const [companyId, setCompanyId] = useState<string | null>(initialBrand.company_id || null)
-  const [sheetOpen, setSheetOpen] = useState(false)
   const [acceptedTerms, setAcceptedTerms] = useState(Boolean(termsAcceptedAt))
 
   const savedName = businessName.trim() || "Mi negocio"
@@ -77,22 +76,8 @@ export function OnboardingWizard({
       template={template}
     />
   )
-  const peekPreview = (
-    <QuotePdfPreview
-      quote={preview.quote}
-      items={preview.items}
-      businessName={savedName}
-      primaryColor={color}
-      logoUrl={logoUrl}
-      template={template}
-      compact
-    />
-  )
 
   async function persistCompany(): Promise<string> {
-    if (!acceptedTerms) {
-      throw new Error("Acepta los términos para crear el negocio")
-    }
     if (companyId) {
       await saveCompanyBrand(supabase, userId, companyId, {
         name: savedName,
@@ -202,21 +187,10 @@ export function OnboardingWizard({
                 />
               </div>
             </details>
-            <button
-              type="button"
-              className="flex w-full overflow-hidden rounded-xl ring-1 ring-foreground/10 lg:hidden"
-              onClick={() => setSheetOpen(true)}
-            >
-              <span className="sr-only">Ver preview de cotización</span>
-              <div className="pointer-events-none max-h-36 w-full overflow-hidden">{peekPreview}</div>
-            </button>
           </section>
 
-          <aside className="hidden lg:sticky lg:top-4 lg:block">
-            <p className="mb-2 text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">
-              Preview
-            </p>
-            <div>{previewNode}</div>
+          <aside className="mt-6 min-w-0 lg:sticky lg:top-4 lg:mt-0">
+            {previewNode}
           </aside>
         </div>
       </div>
@@ -231,27 +205,6 @@ export function OnboardingWizard({
           Ver mi PDF
         </Button>
       </div>
-
-      {sheetOpen ? (
-        <div className="fixed inset-0 z-50 lg:hidden">
-          <button
-            type="button"
-            className="absolute inset-0 bg-slate-900/40"
-            aria-label="Cerrar preview"
-            onClick={() => setSheetOpen(false)}
-          />
-          <div className="absolute inset-x-0 bottom-0 max-h-[88dvh] overflow-x-hidden overflow-y-auto rounded-t-3xl bg-white px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
-            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-slate-200" />
-            <div className="mb-3 flex items-center justify-between">
-              <p className="text-sm font-medium">Preview</p>
-              <Button type="button" variant="ghost" className="min-h-11" onClick={() => setSheetOpen(false)}>
-                Cerrar
-              </Button>
-            </div>
-            {previewNode}
-          </div>
-        </div>
-      ) : null}
     </div>
   )
 }

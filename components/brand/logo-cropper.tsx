@@ -1,15 +1,8 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
 import {
   LOGO_EXPORT_SIZE,
   LOGO_MIME,
@@ -17,8 +10,6 @@ import {
   cropSourceRect,
   imageLayout,
 } from "@/lib/logo-crop"
-
-const VIEW = 280
 
 type Props = {
   file: File | null
@@ -29,8 +20,10 @@ type Props = {
 
 export function LogoCropperDialog({ file, open, onOpenChange, onCropped }: Props) {
   const imgRef = useRef<HTMLImageElement | null>(null)
+  const viewRef = useRef<HTMLDivElement | null>(null)
   const drag = useRef<{ x: number; y: number; ox: number; oy: number } | null>(null)
   const src = useMemo(() => (file ? URL.createObjectURL(file) : null), [file])
+  const [view, setView] = useState(280)
   const [natural, setNatural] = useState({ w: 0, h: 0 })
   const [zoom, setZoom] = useState(1)
   const [offset, setOffset] = useState({ x: 0, y: 0 })
@@ -42,18 +35,36 @@ export function LogoCropperDialog({ file, open, onOpenChange, onCropped }: Props
     }
   }, [src])
 
+  useLayoutEffect(() => {
+    if (!open) return
+    const box = viewRef.current
+    if (!box) return
+    const target: HTMLDivElement = box
+    function measure() {
+      const width = Math.round(target.getBoundingClientRect().width)
+      if (width > 0) setView(width)
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(target)
+    return () => observer.disconnect()
+  }, [open, src])
+
   function setPan(next: { x: number; y: number }) {
     if (!natural.w) return
-    setOffset(clampPan(natural.w, natural.h, VIEW, zoom, next.x, next.y))
+    setOffset(clampPan(natural.w, natural.h, view, zoom, next.x, next.y))
   }
 
   function onPointerDown(event: React.PointerEvent<HTMLDivElement>) {
+    event.preventDefault()
+    event.stopPropagation()
     event.currentTarget.setPointerCapture(event.pointerId)
     drag.current = { x: event.clientX, y: event.clientY, ox: offset.x, oy: offset.y }
   }
 
   function onPointerMove(event: React.PointerEvent<HTMLDivElement>) {
     if (!drag.current) return
+    event.preventDefault()
     setPan({
       x: drag.current.ox + (event.clientX - drag.current.x),
       y: drag.current.oy + (event.clientY - drag.current.y),
@@ -66,10 +77,13 @@ export function LogoCropperDialog({ file, open, onOpenChange, onCropped }: Props
 
   async function confirm() {
     const image = imgRef.current
-    if (!image || !natural.w) return
+    if (!image || !natural.w) {
+      toast.error("Espera a que cargue la foto")
+      return
+    }
     setExporting(true)
     try {
-      const { sx, sy, sw, sh } = cropSourceRect(natural.w, natural.h, VIEW, zoom, offset.x, offset.y)
+      const { sx, sy, sw, sh } = cropSourceRect(natural.w, natural.h, view, zoom, offset.x, offset.y)
       const canvas = document.createElement("canvas")
       canvas.width = LOGO_EXPORT_SIZE
       canvas.height = LOGO_EXPORT_SIZE
@@ -86,26 +100,35 @@ export function LogoCropperDialog({ file, open, onOpenChange, onCropped }: Props
       })
       onCropped(new File([blob], "logo.png", { type: LOGO_MIME }))
       onOpenChange(false)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "No se pudo recortar")
     } finally {
       setExporting(false)
     }
   }
 
   const layout =
-    natural.w > 0 ? imageLayout(natural.w, natural.h, VIEW, zoom, offset.x, offset.y) : null
+    natural.w > 0 ? imageLayout(natural.w, natural.h, view, zoom, offset.x, offset.y) : null
+
+  if (!open) return null
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent showCloseButton={false}>
-        <DialogHeader>
-          <DialogTitle>Recorta el logo</DialogTitle>
-          <DialogDescription>
-            Muévelo y ajusta el zoom. Se guarda en cuadrado 512×512, sin estirar.
-          </DialogDescription>
-        </DialogHeader>
+    <div className="fixed inset-0 z-[110] flex items-end justify-center sm:items-center">
+      <button
+        type="button"
+        className="absolute inset-0 bg-black/40"
+        aria-label="Cerrar recorte"
+        onClick={() => onOpenChange(false)}
+      />
+      <div className="relative z-10 flex max-h-[min(40rem,100dvh)] w-full min-w-0 flex-col gap-4 overflow-y-auto rounded-t-2xl bg-white px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-lg ring-1 ring-foreground/10 sm:mx-4 sm:max-w-sm sm:rounded-2xl">
+        <div className="mx-auto h-1.5 w-12 shrink-0 rounded-full bg-muted sm:hidden" />
+        <div>
+          <p className="text-base font-medium">Recorta el logo</p>
+          <p className="mt-1 text-sm text-muted-foreground">Muévelo y el zoom. Queda cuadrado.</p>
+        </div>
         <div
-          className="relative mx-auto shrink-0 touch-none overflow-hidden rounded-2xl bg-slate-100 ring-1 ring-foreground/10"
-          style={{ width: VIEW, height: VIEW }}
+          ref={viewRef}
+          className="relative mx-auto aspect-square w-[min(100%,280px)] shrink-0 touch-none overflow-hidden rounded-2xl bg-slate-100 ring-1 ring-foreground/10"
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
@@ -129,11 +152,12 @@ export function LogoCropperDialog({ file, open, onOpenChange, onCropped }: Props
                   h: event.currentTarget.naturalHeight,
                 })
               }}
+              onError={() => toast.error("No se pudo abrir esa imagen")}
             />
           ) : null}
         </div>
         <label className="block space-y-1">
-          <span className="text-xs text-muted-foreground">Zoom</span>
+          <span className="text-sm text-muted-foreground">Zoom</span>
           <input
             type="range"
             min={1}
@@ -145,22 +169,20 @@ export function LogoCropperDialog({ file, open, onOpenChange, onCropped }: Props
               const next = Number(event.target.value)
               setZoom(next)
               setOffset((current) =>
-                natural.w
-                  ? clampPan(natural.w, natural.h, VIEW, next, current.x, current.y)
-                  : current
+                natural.w ? clampPan(natural.w, natural.h, view, next, current.x, current.y) : current
               )
             }}
           />
         </label>
-        <DialogFooter>
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button type="button" variant="outline" className="min-h-11" onClick={() => onOpenChange(false)}>
             Cancelar
           </Button>
           <Button type="button" className="min-h-11" pending={exporting} onClick={() => void confirm()}>
             Usar recorte
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </div>
+      </div>
+    </div>
   )
 }

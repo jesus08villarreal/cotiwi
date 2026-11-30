@@ -43,8 +43,7 @@ async function CheckEmailBody({
         )}
       </p>
       <p className="text-sm text-muted-foreground">
-        El correo puede tardar un minuto. Revisa spam. El enlace abre Cotiwi en producción, no
-        localhost.
+        El correo puede tardar un minuto. Revisa spam. Ábrelo en este teléfono.
       </p>
       <p className="text-center text-sm">
         <Link href="/login" className={cn(buttonVariants({ variant: "link" }), "h-auto px-0")}>

@@ -12,26 +12,33 @@ export function TermsCheckbox({
   id?: string
 }) {
   return (
-    <label htmlFor={id} className="flex min-h-11 cursor-pointer items-start gap-3 text-sm leading-snug">
-      <input
-        id={id}
-        type="checkbox"
-        required
-        checked={checked}
-        onChange={(event) => onChange(event.target.checked)}
-        className="mt-0.5 size-5 shrink-0 accent-primary"
-      />
-      <span>
-        Acepto los{" "}
+    <div className="relative z-20 flex pointer-events-auto items-start gap-3">
+      <label
+        htmlFor={id}
+        className="relative z-20 flex size-11 shrink-0 cursor-pointer touch-manipulation items-center justify-center"
+      >
+        <input
+          id={id}
+          type="checkbox"
+          required
+          checked={checked}
+          onChange={(event) => onChange(event.target.checked)}
+          className="size-6 shrink-0 cursor-pointer accent-primary"
+        />
+      </label>
+      <p className="min-h-11 pt-2.5 text-base leading-snug">
+        <label htmlFor={id} className="cursor-pointer touch-manipulation">
+          Acepto los{" "}
+        </label>
         <Link
           href="/terminos"
           target="_blank"
           rel="noreferrer"
-          className="font-medium text-primary underline-offset-4 hover:underline"
+          className="relative z-30 font-medium text-primary underline underline-offset-4"
         >
           términos y condiciones
         </Link>
-      </span>
-    </label>
+      </p>
+    </div>
   )
 }
