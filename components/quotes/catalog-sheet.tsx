@@ -1,7 +1,7 @@
 "use client"
 
-import type { ButtonHTMLAttributes, ReactNode } from "react"
-import { CheckIcon } from "lucide-react"
+import { useEffect, useState, type ButtonHTMLAttributes, type ReactNode } from "react"
+import { CheckIcon, SearchIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -42,7 +42,7 @@ export function CatalogTrigger({
       aria-busy={loading || undefined}
       onClick={onOpen}
       className={cn(
-        "relative flex h-14 w-full min-w-0 items-center rounded-lg border border-input bg-transparent pl-3 pr-10 text-left text-lg outline-none",
+        "relative flex h-14 w-full min-w-0 touch-manipulation items-center rounded-lg border border-input bg-transparent pl-3 pr-10 text-left text-lg outline-none",
         "focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
         !label.trim() && "text-muted-foreground",
         className
@@ -96,6 +96,7 @@ export function CatalogSheet({
   onCustom,
   customPending,
   loading,
+  onOpenChangeComplete,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -110,34 +111,69 @@ export function CatalogSheet({
   onCustom?: () => void
   customPending?: boolean
   loading?: boolean
+  onOpenChangeComplete?: (open: boolean) => void
 }) {
+  const [searching, setSearching] = useState(false)
+
+  useEffect(() => {
+    if (!open) {
+      setSearching(false)
+      return
+    }
+    if (!searching) return
+    function focus() {
+      document.querySelector<HTMLInputElement>("[data-catalog-search]")?.focus()
+    }
+    const frame = window.requestAnimationFrame(() => window.requestAnimationFrame(focus))
+    const later = window.setTimeout(focus, 120)
+    return () => {
+      window.cancelAnimationFrame(frame)
+      window.clearTimeout(later)
+    }
+  }, [open, searching])
+
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
+    <Sheet open={open} onOpenChange={onOpenChange} onOpenChangeComplete={onOpenChangeComplete}>
       <SheetContent
         className="max-h-[min(85dvh,calc(100dvh-var(--keyboard-inset,0px)-env(safe-area-inset-top,0px)))]"
-        initialFocus={false}
       >
         <SheetHeader>
           <SheetTitle>{title}</SheetTitle>
-          <Input
-            value={query}
-            onChange={(event) => onQueryChange(event.target.value)}
-            placeholder={searchPlaceholder}
-            autoComplete="off"
-            autoCorrect="off"
-            spellCheck={false}
-            enterKeyHint="search"
-            inputMode="search"
-            className="h-12 text-base"
-            aria-label={searchPlaceholder}
-            data-catalog-search
-          />
+          {searching ? (
+            <Input
+              value={query}
+              onChange={(event) => onQueryChange(event.target.value)}
+              placeholder={searchPlaceholder}
+              autoComplete="off"
+              autoCorrect="off"
+              spellCheck={false}
+              enterKeyHint="search"
+              inputMode="search"
+              className="h-12 text-base"
+              aria-label={searchPlaceholder}
+              data-catalog-search
+            />
+          ) : (
+            <button
+              type="button"
+              className="flex h-12 w-full items-center gap-2 rounded-lg border border-input px-3 text-left text-base text-muted-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+              onClick={() => setSearching(true)}
+            >
+              <SearchIcon className="size-4 shrink-0" />
+              {searchPlaceholder}
+            </button>
+          )}
         </SheetHeader>
-        <SheetBody className="flex flex-col gap-0.5">
+        <SheetBody
+          className="flex flex-col gap-0.5"
+          onPointerDownCapture={(event) => {
+            if ((event.target as HTMLElement).closest("button, a, input")) event.stopPropagation()
+          }}
+        >
           {loading ? (
             <CatalogSkeleton />
           ) : hasItems ? (
-            <div className="quote-step-in">{children}</div>
+            children
           ) : (
             <p className="px-1 py-8 text-center text-sm text-muted-foreground">{empty}</p>
           )}
@@ -169,7 +205,6 @@ export function ChoiceSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         className="max-h-[min(32rem,calc(100dvh-var(--keyboard-inset,0px)-env(safe-area-inset-top,0px)))]"
-        initialFocus={false}
       >
         <SheetHeader>
           <SheetTitle>{title}</SheetTitle>

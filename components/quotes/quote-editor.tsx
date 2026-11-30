@@ -55,7 +55,7 @@ import {
   quoteNeedsBlankItem,
   type QuoteFlowStep,
 } from "@/lib/quotes/flow"
-import { quoteStepDelay, scrollQuoteToTop } from "@/lib/quotes/motion"
+import { scrollQuoteToTop } from "@/lib/quotes/motion"
 import { STATUS_LABEL } from "@/lib/quotes/status"
 import { PendingLabel, Spinner } from "@/components/ui/spinner"
 import type {
@@ -379,12 +379,8 @@ export function QuoteEditor({
   }
 
   function afterClientCommitted() {
-    if (stepTimer.current) clearTimeout(stepTimer.current)
-    stepTimer.current = setTimeout(() => {
-      stepTimer.current = null
-      showStep("items")
-      void flushSave()
-    }, quoteStepDelay())
+    showStep("items")
+    void flushSave()
   }
 
   function setTaxRate(tax_rate: number) {

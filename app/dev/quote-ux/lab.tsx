@@ -43,7 +43,7 @@ import { TotalsPanel } from "@/components/quotes/totals-panel"
 import { findClientByName, matchClients, type Client } from "@/lib/clients"
 import { calculateTotals } from "@/lib/quotes/calculations"
 import { canOpenQuoteFlowStep, type QuoteFlowStep } from "@/lib/quotes/flow"
-import { quoteStepDelay, scrollQuoteToTop } from "@/lib/quotes/motion"
+import { scrollQuoteToTop } from "@/lib/quotes/motion"
 import type { Product } from "@/lib/products"
 import type { Quote, QuoteItem } from "@/lib/quotes/types"
 
@@ -138,6 +138,7 @@ export function QuoteUxLab() {
   const [loadingClients, setLoadingClients] = useState(true)
   const [loadingProducts, setLoadingProducts] = useState(true)
   const stepTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const pendingClient = useRef(false)
 
   useEffect(() => {
     const timer = window.setTimeout(() => setLoadingClients(false), 700)
@@ -176,13 +177,9 @@ export function QuoteUxLab() {
 
   function afterClientPicked(name: string) {
     setClientName(name)
-    setOpenClients(false)
     setQuery("")
-    if (stepTimer.current) clearTimeout(stepTimer.current)
-    stepTimer.current = setTimeout(() => {
-      stepTimer.current = null
-      showStep("items")
-    }, quoteStepDelay())
+    pendingClient.current = true
+    setOpenClients(false)
   }
 
   return (
@@ -221,6 +218,11 @@ export function QuoteUxLab() {
           <CatalogSheet
             open={openClients}
             onOpenChange={setOpenClients}
+            onOpenChangeComplete={(next) => {
+              if (next || !pendingClient.current) return
+              pendingClient.current = false
+              showStep("items")
+            }}
             title="Cliente"
             searchPlaceholder="Buscar o escribir nombre"
             query={query}

@@ -119,7 +119,6 @@ export function ProductPicker({
       <Sheet open={open} onOpenChange={(next) => (next ? setOpen(true) : close())}>
         <SheetContent
           className="min-h-[20rem] max-h-[min(36rem,calc(100dvh-var(--keyboard-inset,0px)-env(safe-area-inset-top,0px)-0.5rem))]"
-          initialFocus={false}
         >
           <SheetHeader>
             <SheetTitle>Producto</SheetTitle>
@@ -151,7 +150,12 @@ export function ProductPicker({
               </button>
             )}
           </SheetHeader>
-          <SheetBody className="-mx-4 min-h-0">
+          <SheetBody
+            className="-mx-4 min-h-0"
+            onPointerDownCapture={(event) => {
+              if ((event.target as HTMLElement).closest("button, a, input")) event.stopPropagation()
+            }}
+          >
             {loading ? (
               <div className="px-4">
                 <CatalogSkeleton tall rows={4} />
@@ -161,7 +165,7 @@ export function ProductPicker({
                 {typed ? "No hay coincidencias. Enter para usar este concepto." : "Aún no hay productos."}
               </p>
             ) : (
-              <ul className="quote-step-in">
+              <ul>
                 {matches.map((product) => {
                   const selected = product.name.trim().toLowerCase() === value.trim().toLowerCase()
                   return (

@@ -1,5 +1,11 @@
 export const QUOTE_ROW_MS = 180
 export const QUOTE_STEP_MS = 240
+export const SHEET_OPEN_GUARD_MS = 400
+
+export function shouldIgnoreSheetDismiss(openedAt: number, now: number, reason: string): boolean {
+  if (now - openedAt >= SHEET_OPEN_GUARD_MS) return false
+  return reason === "outsidePress" || reason === "swipe"
+}
 
 export function prefersReducedMotion(): boolean {
   return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches

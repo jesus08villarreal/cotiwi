@@ -3,11 +3,13 @@ import { afterEach, describe, it } from "node:test"
 import {
   QUOTE_ROW_MS,
   QUOTE_STEP_MS,
+  SHEET_OPEN_GUARD_MS,
   prefersReducedMotion,
   quoteRowDelay,
   quoteStepDelay,
   revealQuoteItem,
   scrollQuoteToTop,
+  shouldIgnoreSheetDismiss,
 } from "./motion"
 
 describe("quote motion", () => {
@@ -62,5 +64,13 @@ describe("quote motion", () => {
     revealQuoteItem("lab-item-1")
     assert.deepEqual(scrolled, [{ x: 0, y: 0 }])
     assert.deepEqual(views, [{ block: "nearest", inline: "nearest" }])
+  })
+
+  it("ignora el tap fantasma que cierra la hoja al abrirla", () => {
+    assert.equal(shouldIgnoreSheetDismiss(0, 120, "outsidePress"), true)
+    assert.equal(shouldIgnoreSheetDismiss(0, 120, "swipe"), true)
+    assert.equal(shouldIgnoreSheetDismiss(0, 120, "escapeKey"), false)
+    assert.equal(shouldIgnoreSheetDismiss(0, SHEET_OPEN_GUARD_MS, "outsidePress"), false)
+    assert.equal(shouldIgnoreSheetDismiss(0, 500, "swipe"), false)
   })
 })

@@ -6,15 +6,31 @@ import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
 import { overlayBackdropClassName } from "@/components/ui/overlay"
+import { shouldIgnoreSheetDismiss } from "@/lib/quotes/motion"
 
 function Sheet({
   swipeDirection = "down",
+  onOpenChange,
   ...props
 }: DrawerPrimitive.Root.Props) {
+  const openedAt = React.useRef(0)
   return (
     <DrawerPrimitive.Root
       data-slot="sheet"
       swipeDirection={swipeDirection}
+      onOpenChange={(open, details) => {
+        if (open) {
+          openedAt.current = typeof performance !== "undefined" ? performance.now() : Date.now()
+          onOpenChange?.(open, details)
+          return
+        }
+        const now = typeof performance !== "undefined" ? performance.now() : Date.now()
+        if (shouldIgnoreSheetDismiss(openedAt.current, now, details.reason)) {
+          details.cancel()
+          return
+        }
+        onOpenChange?.(open, details)
+      }}
       {...props}
     />
   )
@@ -48,6 +64,8 @@ function SheetOverlay({
 function SheetContent({
   className,
   children,
+  initialFocus = false,
+  finalFocus = false,
   ...props
 }: DrawerPrimitive.Popup.Props) {
   return (
@@ -59,6 +77,8 @@ function SheetContent({
       >
         <DrawerPrimitive.Popup
           data-slot="sheet-content"
+          initialFocus={initialFocus}
+          finalFocus={finalFocus}
           className={cn(
             "pointer-events-auto relative flex w-full max-w-[calc(100vw)] flex-col overflow-hidden rounded-t-2xl bg-popover text-sm text-popover-foreground shadow-lg ring-1 ring-foreground/10 outline-none",
             "max-h-[min(32rem,calc(100dvh-var(--keyboard-inset,0px)-env(safe-area-inset-top,0px)-0.5rem))]",

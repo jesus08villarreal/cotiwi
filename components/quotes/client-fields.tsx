@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useImperativeHandle, useMemo, useState, type Ref } from "react"
+import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react"
 import { XIcon } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -39,6 +39,11 @@ export function ClientFields({ quote, onChange, onCommitted, ref }: Props) {
   const [sheetOpen, setSheetOpen] = useState(false)
   const [saving, setSaving] = useState(false)
   const [picking, setPicking] = useState(() => !quote.client_id && !quote.client_name.trim())
+  const pendingCommit = useRef(false)
+  const closeWaiter = useRef<(() => void) | null>(null)
+  const closeFallback = useRef(0)
+  const sheetOpenRef = useRef(false)
+  sheetOpenRef.current = sheetOpen
 
   useEffect(() => {
     let cancelled = false
@@ -67,12 +72,32 @@ export function ClientFields({ quote, onChange, onCommitted, ref }: Props) {
   const customLabel =
     customName && !findClientByName(clients, customName) ? `Usar «${customName}»` : null
 
+  function finishClose() {
+    window.clearTimeout(closeFallback.current)
+    if (pendingCommit.current) {
+      pendingCommit.current = false
+      setPicking(false)
+      onCommitted?.()
+    }
+    closeWaiter.current?.()
+    closeWaiter.current = null
+  }
+
+  function closeSheet() {
+    if (!sheetOpenRef.current) {
+      finishClose()
+      return
+    }
+    setSheetOpen(false)
+    window.clearTimeout(closeFallback.current)
+    closeFallback.current = window.setTimeout(() => finishClose(), 450)
+  }
+
   function apply(client: Client) {
     onChange(clientToQuotePatch(client))
-    setPicking(false)
-    setSheetOpen(false)
     setQuery("")
-    onCommitted?.()
+    pendingCommit.current = true
+    closeSheet()
   }
 
   function useTypedName(name: string) {
@@ -87,9 +112,9 @@ export function ClientFields({ quote, onChange, onCommitted, ref }: Props) {
       client_email: "",
       client_company: null,
     })
-    setPicking(false)
-    setSheetOpen(false)
     setQuery("")
+    pendingCommit.current = true
+    closeSheet()
   }
 
   function clear() {
@@ -104,6 +129,17 @@ export function ClientFields({ quote, onChange, onCommitted, ref }: Props) {
     setSheetOpen(true)
   }
 
+  function waitForClose(): Promise<void> {
+    if (!sheetOpenRef.current) return Promise.resolve()
+    return new Promise((resolve) => {
+      const previous = closeWaiter.current
+      closeWaiter.current = () => {
+        previous?.()
+        resolve()
+      }
+    })
+  }
+
   async function commit(): Promise<boolean> {
     const name = quote.client_name.trim()
     if (!name) {
@@ -113,7 +149,9 @@ export function ClientFields({ quote, onChange, onCommitted, ref }: Props) {
     }
     const existing = findClientByName(clients, name)
     if (existing) {
+      const closed = waitForClose()
       apply(existing)
+      await closed
       return true
     }
     if (quote.client_id && quote.client_name.trim() === name) return true
@@ -121,7 +159,9 @@ export function ClientFields({ quote, onChange, onCommitted, ref }: Props) {
     try {
       const created = await createClient(supabase, quote.user_id, quote.company_id, { name })
       setClients((current) => [...current, created].sort((a, b) => a.name.localeCompare(b.name, "es")))
+      const closed = waitForClose()
       apply(created)
+      await closed
       return true
     } catch {
       onChange({
@@ -147,40 +187,44 @@ export function ClientFields({ quote, onChange, onCommitted, ref }: Props) {
         phone: null,
       })
 
-  if (!showingPicker) {
-    return (
-      <div className="quote-step-in flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="truncate text-[1.65rem] font-semibold leading-tight tracking-tight">{displayName}</p>
-          {displayMeta ? (
-            <p className="mt-1 truncate text-base text-muted-foreground">{displayMeta}</p>
-          ) : null}
-        </div>
-        <Button type="button" variant="ghost" size="icon-lg" className="size-11 shrink-0" onClick={clear} aria-label="Cambiar cliente">
-          <XIcon />
-        </Button>
-      </div>
-    )
-  }
-
   return (
     <>
-      <CatalogTrigger
-        label=""
-        empty="Nombre"
-        open={sheetOpen}
-        loading={loading}
-        onOpen={() => {
-          if (saving) return
-          setQuery("")
-          setSheetOpen(true)
-        }}
-        disabled={saving}
-        aria-label="Elegir cliente"
-      />
+      {showingPicker ? (
+        <CatalogTrigger
+          label=""
+          empty="Nombre"
+          open={sheetOpen}
+          loading={loading}
+          onOpen={() => {
+            if (saving) return
+            setQuery("")
+            setSheetOpen(true)
+          }}
+          disabled={saving}
+          aria-label="Elegir cliente"
+        />
+      ) : (
+        <div className="quote-step-in flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="truncate text-[1.65rem] font-semibold leading-tight tracking-tight">{displayName}</p>
+            {displayMeta ? (
+              <p className="mt-1 truncate text-base text-muted-foreground">{displayMeta}</p>
+            ) : null}
+          </div>
+          <Button type="button" variant="ghost" size="icon-lg" className="size-11 shrink-0" onClick={clear} aria-label="Cambiar cliente">
+            <XIcon />
+          </Button>
+        </div>
+      )}
       <CatalogSheet
         open={sheetOpen}
-        onOpenChange={setSheetOpen}
+        onOpenChange={(next) => {
+          setSheetOpen(next)
+          if (!next && !pendingCommit.current) setQuery("")
+        }}
+        onOpenChangeComplete={(next) => {
+          if (!next) finishClose()
+        }}
         title="Cliente"
         searchPlaceholder="Buscar o escribir nombre"
         query={query}
