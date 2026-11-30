@@ -69,6 +69,7 @@ export type Profile = {
   full_name: string | null
   active_company_id: string | null
   onboarding_completed_at: string | null
+  terms_accepted_at: string | null
   created_at: string
   updated_at: string
 }

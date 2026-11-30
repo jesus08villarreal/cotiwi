@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server"
 import { AppNav } from "@/components/layout/app-nav"
 import { AppFrame } from "@/components/layout/app-frame"
 import { GettingStarted } from "@/components/onboarding/getting-started"
+import { EmptyDraftEditorProvider } from "@/components/quotes/empty-draft-editor"
 import { DEFAULT_PRIMARY_COLOR, companyDisplayName, logoPublicUrl } from "@/lib/brand"
 import { getActiveCompanyId, listCompaniesWithBrand } from "@/lib/companies"
 
@@ -48,16 +49,18 @@ export async function AppShell({ children }: { children: ReactNode }) {
   const hasItems = scoped.some((row) => Number(row.total) > 0)
 
   return (
-    <div className="flex min-h-svh flex-col bg-background">
-      <AppNav
-        email={user.email ?? "cuenta"}
-        name={profile?.full_name}
-        userId={user.id}
-        companies={companies}
-        activeCompanyId={activeCompanyId}
-      />
-      <AppFrame>{children}</AppFrame>
-      <GettingStarted hasBrand={hasBrand} hasClient={hasClient} hasItems={hasItems} />
-    </div>
+    <EmptyDraftEditorProvider>
+      <div className="flex min-h-svh flex-col bg-background">
+        <AppNav
+          email={user.email ?? "cuenta"}
+          name={profile?.full_name}
+          userId={user.id}
+          companies={companies}
+          activeCompanyId={activeCompanyId}
+        />
+        <AppFrame>{children}</AppFrame>
+        <GettingStarted hasBrand={hasBrand} hasClient={hasClient} hasItems={hasItems} />
+      </div>
+    </EmptyDraftEditorProvider>
   )
 }

@@ -140,7 +140,7 @@ export function LogoCropperDialog({ file, open, onOpenChange, onCropped }: Props
             max={3}
             step={0.01}
             value={zoom}
-            className="h-11 w-full accent-teal-800"
+            className="h-11 w-full accent-primary"
             onChange={(event) => {
               const next = Number(event.target.value)
               setZoom(next)

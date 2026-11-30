@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { ArchiveIcon, CheckIcon, ChevronDownIcon, CopyIcon, MoreHorizontalIcon, SaveIcon } from "lucide-react"
+import { ArchiveIcon, CheckIcon, ChevronDownIcon, CopyIcon, MoreHorizontalIcon, PaletteIcon, SaveIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -40,11 +40,19 @@ import { AiSuggestButton } from "@/components/quotes/ai-suggest-button"
 import { DecimalInput } from "@/components/quotes/decimal-input"
 import { QuotePdfPreview } from "@/components/pdf/quote-pdf-preview"
 import { QuotePdfShare } from "@/components/pdf/quote-pdf-download"
-import { TemplateStrip } from "@/components/onboarding/template-picker"
+import { TemplatePicker } from "@/components/onboarding/template-picker"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { createClient } from "@/lib/supabase/client"
 import { calculateTotals, canMarkFinal, lineTotal } from "@/lib/quotes/calculations"
 import { duplicateQuote } from "@/lib/quotes/duplicate"
 import { cancelDiscardEmptyQuote, isAbandonedDraft, scheduleDiscardEmptyQuote } from "@/lib/quotes/empty-draft"
+import { useRegisterEmptyDraftEditor } from "@/components/quotes/empty-draft-editor"
 import { DEFAULT_QUOTE_NOTES } from "@/lib/onboarding"
 import { STATUS_LABEL } from "@/lib/quotes/status"
 import { PendingLabel } from "@/components/ui/spinner"
@@ -89,6 +97,8 @@ export function QuoteEditor({
   const [confirmDuplicate, setConfirmDuplicate] = useState(false)
   const [duplicating, setDuplicating] = useState(false)
   const [markingFinal, setMarkingFinal] = useState(false)
+  const [styleOpen, setStyleOpen] = useState(false)
+  const [savingTemplate, setSavingTemplate] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const saving = useRef(false)
   const quoteRef = useRef(quote)
@@ -304,12 +314,16 @@ export function QuoteEditor({
   }
 
   async function onTemplate(id: QuoteTemplateId) {
+    const previous = template
     setTemplate(id)
+    setSavingTemplate(true)
     const { error } = await supabase
       .from("brand_settings")
       .update({ quote_template: id })
       .eq("company_id", quote.company_id)
+    setSavingTemplate(false)
     if (error) {
+      setTemplate(previous)
       toast.error("No se pudo guardar la plantilla")
       return
     }
@@ -352,6 +366,12 @@ export function QuoteEditor({
     }
   }, [flushSave])
 
+  const emptyDraft = useMemo(
+    () => isAbandonedDraft(quote, items, DEFAULT_QUOTE_NOTES),
+    [quote, items]
+  )
+  useRegisterEmptyDraftEditor(quote.id, emptyDraft)
+
   useEffect(() => {
     cancelDiscardEmptyQuote(initialQuote.id)
     return () => {
@@ -370,7 +390,12 @@ export function QuoteEditor({
     <div className="space-y-6">
       <ClientFields quote={quote} onChange={patchQuote} />
 
-      <ItemsTable items={items} onChange={replaceItems} />
+      <ItemsTable
+        items={items}
+        companyId={quote.company_id}
+        userId={quote.user_id}
+        onChange={replaceItems}
+      />
 
       <div className="space-y-3">
         <div className="space-y-1.5">
@@ -401,7 +426,7 @@ export function QuoteEditor({
           <Button
             type="button"
             variant="ghost"
-            className="px-0 text-teal-800"
+            className="px-0 text-primary"
             onClick={() => patchQuote({ discount_type: "percent", discount_value: 0 })}
           >
             Aplicar descuento
@@ -561,6 +586,23 @@ export function QuoteEditor({
               logoUrl={logoUrl}
               template={template}
             />
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={<Button variant="outline" size="icon" className="size-11" aria-label="Más acciones" />}
+              >
+                <MoreHorizontalIcon />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => setStyleOpen(true)}>
+                  <PaletteIcon />
+                  Cambiar estilo
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => void flushSave()}>
+                  <SaveIcon />
+                  Guardar ahora
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
 
@@ -614,14 +656,13 @@ export function QuoteEditor({
                 <SaveIcon />
                 Guardar ahora
               </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setStyleOpen(true)}>
+                <PaletteIcon />
+                Cambiar estilo
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
-      </div>
-
-      <div className="space-y-1.5">
-        <Label>Plantilla</Label>
-        <TemplateStrip value={template} color={primaryColor} onChange={(id) => void onTemplate(id)} />
       </div>
 
       <div className="hidden gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(320px,420px)]">
@@ -662,6 +703,21 @@ export function QuoteEditor({
           />
         </div>
       </div>
+
+      <Dialog open={styleOpen} onOpenChange={setStyleOpen}>
+        <DialogContent className="sm:max-w-lg" showCloseButton>
+          <DialogHeader>
+            <DialogTitle>Cambiar estilo</DialogTitle>
+            <DialogDescription>
+              Aplica al PDF de este negocio. Las cotizaciones nuevas usarán el mismo estilo.
+            </DialogDescription>
+          </DialogHeader>
+          <PendingLabel pending={savingTemplate}>
+            {savingTemplate ? "Guardando estilo…" : "Estilo del negocio"}
+          </PendingLabel>
+          <TemplatePicker value={template} color={primaryColor} onChange={(id) => void onTemplate(id)} />
+        </DialogContent>
+      </Dialog>
 
       <AlertDialog open={confirmDuplicate} onOpenChange={setConfirmDuplicate}>
         <AlertDialogContent>

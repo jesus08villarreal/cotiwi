@@ -21,6 +21,11 @@ export function AuthShell({
         {subtitle ? <p className="mb-6 text-sm text-muted-foreground">{subtitle}</p> : null}
         {children}
       </div>
+      <p className="mt-6 text-center text-xs text-muted-foreground">
+        <Link href="/terminos" className="hover:text-foreground hover:underline">
+          Términos y condiciones
+        </Link>
+      </p>
     </main>
   )
 }

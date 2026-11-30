@@ -38,7 +38,7 @@ export function CompanyCard({
     <article
       className={cn(
         "group relative overflow-hidden rounded-3xl bg-white p-5 shadow-sm ring-1 ring-foreground/10 transition-all hover:-translate-y-0.5 hover:shadow-md",
-        active && "ring-2 ring-teal-700/40"
+        active && "ring-2 ring-primary/40"
       )}
     >
       <div className="h-1.5 rounded-full" style={{ backgroundColor: color }} />
@@ -48,7 +48,7 @@ export function CompanyCard({
           <div className="flex items-center gap-2">
             <h2 className="truncate font-medium tracking-tight">{name}</h2>
             {active ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-teal-50 px-2 py-0.5 text-[11px] font-medium text-teal-900">
+              <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
                 <CheckIcon className="size-3" />
                 Activo
               </span>

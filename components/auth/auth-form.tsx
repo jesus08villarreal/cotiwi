@@ -10,6 +10,8 @@ import { Label } from "@/components/ui/label"
 import { createClient } from "@/lib/supabase/client"
 import { postAuthPath } from "@/lib/onboarding"
 import { authCallbackUrl } from "@/lib/app-url"
+import { acceptTerms } from "@/lib/terms"
+import { TermsCheckbox } from "@/components/legal/terms-checkbox"
 import { cn } from "cn"
 
 type Mode = "login" | "signup"
@@ -39,6 +41,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [fullName, setFullName] = useState("")
+  const [acceptedTerms, setAcceptedTerms] = useState(false)
   const [loading, setLoading] = useState(false)
   const [notice, setNotice] = useState<string | null>(
     queryError === "auth"
@@ -67,6 +70,10 @@ export function AuthForm({ mode }: { mode: Mode }) {
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault()
+    if (mode === "signup" && !acceptedTerms) {
+      toast.error("Acepta los términos para crear la cuenta")
+      return
+    }
     setLoading(true)
     setNotice(null)
 
@@ -77,10 +84,13 @@ export function AuthForm({ mode }: { mode: Mode }) {
           password,
           options: {
             emailRedirectTo: authCallbackUrl("/app/onboarding"),
-            data: { full_name: fullName },
+            data: { full_name: fullName, terms_accepted: "true" },
           },
         })
         if (error) throw error
+        if (data.user && data.session) {
+          await acceptTerms(supabase, data.user.id)
+        }
         if (data.user && !data.session) {
           router.replace(`/signup/check-email?email=${encodeURIComponent(email)}`)
           return
@@ -149,8 +159,11 @@ export function AuthForm({ mode }: { mode: Mode }) {
             </Link>
           </p>
         ) : null}
+        {mode === "signup" ? (
+          <TermsCheckbox checked={acceptedTerms} onChange={setAcceptedTerms} />
+        ) : null}
         {notice ? (
-          <p className="rounded-lg bg-teal-50 px-3 py-2 text-sm text-teal-900">{notice}</p>
+          <p className="rounded-lg bg-primary/10 px-3 py-2 text-sm text-foreground">{notice}</p>
         ) : null}
         <Button type="submit" className="w-full" pending={loading}>
           {mode === "login" ? "Entrar" : "Crear cuenta"}

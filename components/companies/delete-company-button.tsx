@@ -46,7 +46,7 @@ export function DeleteCompanyButton({
 
   return (
     <>
-      <Button type="button" variant="destructive" size="sm" onClick={() => setOpen(true)}>
+      <Button type="button" variant="destructive" className="min-h-11" onClick={() => setOpen(true)}>
         Eliminar negocio
       </Button>
       <AlertDialog open={open} onOpenChange={setOpen}>

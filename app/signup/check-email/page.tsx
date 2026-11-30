@@ -32,7 +32,7 @@ async function CheckEmailBody({
 
   return (
     <div className="space-y-4">
-      <p className="rounded-lg bg-teal-50 px-3 py-2 text-sm text-teal-900">
+      <p className="rounded-lg bg-primary/10 px-3 py-2 text-sm text-foreground">
         {shown ? (
           <>
             Enviamos un enlace a <span className="font-medium">{shown}</span>. Ábrelo en este

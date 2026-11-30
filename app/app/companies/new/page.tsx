@@ -19,12 +19,12 @@ async function NewCompanyBody() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-xs font-medium uppercase tracking-[0.2em] text-teal-800">Marca</p>
+        <p className="text-xs font-medium uppercase tracking-[0.2em] text-primary">Marca</p>
         <h1 className="text-2xl font-semibold tracking-tight">Agregar negocio</h1>
         <p className="text-sm text-muted-foreground">
           Nombre, color y plantilla. El logo lo subes después. Este negocio queda activo.
         </p>
-        <Link href="/app/companies" className="mt-2 inline-block text-sm text-teal-800 hover:underline">
+        <Link href="/app/companies" className="mt-2 inline-block text-sm text-primary hover:underline">
           Volver a negocios
         </Link>
       </div>

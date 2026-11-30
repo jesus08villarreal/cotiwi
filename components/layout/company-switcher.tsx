@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react"
 import { createPortal } from "react-dom"
+import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { CheckIcon, ChevronDownIcon } from "lucide-react"
 import { toast } from "sonner"
@@ -43,8 +44,8 @@ export function CompanySwitcher({
   function placeMenu() {
     const box = triggerRef.current?.getBoundingClientRect()
     if (!box) return
-    const width = Math.min(Math.max(box.width, 16 * 16), window.innerWidth - 24)
-    const left = Math.min(Math.max(12, box.left), window.innerWidth - width - 12)
+    const width = Math.min(Math.max(16 * 16, 220), window.innerWidth - 24)
+    const left = Math.min(Math.max(12, box.left - width + box.width), window.innerWidth - width - 12)
     setMenuPos({ top: box.bottom + 6, left, width })
   }
 
@@ -77,9 +78,15 @@ export function CompanySwitcher({
     companies.find((company) => company.id === activeId) ??
     companies[0]
   const selectedName = companyDisplayName(selected.name)
+  const detailsHref = `/app/companies/${selected.id}`
 
   async function onSelect(id: string) {
-    if (id === selected.id || pending) return
+    if (id === selected.id) {
+      setOpen(false)
+      router.push(`/app/companies/${id}`)
+      return
+    }
+    if (pending) return
     setOpen(false)
     setOptimisticId(id)
     setPending(true)
@@ -97,47 +104,43 @@ export function CompanySwitcher({
     }
   }
 
-  if (companies.length === 1) {
-    return (
-      <div className="flex min-h-11 min-w-0 max-w-full items-center gap-2 px-1">
-        <LogoSquare src={selected.logoUrl} name={selectedName} color={selected.color} />
-        <span className="min-w-0 truncate text-sm font-medium" title={selectedName}>
-          {selectedName}
-        </span>
-      </div>
-    )
-  }
-
   return (
-    <div className="relative min-w-0">
-      <button
-        ref={triggerRef}
-        type="button"
-        disabled={pending}
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        aria-controls={listId}
-        aria-label={`Negocio activo: ${selectedName}`}
-        className="grid h-11 w-full min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-lg px-2 text-left hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60"
-        onClick={() => {
-          if (open) {
-            setOpen(false)
-            return
-          }
-          placeMenu()
-          setOpen(true)
-        }}
+    <div className="flex min-w-0 items-center gap-0.5">
+      <Link
+        href={detailsHref}
+        className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-lg px-1.5 hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+        aria-label={`Negocio ${selectedName}. Abrir ficha`}
+        title={selectedName}
       >
         <LogoSquare src={selected.logoUrl} name={selectedName} color={selected.color} />
-        <span className="min-w-0 truncate text-sm font-medium" title={selectedName}>
-          {selectedName}
-        </span>
-        {pending ? (
-          <Spinner className="size-4 text-muted-foreground" />
-        ) : (
-          <ChevronDownIcon className="size-4 shrink-0 text-muted-foreground" />
-        )}
-      </button>
+        <span className="min-w-0 truncate text-sm font-medium">{selectedName}</span>
+      </Link>
+      {companies.length > 1 ? (
+        <button
+          ref={triggerRef}
+          type="button"
+          disabled={pending}
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          aria-controls={listId}
+          aria-label="Cambiar negocio"
+          className="flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60"
+          onClick={() => {
+            if (open) {
+              setOpen(false)
+              return
+            }
+            placeMenu()
+            setOpen(true)
+          }}
+        >
+          {pending ? (
+            <Spinner className="size-4 text-muted-foreground" />
+          ) : (
+            <ChevronDownIcon className="size-4 text-muted-foreground" />
+          )}
+        </button>
+      ) : null}
       {open && typeof document !== "undefined"
         ? createPortal(
             <div
@@ -159,7 +162,7 @@ export function CompanySwitcher({
                     aria-selected={isActive}
                     className={cn(
                       "flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-left text-sm hover:bg-accent",
-                      isActive && "bg-teal-50"
+                      isActive && "bg-primary/10"
                     )}
                     onClick={() => void onSelect(company.id)}
                   >

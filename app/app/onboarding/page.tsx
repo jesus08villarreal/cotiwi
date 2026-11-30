@@ -21,7 +21,7 @@ async function OnboardingBody() {
   const [{ data: profile }, { data: companyRow }] = await Promise.all([
     supabase
       .from("profiles")
-      .select("full_name, onboarding_completed_at, active_company_id")
+      .select("full_name, onboarding_completed_at, active_company_id, terms_accepted_at")
       .eq("id", user.id)
       .maybeSingle(),
     supabase
@@ -49,6 +49,7 @@ async function OnboardingBody() {
       profileName={profile?.full_name ?? null}
       initialBrand={brand}
       initialLogoUrl={logoPublicUrl(supabase, brand.logo_path)}
+      termsAcceptedAt={profile?.terms_accepted_at}
     />
   )
 }

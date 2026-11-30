@@ -35,7 +35,7 @@ export function ForgotPasswordForm() {
   if (sent) {
     return (
       <div className="space-y-4">
-        <p className="rounded-lg bg-teal-50 px-3 py-2 text-sm text-teal-900">
+        <p className="rounded-lg bg-primary/10 px-3 py-2 text-sm text-foreground">
           Si existe una cuenta con <span className="font-medium">{email}</span>, te enviamos un
           enlace para crear una contraseña nueva. Revisa también spam.
         </p>

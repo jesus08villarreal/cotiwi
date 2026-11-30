@@ -42,7 +42,7 @@ async function CompaniesBody() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-xs font-medium uppercase tracking-[0.2em] text-teal-800">Marca</p>
+          <p className="text-xs font-medium uppercase tracking-[0.2em] text-primary">Marca</p>
           <h1 className="text-2xl font-semibold tracking-tight">Negocios</h1>
           <p className="text-sm text-muted-foreground">
             Nombre, logo, color y plantilla de cada negocio. El activo es el que usas al cotizar.
@@ -53,7 +53,7 @@ async function CompaniesBody() {
 
       {rows.length === 0 ? (
         <div className="overflow-hidden rounded-3xl bg-white ring-1 ring-foreground/10">
-          <div className="h-1.5 bg-teal-700" />
+          <div className="h-1.5 bg-primary" />
           <div className="px-6 py-16 text-center">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={APP_LOGO_SRC} alt="" className="mx-auto mb-4 size-16 rounded-[14px] shadow-sm" />

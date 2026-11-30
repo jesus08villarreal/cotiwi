@@ -38,7 +38,7 @@ export function PendingLabel({
 export function PagePending({ label }: { label: string }) {
   return (
     <div className="flex min-h-[40vh] flex-col items-center justify-center gap-3 px-4">
-      <Spinner className="size-8 text-teal-800" />
+      <Spinner className="size-8 text-primary" />
       <p className="text-sm text-muted-foreground">{label}</p>
     </div>
   )

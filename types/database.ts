@@ -10,6 +10,7 @@ export type Database = {
           full_name: string | null
           active_company_id: string | null
           onboarding_completed_at: string | null
+          terms_accepted_at: string | null
           created_at: string
           updated_at: string
         }
@@ -19,6 +20,7 @@ export type Database = {
           full_name?: string | null
           active_company_id?: string | null
           onboarding_completed_at?: string | null
+          terms_accepted_at?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -28,6 +30,7 @@ export type Database = {
           full_name?: string | null
           active_company_id?: string | null
           onboarding_completed_at?: string | null
+          terms_accepted_at?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -223,6 +226,39 @@ export type Database = {
           quantity?: number
           unit_price?: number
           line_total?: number
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      products: {
+        Row: {
+          id: string
+          company_id: string
+          user_id: string
+          name: string
+          description: string | null
+          unit_price: number
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          company_id: string
+          user_id: string
+          name: string
+          description?: string | null
+          unit_price?: number
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          company_id?: string
+          user_id?: string
+          name?: string
+          description?: string | null
+          unit_price?: number
           created_at?: string
           updated_at?: string
         }

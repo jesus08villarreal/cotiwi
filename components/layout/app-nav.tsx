@@ -8,6 +8,7 @@ import { cn } from "cn"
 import { Button } from "@/components/ui/button"
 import { LogoutButton, signOutAndRedirect, UserMenu } from "@/components/layout/user-menu"
 import { CompanySwitcher, type SwitcherCompany } from "@/components/layout/company-switcher"
+import { NewQuoteButton } from "@/components/quotes/new-quote-button"
 import { APP_LOGO_SRC, APP_NAME } from "@/lib/product"
 
 const links = [
@@ -62,9 +63,6 @@ export function AppNav({
   return (
     <header className="sticky top-0 z-40 border-b bg-white/90 backdrop-blur">
       <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-2 px-3 sm:gap-3 sm:px-4">
-        <Link href="/app" className="flex size-11 shrink-0 items-center justify-center">
-          <img src={APP_LOGO_SRC} alt={APP_NAME} className="size-8 rounded-[10px] shadow-sm" />
-        </Link>
         <div className="min-w-0 flex-1">
           <CompanySwitcher userId={userId} companies={companies} activeId={activeCompanyId} />
         </div>
@@ -83,7 +81,7 @@ export function AppNav({
                   className={cn(
                     "inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
                     active
-                      ? "bg-teal-50 font-medium text-teal-900"
+                      ? "bg-primary/10 font-medium text-primary"
                       : "text-muted-foreground hover:bg-muted hover:text-foreground"
                   )}
                 >
@@ -93,6 +91,10 @@ export function AppNav({
               )
             })}
         </nav>
+        <NewQuoteButton
+          label="Nueva"
+          className="min-h-11 min-w-11 shrink-0 px-2.5 sm:px-3"
+        />
         <div className="hidden items-center gap-1 md:flex">
           <LogoutButton className="min-h-11" />
           <UserMenu email={email} name={name} />
@@ -120,6 +122,10 @@ export function AppNav({
           />
           <div className="absolute inset-x-0 top-0 flex max-h-[calc(100dvh-3.5rem)] flex-col overflow-y-auto bg-white shadow-lg">
             <div className="border-b px-4 py-3">
+              <div className="mb-3 flex items-center gap-2">
+                <img src={APP_LOGO_SRC} alt="" className="size-8 rounded-[10px] shadow-sm" />
+                <span className="text-sm font-medium">{APP_NAME}</span>
+              </div>
               <p className="truncate text-sm font-medium">{name?.trim() || email}</p>
               <p className="truncate text-xs text-muted-foreground">{email}</p>
             </div>
@@ -136,7 +142,7 @@ export function AppNav({
                     className={cn(
                       "flex min-h-12 items-center gap-3 rounded-xl px-3 text-base transition-colors",
                       active
-                        ? "bg-teal-50 font-medium text-teal-900"
+                        ? "bg-primary/10 font-medium text-primary"
                         : "text-foreground hover:bg-muted"
                     )}
                   >

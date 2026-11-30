@@ -13,6 +13,7 @@ create table if not exists public.profiles (
   full_name text,
   active_company_id uuid,
   onboarding_completed_at timestamptz,
+  terms_accepted_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -126,6 +127,24 @@ create index if not exists quotes_user_id_status_idx
 create index if not exists quote_items_quote_id_position_idx
   on public.quote_items (quote_id, position);
 
+create table if not exists public.products (
+  id uuid primary key default gen_random_uuid(),
+  company_id uuid not null references public.companies (id) on delete cascade,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  name text not null,
+  description text,
+  unit_price numeric(12, 2) not null default 0,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint products_name_not_blank check (length(trim(name)) > 0),
+  constraint products_unit_price_nonneg check (unit_price >= 0)
+);
+
+create index if not exists products_company_id_idx on public.products (company_id);
+create index if not exists products_user_id_idx on public.products (user_id);
+create unique index if not exists products_company_name_idx
+  on public.products (company_id, lower(trim(name)));
+
 -- ---------------------------------------------------------------------------
 -- updated_at trigger
 -- ---------------------------------------------------------------------------
@@ -165,6 +184,11 @@ create trigger set_updated_at
   before update on public.quote_items
   for each row execute procedure public.set_updated_at();
 
+drop trigger if exists set_updated_at on public.products;
+create trigger set_updated_at
+  before update on public.products
+  for each row execute procedure public.set_updated_at();
+
 -- ---------------------------------------------------------------------------
 -- Signup: profile only. Onboarding crea la primera company.
 -- ---------------------------------------------------------------------------
@@ -176,7 +200,7 @@ security definer
 set search_path = public
 as $$
 begin
-  insert into public.profiles (id, email, full_name)
+  insert into public.profiles (id, email, full_name, terms_accepted_at)
   values (
     new.id,
     coalesce(new.email, ''),
@@ -184,7 +208,12 @@ begin
       new.raw_user_meta_data->>'full_name',
       new.raw_user_meta_data->>'name',
       ''
-    )
+    ),
+    case
+      when coalesce(new.raw_user_meta_data->>'terms_accepted', '') in ('true', '1')
+        then now()
+      else null
+    end
   );
   return new;
 end;
@@ -244,6 +273,7 @@ alter table public.brand_settings enable row level security;
 alter table public.quote_counters enable row level security;
 alter table public.quotes enable row level security;
 alter table public.quote_items enable row level security;
+alter table public.products enable row level security;
 
 drop policy if exists profiles_select_own on public.profiles;
 create policy profiles_select_own on public.profiles
@@ -397,12 +427,46 @@ create policy items_delete_own on public.quote_items
     )
   );
 
+drop policy if exists products_select_own on public.products;
+create policy products_select_own on public.products
+  for select to authenticated
+  using (user_id = auth.uid());
+
+drop policy if exists products_insert_own on public.products;
+create policy products_insert_own on public.products
+  for insert to authenticated
+  with check (
+    user_id = auth.uid()
+    and exists (
+      select 1 from public.companies c
+      where c.id = products.company_id and c.user_id = auth.uid()
+    )
+  );
+
+drop policy if exists products_update_own on public.products;
+create policy products_update_own on public.products
+  for update to authenticated
+  using (user_id = auth.uid())
+  with check (
+    user_id = auth.uid()
+    and exists (
+      select 1 from public.companies c
+      where c.id = products.company_id and c.user_id = auth.uid()
+    )
+  );
+
+drop policy if exists products_delete_own on public.products;
+create policy products_delete_own on public.products
+  for delete to authenticated
+  using (user_id = auth.uid());
+
 grant select, update on public.profiles to authenticated;
 grant select, insert, update, delete on public.companies to authenticated;
 grant select, insert, update, delete on public.brand_settings to authenticated;
 grant select, insert on public.quote_counters to authenticated;
 grant select, insert, update, delete on public.quotes to authenticated;
 grant select, insert, update, delete on public.quote_items to authenticated;
+grant select, insert, update, delete on public.products to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Storage: brand-assets

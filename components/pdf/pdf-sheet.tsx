@@ -169,7 +169,7 @@ function PdfPage({
       <canvas ref={canvasRef} className="absolute inset-0 block size-full" />
       {busy ? (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-white text-sm text-muted-foreground">
-          <Spinner className="size-6 text-teal-800" />
+          <Spinner className="size-6 text-primary" />
           Generando PDF…
         </div>
       ) : null}

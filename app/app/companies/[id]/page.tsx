@@ -40,20 +40,17 @@ async function CompanyBody({ id }: { id: string }) {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <p className="text-xs font-medium uppercase tracking-[0.2em] text-teal-800">Marca</p>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {company.name.trim() || "Negocio"}
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Nombre, logo, color, plantilla e IVA de este negocio.
-          </p>
-          <Link href="/app/companies" className="mt-2 inline-block text-sm text-teal-800 hover:underline">
-            Todos los negocios
-          </Link>
-        </div>
-        <DeleteCompanyButton userId={user.id} companyId={company.id} name={company.name} />
+      <div>
+        <p className="text-xs font-medium uppercase tracking-[0.2em] text-primary">Marca</p>
+        <h1 className="text-2xl font-semibold tracking-tight">
+          {company.name.trim() || "Negocio"}
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          Nombre, logo, color, plantilla e IVA de este negocio.
+        </p>
+        <Link href="/app/companies" className="mt-2 inline-block text-sm text-primary hover:underline">
+          Todos los negocios
+        </Link>
       </div>
       <BrandSettingsForm
         userId={user.id}
@@ -61,6 +58,13 @@ async function CompanyBody({ id }: { id: string }) {
         initial={brand}
         initialLogoUrl={logoPublicUrl(supabase, brand.logo_path)}
       />
+      <section className="max-w-2xl space-y-3 border-t border-destructive/20 pt-8">
+        <h2 className="text-sm font-medium text-destructive">Eliminar negocio</h2>
+        <p className="text-sm text-muted-foreground">
+          Se borran su marca, contador y todas las cotizaciones de este negocio. No se puede deshacer.
+        </p>
+        <DeleteCompanyButton userId={user.id} companyId={company.id} name={company.name} />
+      </section>
     </div>
   )
 }

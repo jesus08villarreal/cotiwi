@@ -1,18 +1,30 @@
 "use client"
 
 import { useState } from "react"
-import { useRouter } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { PlusIcon } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { createClient } from "@/lib/supabase/client"
 import { createDraftQuote } from "@/lib/quotes/create-draft"
+import { shouldReuseEmptyDraft } from "@/lib/quotes/empty-draft"
+import { useEmptyDraftEditor } from "@/components/quotes/empty-draft-editor"
+import { cn } from "cn"
 
-export function NewQuoteButton({ label = "Crear cotización" }: { label?: string }) {
+export function NewQuoteButton({
+  label = "Crear cotización",
+  className,
+}: {
+  label?: string
+  className?: string
+}) {
   const router = useRouter()
+  const pathname = usePathname()
+  const { emptyDraftId } = useEmptyDraftEditor()
   const [loading, setLoading] = useState(false)
 
   async function onClick() {
+    if (shouldReuseEmptyDraft(pathname, emptyDraftId)) return
     setLoading(true)
     const supabase = createClient()
     const {
@@ -32,7 +44,12 @@ export function NewQuoteButton({ label = "Crear cotización" }: { label?: string
   }
 
   return (
-    <Button type="button" onClick={() => void onClick()} pending={loading}>
+    <Button
+      type="button"
+      onClick={() => void onClick()}
+      pending={loading}
+      className={cn("min-h-11", className)}
+    >
       <PlusIcon />
       {label}
     </Button>

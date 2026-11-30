@@ -45,7 +45,7 @@ export function ColorPicker({ value, onChange }: Props) {
             aria-pressed={current === preset}
             className={cn(
               "size-11 shrink-0 rounded-full ring-2 ring-offset-2 transition-transform active:scale-95",
-              current === preset ? "ring-teal-800" : "ring-transparent"
+              current === preset ? "ring-primary" : "ring-transparent"
             )}
             style={{ backgroundColor: preset }}
             onClick={() => apply(preset)}
@@ -55,7 +55,7 @@ export function ColorPicker({ value, onChange }: Props) {
           <span
             className={cn(
               "pointer-events-none absolute inset-0 rounded-full ring-2 ring-offset-2",
-              isCustom ? "ring-teal-800" : "ring-foreground/15"
+              isCustom ? "ring-primary" : "ring-foreground/15"
             )}
             style={{
               background:

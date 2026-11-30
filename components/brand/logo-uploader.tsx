@@ -139,7 +139,7 @@ export function LogoUploader({
       >
         {busy ? (
           <span className="absolute inset-0 flex items-center justify-center rounded-2xl bg-white/80">
-            <Spinner className="size-6 text-teal-800" />
+            <Spinner className="size-6 text-primary" />
           </span>
         ) : null}
         {logoUrl ? (

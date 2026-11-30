@@ -101,7 +101,7 @@ export function GettingStarted({ hasBrand, hasClient, hasItems }: Props) {
             <span
               className={cn(
                 "mt-0.5 flex size-4 items-center justify-center rounded-full",
-                item.done ? "bg-teal-700 text-white" : "bg-slate-100 text-slate-400"
+                item.done ? "bg-primary text-primary-foreground" : "bg-slate-100 text-slate-400"
               )}
             >
               <CheckIcon className="size-3" />

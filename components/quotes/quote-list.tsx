@@ -161,7 +161,7 @@ export function QuoteList({
 
       {visible.length === 0 ? (
         <div className="overflow-hidden rounded-3xl bg-white ring-1 ring-foreground/10">
-          <div className="h-1.5 bg-teal-700" />
+          <div className="h-1.5 bg-primary" />
           <div className="px-6 py-16 text-center">
             <img src={APP_LOGO_SRC} alt="" className="mx-auto mb-4 size-16 rounded-[14px] shadow-sm" />
             <h2 className="text-lg font-medium tracking-tight">

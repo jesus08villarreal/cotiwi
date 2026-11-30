@@ -51,7 +51,7 @@ export function UserMenu({ email, name }: { email: string; name?: string | null 
           />
         }
       >
-        <span className="flex size-7 items-center justify-center rounded-full bg-teal-700 text-[11px] font-semibold text-white">
+        <span className="flex size-7 items-center justify-center rounded-full bg-primary text-[11px] font-semibold text-primary-foreground">
           {label.slice(0, 1).toUpperCase()}
         </span>
         <span className="hidden truncate sm:inline">{label}</span>

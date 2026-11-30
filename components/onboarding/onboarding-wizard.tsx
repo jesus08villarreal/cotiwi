@@ -14,6 +14,8 @@ import { DEFAULT_PRIMARY_COLOR, isHexColor } from "@/lib/brand"
 import { DEMO_CLIENT } from "@/lib/onboarding"
 import { markOnboardingDone } from "@/lib/getting-started"
 import { createCompany, saveCompanyBrand } from "@/lib/companies"
+import { acceptTerms } from "@/lib/terms"
+import { TermsCheckbox } from "@/components/legal/terms-checkbox"
 import { createDemoQuote } from "@/lib/quotes/create-demo"
 import { buildDemoPreview } from "@/lib/quotes/preview-quote"
 import { parseQuoteTemplate } from "@/lib/quotes/templates"
@@ -34,9 +36,16 @@ type Props = {
   profileName: string | null
   initialBrand: BrandSettings
   initialLogoUrl: string | null
+  termsAcceptedAt?: string | null
 }
 
-export function OnboardingWizard({ userId, profileName, initialBrand, initialLogoUrl }: Props) {
+export function OnboardingWizard({
+  userId,
+  profileName,
+  initialBrand,
+  initialLogoUrl,
+  termsAcceptedAt,
+}: Props) {
   const supabase = useMemo(() => createClient(), [])
   const defaultName = initialBrand.business_name.trim() || profileName?.trim() || ""
   const [step, setStep] = useState<Step>(1)
@@ -54,6 +63,7 @@ export function OnboardingWizard({ userId, profileName, initialBrand, initialLog
   const [demoId, setDemoId] = useState<string | null>(null)
   const [companyId, setCompanyId] = useState<string | null>(initialBrand.company_id || null)
   const [sheetOpen, setSheetOpen] = useState(false)
+  const [acceptedTerms, setAcceptedTerms] = useState(Boolean(termsAcceptedAt))
 
   const savedName = businessName.trim() || "Mi negocio"
   const color = isHexColor(primaryColor) ? primaryColor : DEFAULT_PRIMARY_COLOR
@@ -92,6 +102,9 @@ export function OnboardingWizard({ userId, profileName, initialBrand, initialLog
   )
 
   async function persistCompany(): Promise<string> {
+    if (!acceptedTerms) {
+      throw new Error("Acepta los términos para crear el negocio")
+    }
     if (companyId) {
       await saveCompanyBrand(supabase, userId, companyId, {
         name: savedName,
@@ -118,8 +131,13 @@ export function OnboardingWizard({ userId, profileName, initialBrand, initialLog
       toast.error("Escribe el nombre de tu negocio")
       return
     }
+    if (!acceptedTerms) {
+      toast.error("Acepta los términos para crear el negocio")
+      return
+    }
     setBusy(true)
     try {
+      await acceptTerms(supabase, userId)
       await persistCompany()
       setStep(2)
     } catch (error) {
@@ -172,7 +190,7 @@ export function OnboardingWizard({ userId, profileName, initialBrand, initialLog
   return (
     <div className="flex h-[calc(100dvh-3rem)] min-h-0 w-full max-w-[100vw] flex-col overflow-hidden lg:mx-auto lg:max-w-6xl">
       <div className="shrink-0 px-4 pt-3">
-        <p className="text-xs font-medium uppercase tracking-[0.16em] text-teal-800">
+        <p className="text-xs font-medium uppercase tracking-[0.16em] text-primary">
           Paso {step} de 3 · {current.label}
         </p>
         <div className="mt-2 flex gap-1.5">
@@ -181,7 +199,7 @@ export function OnboardingWizard({ userId, profileName, initialBrand, initialLog
               key={item.n}
               className={cn(
                 "h-1.5 flex-1 rounded-full",
-                step >= item.n ? "bg-teal-700" : "bg-slate-200"
+                step >= item.n ? "bg-primary" : "bg-slate-200"
               )}
             />
           ))}
@@ -205,6 +223,7 @@ export function OnboardingWizard({ userId, profileName, initialBrand, initialLog
                     autoComplete="organization"
                   />
                 </div>
+                <TermsCheckbox checked={acceptedTerms} onChange={setAcceptedTerms} />
                 <ColorPicker value={primaryColor} onChange={setPrimaryColor} />
                 <LogoUploader
                   userId={userId}

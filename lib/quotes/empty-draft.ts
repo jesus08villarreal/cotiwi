@@ -40,3 +40,9 @@ export function cancelDiscardEmptyQuote(id: string) {
   if (timer) clearTimeout(timer)
   pending.delete(id)
 }
+
+export function shouldReuseEmptyDraft(pathname: string, emptyDraftId: string | null): boolean {
+  if (pathname === "/app/quotes/new") return true
+  if (!emptyDraftId) return false
+  return pathname === `/app/quotes/${emptyDraftId}`
+}

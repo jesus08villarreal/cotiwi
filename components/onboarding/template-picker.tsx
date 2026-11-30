@@ -76,7 +76,7 @@ export function TemplatePicker({
             className={cn(
               "min-h-16 rounded-2xl p-3 text-left ring-1 transition-colors active:scale-[0.99]",
               selected
-                ? "bg-white shadow-sm ring-2 ring-teal-700"
+                ? "bg-white shadow-sm ring-2 ring-primary"
                 : "bg-white ring-foreground/10"
             )}
           >
@@ -110,7 +110,7 @@ export function TemplateStrip({
             onClick={() => onChange(item.id)}
             className={cn(
               "w-[5.75rem] shrink-0 rounded-xl p-1.5 text-left ring-1 transition-colors",
-              selected ? "bg-white shadow-sm ring-2 ring-teal-700" : "bg-white ring-foreground/10"
+              selected ? "bg-white shadow-sm ring-2 ring-primary" : "bg-white ring-foreground/10"
             )}
           >
             <div className="h-12 overflow-hidden">

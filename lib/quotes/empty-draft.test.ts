@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 import { DEFAULT_QUOTE_NOTES } from "../onboarding"
-import { isAbandonedDraft } from "./empty-draft"
+import { isAbandonedDraft, shouldReuseEmptyDraft } from "./empty-draft"
 
 const emptyQuote = {
   status: "draft" as const,
@@ -32,5 +32,21 @@ describe("isAbandonedDraft", () => {
 
   it("es false si ya no es borrador", () => {
     assert.equal(isAbandonedDraft({ ...emptyQuote, status: "final" }, []), false)
+  })
+})
+
+describe("shouldReuseEmptyDraft", () => {
+  it("reusa /app/quotes/new", () => {
+    assert.equal(shouldReuseEmptyDraft("/app/quotes/new", null), true)
+  })
+
+  it("reusa el editor del draft vacío actual", () => {
+    assert.equal(shouldReuseEmptyDraft("/app/quotes/abc", "abc"), true)
+  })
+
+  it("no reusa otro id ni el dashboard", () => {
+    assert.equal(shouldReuseEmptyDraft("/app/quotes/abc", "zzz"), false)
+    assert.equal(shouldReuseEmptyDraft("/app", "abc"), false)
+    assert.equal(shouldReuseEmptyDraft("/app/quotes/abc", null), false)
   })
 })
