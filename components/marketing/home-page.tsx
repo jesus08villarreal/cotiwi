@@ -39,29 +39,29 @@ export function HomePage() {
       <main className="flex-1">
         <section className="mx-auto grid w-full max-w-5xl gap-10 px-4 pb-12 pt-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,20.5rem)] lg:items-center lg:gap-12 lg:pb-20 lg:pt-14">
           <div>
-            <p className="text-sm font-medium text-[#0F766E]">Para el mostrador y la calle</p>
+            <p className="text-sm font-medium text-[#0F766E]">Refaccionarias, talleres y oficios</p>
             <h1 className="mt-2 text-[1.85rem] font-semibold leading-[1.18] tracking-tight sm:text-4xl lg:text-[2.75rem]">
-              Cotiza en el celular
+              Tus clientes te van
               <br />
-              y mándala por WhatsApp.
+              a ver más profesional.
             </h1>
             <p className="mt-4 max-w-md text-base leading-relaxed text-[#171717]/70">
-              Anota piezas o el servicio. Sale el IVA 16 %.
+              Un PDF serio, con tu nombre.
               <br />
-              PDF para el cliente. Sin Excel.
+              Lo armas en el celular y se lo mandas por WhatsApp.
             </p>
             <ul className="mt-5 space-y-2 text-sm font-medium">
               <li className="flex min-h-11 items-center gap-2 rounded-xl bg-white px-3 ring-1 ring-black/8">
                 <span className="size-2 shrink-0 rounded-full bg-[#0F766E]" />
-                En el celular, en el mostrador
+                PDF que se ve de negocio, no un recado
               </li>
               <li className="flex min-h-11 items-center gap-2 rounded-xl bg-white px-3 ring-1 ring-black/8">
                 <span className="size-2 shrink-0 rounded-full bg-[#0F766E]" />
-                IVA 16 % ya va en el total
+                Lo haces en el celular, en el mostrador
               </li>
               <li className="flex min-h-11 items-center gap-2 rounded-xl bg-white px-3 ring-1 ring-black/8">
                 <span className="size-2 shrink-0 rounded-full bg-[#25D366]" />
-                PDF listo para WhatsApp
+                Se lo mandas por WhatsApp
               </li>
             </ul>
             <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -103,23 +103,23 @@ export function HomePage() {
         </section>
 
         <section className="mx-auto w-full max-w-5xl px-4 py-12 sm:py-16">
-          <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Tres pasos. Ya.</h2>
+          <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Del mostrador al WhatsApp</h2>
           <ol className="mt-8 grid gap-4 sm:grid-cols-3">
             {[
               {
                 n: "1",
                 t: "Anota lo que cobras",
-                d: "Piezas, mano de obra y precio. Como en el mostrador.",
+                d: "Piezas, mano de obra y precio. Como siempre, pero queda por escrito.",
               },
               {
                 n: "2",
-                t: "Sale el IVA 16 %",
-                d: "El total en pesos, con impuesto. No es factura.",
+                t: "Sale un PDF serio",
+                d: "Tu nombre, la lista y el total con IVA. Se ve de negocio, no de recado.",
               },
               {
                 n: "3",
                 t: "Mándala por WhatsApp",
-                d: "Descargas el PDF y se lo mandas al cliente desde el mismo celular.",
+                d: "Desde el mismo celular, como ya le hablas al cliente.",
               },
             ].map((step) => (
               <li key={step.n} className="rounded-2xl bg-white p-5 ring-1 ring-black/8">
@@ -133,12 +133,12 @@ export function HomePage() {
 
         <section className="border-t border-black/8 bg-[#0F766E] px-4 py-12 text-center text-white sm:py-16">
           <h2 className="mx-auto max-w-lg text-2xl font-semibold tracking-tight sm:text-3xl">
-            La siguiente cotización,
+            La siguiente que mandes,
             <br />
-            desde el celular.
+            que se vea profesional.
           </h2>
           <p className="mx-auto mt-3 max-w-md text-sm text-white/80">
-            Refaccionaria, taller u oficio: armas la lista y la mandas. Hoy.
+            PDF serio, en el celular, por WhatsApp. Para el mostrador y la calle.
           </p>
           <Link
             href="/signup"
@@ -154,9 +154,7 @@ export function HomePage() {
 
       <footer className="border-t border-black/8 bg-[#FAFAF7]">
         <div className="mx-auto flex w-full max-w-5xl flex-col items-start justify-between gap-3 px-4 py-6 text-sm text-[#171717]/55 sm:flex-row sm:items-center">
-          <p>
-            {APP_NAME} · cotizaciones en MXN para México
-          </p>
+          <p>{APP_NAME}</p>
           <Link href="/terminos" className="inline-flex min-h-11 items-center hover:text-[#171717] hover:underline">
             Términos y condiciones
           </Link>
