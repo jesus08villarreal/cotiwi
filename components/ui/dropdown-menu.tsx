@@ -22,7 +22,7 @@ function DropdownMenuContent({
   alignOffset = 0,
   side = "bottom",
   sideOffset = 4,
-  collisionPadding = 8,
+  collisionPadding = 12,
   className,
   ...props
 }: MenuPrimitive.Popup.Props &

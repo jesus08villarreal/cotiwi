@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { buttonVariants } from "@/components/ui/button"
-import { APP_LOGO_SRC, APP_NAME } from "@/lib/product"
+import { APP_NAME } from "@/lib/product"
+import { AppLogo } from "@/components/brand/app-logo"
 import { cn } from "cn"
 
 export const metadata = {
@@ -14,7 +15,7 @@ export default function TerminosPage() {
       <header className="sticky top-0 z-40 border-b bg-white/90 backdrop-blur">
         <div className="mx-auto flex h-14 w-full max-w-3xl items-center justify-between gap-3 px-4">
           <Link href="/" className="flex min-h-11 items-center gap-2">
-            <img src={APP_LOGO_SRC} alt={APP_NAME} className="size-8 rounded-[10px] shadow-sm" />
+            <AppLogo className="size-8" />
             <span className="text-sm font-medium">{APP_NAME}</span>
           </Link>
           <Link href="/signup" className={cn(buttonVariants(), "min-h-11")}>

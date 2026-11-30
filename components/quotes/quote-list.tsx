@@ -29,7 +29,7 @@ import { formatMxn } from "@/lib/money"
 import { duplicateQuote, mapQuoteItem } from "@/lib/quotes/duplicate"
 import { QuotePdfShareSheet } from "@/components/pdf/quote-pdf-download"
 import { STATUS_LABEL } from "@/lib/quotes/status"
-import { APP_LOGO_SRC } from "@/lib/product"
+import { AppLogo } from "@/components/brand/app-logo"
 import type { BrandSettings, Quote, QuoteItem, QuoteStatus } from "@/lib/quotes/types"
 import { cn } from "cn"
 
@@ -163,7 +163,7 @@ export function QuoteList({
         <div className="overflow-hidden rounded-3xl bg-white ring-1 ring-foreground/10">
           <div className="h-1.5 bg-primary" />
           <div className="px-6 py-16 text-center">
-            <img src={APP_LOGO_SRC} alt="" className="mx-auto mb-4 size-16 rounded-[14px] shadow-sm" />
+            <AppLogo className="mx-auto mb-4 size-16" alt="" />
             <h2 className="text-lg font-medium tracking-tight">
               {rows.length === 0 ? "Aún no hay cotizaciones" : "Nada coincide"}
             </h2>

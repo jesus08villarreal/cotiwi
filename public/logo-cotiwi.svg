@@ -1,16 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" role="img" aria-labelledby="cotiwiMark">
-  <title id="cotiwiMark">Cotiwi</title>
-  <rect width="80" height="80" rx="18" fill="#253A6B"/>
-  <g transform="translate(8 8)">
-    <path fill="#fff" d="M20 16h15.2L44 24.8V46.5A5.5 5.5 0 0 1 38.5 52h-18A5.5 5.5 0 0 1 15 46.5v-25A5.5 5.5 0 0 1 20.5 16H20z"/>
-    <path fill="#C7D2FE" d="M35.2 16L44 24.8h-6.2A2.6 2.6 0 0 1 35.2 22.2V16z"/>
-    <path fill="none" stroke="#253A6B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M23.5 34.2l5.1 5.1 9.4-10.2"/>
-    <ellipse cx="46.2" cy="46.4" rx="7.2" ry="6.2" fill="#1E2A4A"/>
-    <ellipse cx="46.2" cy="46.4" rx="4.4" ry="3.7" fill="#C7D2FE"/>
-    <circle cx="46.2" cy="46.4" r="0.7" fill="#253A6B"/>
-    <circle cx="44.4" cy="45.2" r="0.55" fill="#253A6B"/>
-    <circle cx="48" cy="45.4" r="0.55" fill="#253A6B"/>
-    <circle cx="44.8" cy="47.6" r="0.55" fill="#253A6B"/>
-    <circle cx="47.6" cy="47.5" r="0.55" fill="#253A6B"/>
-  </g>
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-labelledby="t">
+  <title id="t">Cotiwi B · Total ícono transparente</title>
+  
+  <g transform="translate(163.84 163.84) scale(8.70400)"><rect x="16.00" y="16.00" width="48.00" height="11.00" rx="1.60" fill="#0E4A43"/>
+  <rect x="16.00" y="33.00" width="34.00" height="11.00" rx="1.60" fill="#0E4A43"/>
+  <rect x="16.00" y="51.00" width="48.00" height="13.00" rx="1.60" fill="#0E4A43"/></g>
 </svg>

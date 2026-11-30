@@ -1,6 +1,7 @@
 import { formatDateMx, formatMxn } from "@/lib/money"
 import { initials } from "@/lib/brand"
-import { APP_LOGO_SRC, APP_NAME } from "@/lib/product"
+import { APP_NAME } from "@/lib/product"
+import { AppLogo } from "@/components/brand/app-logo"
 import { printableItems } from "@/lib/quotes/calculations"
 import { parseQuoteTemplate } from "@/lib/quotes/templates"
 import type { Quote, QuoteItem, QuoteTemplateId } from "@/lib/quotes/types"
@@ -182,7 +183,7 @@ function Totals({ quote, template, color }: { quote: Quote; template: QuoteTempl
 function Footer() {
   return (
     <p className="flex items-center gap-1.5 pt-4 text-[10px] text-slate-400">
-      <img src={APP_LOGO_SRC} alt="" className="size-3.5 rounded-[3px] object-contain" />
+      <AppLogo className="size-3.5" alt="" />
       Generado con {APP_NAME}
     </p>
   )

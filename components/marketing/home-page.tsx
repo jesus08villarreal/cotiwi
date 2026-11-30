@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { buttonVariants } from "@/components/ui/button"
-import { APP_LOGO_SRC, APP_NAME } from "@/lib/product"
+import { APP_NAME } from "@/lib/product"
+import { AppLogo } from "@/components/brand/app-logo"
 import { cn } from "cn"
 
 const OFICIOS = [
@@ -18,7 +19,7 @@ export function HomePage() {
       <header className="sticky top-0 z-40 border-b border-black/8 bg-[#FAFAF7]/95 backdrop-blur">
         <div className="mx-auto flex h-14 w-full max-w-5xl items-center gap-2 px-4">
           <Link href="/" className="mr-auto flex min-h-11 items-center gap-2">
-            <img src={APP_LOGO_SRC} alt={APP_NAME} className="size-8 rounded-[10px]" />
+            <AppLogo className="size-8" />
             <span className="hidden text-sm font-semibold sm:inline">{APP_NAME}</span>
           </Link>
           <Link
@@ -154,7 +155,10 @@ export function HomePage() {
 
       <footer className="border-t border-black/8 bg-[#FAFAF7]">
         <div className="mx-auto flex w-full max-w-5xl flex-col items-start justify-between gap-3 px-4 py-6 text-sm text-[#171717]/55 sm:flex-row sm:items-center">
-          <p>{APP_NAME}</p>
+          <p className="flex items-center gap-2">
+            <AppLogo className="size-7" alt="" />
+            {APP_NAME}
+          </p>
           <Link href="/terminos" className="inline-flex min-h-11 items-center hover:text-[#171717] hover:underline">
             Términos y condiciones
           </Link>

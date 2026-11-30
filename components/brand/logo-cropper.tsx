@@ -96,7 +96,7 @@ export function LogoCropperDialog({ file, open, onOpenChange, onCropped }: Props
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[min(22rem,calc(100vw-1.5rem))]" showCloseButton={false}>
+      <DialogContent showCloseButton={false}>
         <DialogHeader>
           <DialogTitle>Recorta el logo</DialogTitle>
           <DialogDescription>
@@ -104,7 +104,7 @@ export function LogoCropperDialog({ file, open, onOpenChange, onCropped }: Props
           </DialogDescription>
         </DialogHeader>
         <div
-          className="relative mx-auto touch-none overflow-hidden rounded-2xl bg-slate-100 ring-1 ring-foreground/10"
+          className="relative mx-auto shrink-0 touch-none overflow-hidden rounded-2xl bg-slate-100 ring-1 ring-foreground/10"
           style={{ width: VIEW, height: VIEW }}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}

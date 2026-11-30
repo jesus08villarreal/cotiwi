@@ -18,7 +18,8 @@ import { Button } from "@/components/ui/button"
 import { LogoutButton, signOutAndRedirect, UserMenu } from "@/components/layout/user-menu"
 import { CompanySwitcher, type SwitcherCompany } from "@/components/layout/company-switcher"
 import { NewQuoteButton } from "@/components/quotes/new-quote-button"
-import { APP_LOGO_SRC, APP_NAME } from "@/lib/product"
+import { APP_NAME } from "@/lib/product"
+import { AppLogo } from "@/components/brand/app-logo"
 
 const links = [
   { href: "/app", label: "Cotizaciones", icon: FileTextIcon },
@@ -62,7 +63,7 @@ export function AppNav({
       <header className="sticky top-0 z-40 shrink-0 border-b bg-white">
         <div className="flex h-12 items-center justify-between gap-2 px-3">
           <Link href="/app/onboarding" className="flex items-center gap-2">
-            <img src={APP_LOGO_SRC} alt={APP_NAME} className="size-8 rounded-[10px] shadow-sm" />
+            <AppLogo className="size-8" />
             <span className="text-sm font-medium">{APP_NAME}</span>
           </Link>
           <LogoutButton className="min-h-11" />
@@ -169,7 +170,7 @@ export function AppNav({
               </button>
             </nav>
             <div className="mt-auto flex items-center gap-2 border-t px-4 py-3">
-              <img src={APP_LOGO_SRC} alt="" className="size-8 rounded-[10px] shadow-sm" />
+              <AppLogo className="size-8" alt="" />
               <span className="text-sm font-medium">{APP_NAME}</span>
             </div>
           </div>

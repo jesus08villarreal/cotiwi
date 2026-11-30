@@ -6,7 +6,7 @@ import { CompanyCard } from "@/components/companies/company-card"
 import { buttonVariants } from "@/components/ui/button"
 import { logoPublicUrl } from "@/lib/brand"
 import { listCompaniesWithBrand } from "@/lib/companies"
-import { APP_LOGO_SRC } from "@/lib/product"
+import { AppLogo } from "@/components/brand/app-logo"
 import { cn } from "cn"
 
 export const instant = false
@@ -55,8 +55,7 @@ async function CompaniesBody() {
         <div className="overflow-hidden rounded-3xl bg-white ring-1 ring-foreground/10">
           <div className="h-1.5 bg-primary" />
           <div className="px-6 py-16 text-center">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={APP_LOGO_SRC} alt="" className="mx-auto mb-4 size-16 rounded-[14px] shadow-sm" />
+            <AppLogo className="mx-auto mb-4 size-16" alt="" />
             <h2 className="text-lg font-medium tracking-tight">Aún no hay negocios</h2>
             <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
               Agrega uno con nombre, logo, color y plantilla. Las cotizaciones quedan en ese negocio.

@@ -20,6 +20,7 @@ const appUrl = getAppUrl()
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
   interactiveWidget: "resizes-content",
 }
 
@@ -31,7 +32,11 @@ export const metadata: Metadata = {
   },
   description: `${APP_TAGLINE}. Logo, marca, totales e IVA — un PDF que se ve caro.`,
   icons: {
-    icon: [{ url: "/logo-cotiwi.svg", type: "image/svg+xml" }, { url: "/favicon.ico" }],
+    icon: [
+      { url: "/favicon.svg", type: "image/svg+xml" },
+      { url: "/favicon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/favicon.ico" },
+    ],
     apple: "/apple-touch-icon.png",
   },
 }

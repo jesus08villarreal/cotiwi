@@ -5,12 +5,12 @@ import { DownloadIcon, Share2Icon, SendIcon } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet"
 import { markPdfDownloaded } from "@/lib/getting-started"
 import {
   saveQuotePdf,
@@ -88,14 +88,14 @@ export function QuotePdfShareSheet({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Compartir {quote.number}</DialogTitle>
-          <DialogDescription>
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent>
+        <SheetHeader>
+          <SheetTitle>Compartir {quote.number}</SheetTitle>
+          <SheetDescription>
             Guarda el PDF en tu dispositivo o envíalo por WhatsApp y otras apps.
-          </DialogDescription>
-        </DialogHeader>
+          </SheetDescription>
+        </SheetHeader>
         <div className="grid gap-2">
           <Button
             type="button"
@@ -119,8 +119,8 @@ export function QuotePdfShareSheet({
             Enviar
           </Button>
         </div>
-      </DialogContent>
-    </Dialog>
+      </SheetContent>
+    </Sheet>
   )
 }
 
