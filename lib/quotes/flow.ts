@@ -61,6 +61,12 @@ export function quoteNeedsBlankItem(items: Pick<QuoteItem, "concept" | "descript
   return items.length === 0
 }
 
+export function isBlankQuoteItem(
+  item: Pick<QuoteItem, "concept" | "description" | "unit_price">
+): boolean {
+  return !item.concept.trim() && !Boolean(item.description?.trim()) && item.unit_price === 0
+}
+
 export function isNamedQuoteClient(
   quote: Pick<Quote, "client_name" | "client_id">
 ): boolean {

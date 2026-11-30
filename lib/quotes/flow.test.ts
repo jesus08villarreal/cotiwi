@@ -7,6 +7,7 @@ import {
   hasFlowItems,
   initialQuoteFlowStep,
   quoteNeedsBlankItem,
+  isBlankQuoteItem,
 } from "./flow"
 
 const emptyItem = { concept: "", description: null, unit_price: 0 }
@@ -59,5 +60,11 @@ describe("quote flow", () => {
     assert.equal(row.quote_id, "q1")
     assert.equal(row.concept, "")
     assert.equal(row.quantity, 1)
+  })
+
+  it("oculta renglones vacíos en el flujo nativo de agregar", () => {
+    assert.equal(isBlankQuoteItem(emptyItem), true)
+    assert.equal(isBlankQuoteItem(priced), false)
+    assert.equal(isBlankQuoteItem({ concept: "", description: "detalle", unit_price: 0 }), false)
   })
 })

@@ -7,15 +7,19 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { DecimalInput } from "@/components/quotes/decimal-input"
 import { ConceptField } from "@/components/quotes/concept-field"
+import { ProductSheet } from "@/components/products/product-picker"
 import { Spinner } from "@/components/ui/spinner"
 import { createClient } from "@/lib/supabase/client"
 import { formatMxn } from "@/lib/money"
 import { lineTotal } from "@/lib/quotes/calculations"
+import { isBlankQuoteItem } from "@/lib/quotes/flow"
 import { saveProduct, shouldSaveNewProduct, upsertProductList, type Product } from "@/lib/products"
 import { parseDecimalInput } from "@/lib/quotes/decimal"
-import { isSheetReopenLocked, quoteRowDelay, revealQuoteItem } from "@/lib/quotes/motion"
+import { isSheetReopenLocked, lockSheetReopen, quoteRowDelay, revealQuoteItem } from "@/lib/quotes/motion"
 import type { QuoteItem } from "@/lib/quotes/types"
 import { cn } from "cn"
+
+type PickerSession = { mode: "add" } | { mode: "edit"; itemId: string }
 
 type Props = {
   items: QuoteItem[]
@@ -72,10 +76,18 @@ export function ItemsTable({
   const [focusTarget, setFocusTarget] = useState<{ id: string; field: ItemField } | null>(null)
   const [wide, setWide] = useState(false)
   const [leavingIds, setLeavingIds] = useState<string[]>([])
+  const [picker, setPicker] = useState<PickerSession | null>(null)
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const [pickGuard, setPickGuard] = useState(false)
   const inFlight = useRef(new Set<string>())
   const leaveTimers = useRef(new Map<string, number>())
   const sortedRef = useRef(sorted)
+  const pickerRef = useRef(picker)
+  const continueAfterClose = useRef(false)
+  const appliedSession = useRef(false)
   sortedRef.current = sorted
+  pickerRef.current = picker
+  const shown = simple ? sorted.filter((item) => !isBlankQuoteItem(item)) : sorted
 
   useEffect(() => {
     const mq = window.matchMedia("(min-width: 1024px)")
@@ -139,7 +151,7 @@ export function ItemsTable({
 
   function patch(id: string, next: Partial<QuoteItem>) {
     onChange(
-      sorted.map((item) => {
+      sortedRef.current.map((item) => {
         if (item.id !== id) return item
         const merged = { ...item, ...next }
         merged.line_total = lineTotal(merged.quantity, merged.unit_price)
@@ -148,9 +160,99 @@ export function ItemsTable({
     )
   }
 
+  function startAdd() {
+    if (isSheetReopenLocked() || sheetOpen) return
+    continueAfterClose.current = false
+    appliedSession.current = false
+    setPickGuard(false)
+    setPicker({ mode: "add" })
+    setSheetOpen(true)
+  }
+
+  function startEdit(itemId: string) {
+    if (isSheetReopenLocked() || sheetOpen) return
+    continueAfterClose.current = false
+    appliedSession.current = false
+    setPickGuard(false)
+    setPicker({ mode: "edit", itemId })
+    setSheetOpen(true)
+  }
+
   function requestAddRow() {
+    if (simple || !wide) {
+      startAdd()
+      return
+    }
     if (isSheetReopenLocked()) return
     addRow()
+  }
+
+  function applyConcept(input: {
+    concept: string
+    description: string | null
+    unit_price: number
+  }) {
+    if (appliedSession.current) return
+    appliedSession.current = true
+    const session = pickerRef.current
+    if (session?.mode === "edit") {
+      const current = sortedRef.current.find((row) => row.id === session.itemId)
+      patch(session.itemId, {
+        concept: input.concept,
+        description: input.description,
+        unit_price: input.unit_price,
+        quantity: current?.quantity || 1,
+      })
+      continueAfterClose.current = false
+      setPickGuard(false)
+      lockSheetReopen()
+      setSheetOpen(false)
+      window.requestAnimationFrame(() => revealQuoteItem(session.itemId))
+      return
+    }
+
+    const blank = sortedRef.current.find(isBlankQuoteItem)
+    const now = new Date().toISOString()
+    const filled: QuoteItem = {
+      id: blank?.id ?? crypto.randomUUID(),
+      quote_id: blank?.quote_id ?? sortedRef.current[0]?.quote_id ?? "",
+      position: sortedRef.current.length,
+      concept: input.concept,
+      description: input.description,
+      quantity: 1,
+      unit_price: input.unit_price,
+      line_total: lineTotal(1, input.unit_price),
+      created_at: blank?.created_at ?? now,
+      updated_at: now,
+    }
+    const kept = sortedRef.current.filter((row) => !isBlankQuoteItem(row) && row.id !== filled.id)
+    onChange(reindex([...kept, filled]))
+    continueAfterClose.current = true
+    setPickGuard(true)
+    lockSheetReopen()
+    setSheetOpen(false)
+    window.requestAnimationFrame(() => revealQuoteItem(filled.id))
+  }
+
+  function onSheetOpenChange(open: boolean) {
+    setSheetOpen(open)
+  }
+
+  function onSheetOpenChangeComplete(open: boolean) {
+    if (open) {
+      appliedSession.current = false
+      return
+    }
+    if (continueAfterClose.current) {
+      continueAfterClose.current = false
+      appliedSession.current = false
+      setPicker({ mode: "add" })
+      setSheetOpen(true)
+      return
+    }
+    appliedSession.current = false
+    setPicker(null)
+    setPickGuard(false)
   }
 
   function addRow(focus = true) {
@@ -177,20 +279,25 @@ export function ItemsTable({
     window.requestAnimationFrame(() => revealQuoteItem(id))
   }
 
-  function move(index: number, delta: number) {
-    const next = [...sorted]
+  function move(itemId: string, delta: number) {
+    const visible = simple
+      ? sortedRef.current.filter((row) => !isBlankQuoteItem(row))
+      : [...sortedRef.current]
+    const index = visible.findIndex((row) => row.id === itemId)
     const target = index + delta
-    if (target < 0 || target >= next.length) return
+    if (index < 0 || target < 0 || target >= visible.length) return
+    const next = [...visible]
     const [row] = next.splice(index, 1)
     next.splice(target, 0, row)
-    onChange(reindex(next))
+    const blanks = simple ? sortedRef.current.filter(isBlankQuoteItem) : []
+    onChange(reindex([...next, ...blanks]))
   }
 
   function finishPrice(item: QuoteItem, rawPrice: string) {
     const next = withPrice(item, rawPrice)
     patch(item.id, { unit_price: next.unit_price })
     maybeSaveItem(next)
-    addRow()
+    if (!simple) addRow()
   }
 
   function remove(id: string) {
@@ -215,32 +322,24 @@ export function ItemsTable({
   }
 
   function conceptField(item: QuoteItem) {
+    const editing = picker?.mode === "edit" && picker.itemId === item.id
     return (
       <ConceptField
         value={item.concept}
-        products={products}
-        unitPrice={item.unit_price}
-        saving={savingId === item.id}
         loading={loadingProducts}
+        open={sheetOpen && editing}
         inputClassName={simple ? "h-14 text-lg" : undefined}
         fieldKey={`${item.id}:concept`}
-        onChange={(concept) => patch(item.id, { concept })}
-        onPick={(product) => {
-          patch(item.id, {
-            concept: product.name,
-            description: product.description,
-            unit_price: product.unit_price,
-          })
-          window.requestAnimationFrame(() => revealQuoteItem(item.id))
+        onOpen={() => {
+          if (isBlankQuoteItem(item)) startAdd()
+          else startEdit(item.id)
         }}
-        onSave={(name) => {
-          patch(item.id, { concept: name })
-          void saveItemProduct({ ...item, concept: name })
-        }}
-        onAdvance={() => setFocusTarget({ id: item.id, field: "price" })}
       />
     )
   }
+
+  const editItem =
+    picker?.mode === "edit" ? sorted.find((item) => item.id === picker.itemId) : undefined
 
   return (
     <div className="space-y-3">
@@ -269,22 +368,22 @@ export function ItemsTable({
         </div>
       )}
 
-      {sorted.length === 0 ? (
+      {shown.length === 0 ? (
         <div className="rounded-2xl bg-white px-4 py-8 text-center ring-1 ring-foreground/10">
           <p className="text-base text-muted-foreground">
             {simple ? "Concepto, cantidad, precio." : "Balatas, aceite, mano de obra."}
           </p>
           <Button type="button" className="mt-4 min-h-11" data-add-quote-item onClick={requestAddRow}>
             <PlusIcon />
-            Agregar concepto
+            {simple ? "Agregar" : "Agregar concepto"}
           </Button>
           {simple && suggestSlot ? <div className="mt-3 flex justify-center gap-2">{suggestSlot}</div> : null}
         </div>
       ) : null}
 
-      {sorted.length > 0 && !wide ? (
+      {shown.length > 0 && !wide ? (
         <div className="divide-y divide-foreground/10 rounded-2xl bg-white ring-1 ring-foreground/10">
-          {sorted.map((item, index) => (
+          {shown.map((item, index) => (
             <div
               key={item.id}
               data-quote-item={item.id}
@@ -346,14 +445,14 @@ export function ItemsTable({
                   {item.line_total > 0 ? formatMxn(item.line_total) : null}
                 </p>
                 <div className="flex shrink-0 gap-1">
-                  {simple && sorted.length < 2 ? null : (
+                  {simple && shown.length < 2 ? null : (
                     <>
                       <Button
                         type="button"
                         variant="ghost"
                         size="icon"
                         className="size-11"
-                        onClick={() => move(index, -1)}
+                        onClick={() => move(item.id, -1)}
                         disabled={index === 0}
                         aria-label="Subir"
                         aria-keyshortcuts="Alt+ArrowUp"
@@ -365,8 +464,8 @@ export function ItemsTable({
                         variant="ghost"
                         size="icon"
                         className="size-11"
-                        onClick={() => move(index, 1)}
-                        disabled={index === sorted.length - 1}
+                        onClick={() => move(item.id, 1)}
+                        disabled={index === shown.length - 1}
                         aria-label="Bajar"
                         aria-keyshortcuts="Alt+ArrowDown"
                       >
@@ -391,7 +490,7 @@ export function ItemsTable({
         </div>
       ) : null}
 
-      {sorted.length > 0 && wide ? (
+      {shown.length > 0 && wide ? (
       <div className="overflow-hidden rounded-xl ring-1 ring-foreground/10">
         <table className="w-full table-fixed text-sm">
           <thead className="bg-slate-50 text-left text-xs text-muted-foreground">
@@ -406,7 +505,7 @@ export function ItemsTable({
             </tr>
           </thead>
           <tbody>
-            {sorted.map((item, index) => (
+            {shown.map((item, index) => (
               <tr
                 key={item.id}
                 data-quote-item={item.id}
@@ -419,7 +518,7 @@ export function ItemsTable({
                       variant="ghost"
                       size="icon-xs"
                       tabIndex={-1}
-                      onClick={() => move(index, -1)}
+                      onClick={() => move(item.id, -1)}
                       disabled={index === 0}
                       aria-label="Subir"
                       aria-keyshortcuts="Alt+ArrowUp"
@@ -431,8 +530,8 @@ export function ItemsTable({
                       variant="ghost"
                       size="icon-xs"
                       tabIndex={-1}
-                      onClick={() => move(index, 1)}
-                      disabled={index === sorted.length - 1}
+                      onClick={() => move(item.id, 1)}
+                      disabled={index === shown.length - 1}
                       aria-label="Bajar"
                       aria-keyshortcuts="Alt+ArrowDown"
                     >
@@ -513,15 +612,46 @@ export function ItemsTable({
       </div>
       ) : null}
 
-      {simple && sorted.length > 0 ? (
+      {simple && shown.length > 0 ? (
         <div className="space-y-2">
           <Button type="button" variant="outline" className="min-h-11 w-full" data-add-quote-item onClick={requestAddRow}>
             <PlusIcon />
-            Agregar concepto
+            Agregar
           </Button>
           {suggestSlot ? <div className="flex gap-2">{suggestSlot}</div> : null}
         </div>
       ) : null}
+
+      <ProductSheet
+        open={sheetOpen}
+        onOpenChange={onSheetOpenChange}
+        onOpenChangeComplete={onSheetOpenChangeComplete}
+        title={picker?.mode === "edit" ? "Producto" : "Agregar"}
+        selectedName={editItem?.concept ?? ""}
+        products={products}
+        unitPrice={editItem?.unit_price ?? 0}
+        saving={editItem ? savingId === editItem.id : false}
+        loading={loadingProducts}
+        pickGuard={pickGuard}
+        onPick={(product) => {
+          applyConcept({
+            concept: product.name,
+            description: product.description,
+            unit_price: product.unit_price,
+          })
+        }}
+        onCustom={(name, persist) => {
+          applyConcept({
+            concept: name,
+            description: editItem?.description ?? null,
+            unit_price: editItem?.unit_price ?? 0,
+          })
+          if (persist) {
+            const item = editItem ?? sortedRef.current.find((row) => row.concept === name)
+            if (item) void saveItemProduct({ ...item, concept: name })
+          }
+        }}
+      />
     </div>
   )
 }

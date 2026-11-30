@@ -26,9 +26,28 @@ export function isSheetReopenLocked() {
   return nowMs() < sheetReopenUntil
 }
 
+export function unlockSheetReopen() {
+  sheetReopenUntil = 0
+  if (sheetReopenTimer) {
+    clearTimeout(sheetReopenTimer)
+    sheetReopenTimer = undefined
+  }
+  if (typeof document === "undefined" || !document.documentElement) return
+  document.documentElement.removeAttribute(SHEET_REOPEN_LOCK)
+}
+
+export function shouldCancelLockedSheetOpen(reason: string): boolean {
+  return reason === "triggerPress"
+}
+
 export function shouldIgnoreSheetDismiss(openedAt: number, now: number, reason: string): boolean {
   if (now - openedAt >= SHEET_OPEN_GUARD_MS) return false
   return reason === "outsidePress" || reason === "swipe"
+}
+
+export function shouldIgnoreSheetPick(openedAt: number, now: number, armed: boolean): boolean {
+  if (!armed) return false
+  return now - openedAt < SHEET_OPEN_GUARD_MS
 }
 
 export function prefersReducedMotion(): boolean {

@@ -12,6 +12,9 @@ import {
   shouldIgnoreSheetDismiss,
   isSheetReopenLocked,
   lockSheetReopen,
+  unlockSheetReopen,
+  shouldCancelLockedSheetOpen,
+  shouldIgnoreSheetPick,
 } from "./motion"
 
 describe("quote motion", () => {
@@ -21,6 +24,7 @@ describe("quote motion", () => {
   }
 
   afterEach(() => {
+    unlockSheetReopen()
     globalThis.window = original.window
     globalThis.document = original.document
   })
@@ -79,5 +83,20 @@ describe("quote motion", () => {
   it("bloquea reabrir la hoja justo después de elegir", () => {
     lockSheetReopen(80)
     assert.equal(isSheetReopenLocked(), true)
+  })
+
+  it("deja abrir la siguiente hoja en el bucle nativo", () => {
+    lockSheetReopen(80)
+    assert.equal(shouldCancelLockedSheetOpen("triggerPress"), true)
+    assert.equal(shouldCancelLockedSheetOpen("none"), false)
+    assert.equal(shouldCancelLockedSheetOpen("imperativeAction"), false)
+    unlockSheetReopen()
+    assert.equal(isSheetReopenLocked(), false)
+  })
+
+  it("ignora el tap fantasma al reabrir la hoja del siguiente producto", () => {
+    assert.equal(shouldIgnoreSheetPick(0, 120, true), true)
+    assert.equal(shouldIgnoreSheetPick(0, SHEET_OPEN_GUARD_MS, true), false)
+    assert.equal(shouldIgnoreSheetPick(0, 0, false), false)
   })
 })
