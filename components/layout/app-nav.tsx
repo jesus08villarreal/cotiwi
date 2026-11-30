@@ -7,9 +7,8 @@ import { Building2Icon, FileTextIcon, LogOutIcon, MenuIcon, UserIcon, XIcon } fr
 import { cn } from "cn"
 import { Button } from "@/components/ui/button"
 import { LogoutButton, signOutAndRedirect, UserMenu } from "@/components/layout/user-menu"
-import { CompanySwitcher } from "@/components/layout/company-switcher"
+import { CompanySwitcher, type SwitcherCompany } from "@/components/layout/company-switcher"
 import { APP_LOGO_SRC, APP_NAME } from "@/lib/product"
-import type { Company } from "@/lib/quotes/types"
 
 const links = [
   { href: "/app", label: "Cotizaciones", icon: FileTextIcon },
@@ -27,7 +26,7 @@ export function AppNav({
   email: string
   name?: string | null
   userId: string
-  companies: Company[]
+  companies: SwitcherCompany[]
   activeCompanyId: string | null
 }) {
   const pathname = usePathname()

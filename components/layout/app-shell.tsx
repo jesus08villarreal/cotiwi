@@ -5,7 +5,8 @@ import { createClient } from "@/lib/supabase/server"
 import { AppNav } from "@/components/layout/app-nav"
 import { AppFrame } from "@/components/layout/app-frame"
 import { GettingStarted } from "@/components/onboarding/getting-started"
-import { getActiveCompanyId, listCompanies } from "@/lib/companies"
+import { DEFAULT_PRIMARY_COLOR, logoPublicUrl } from "@/lib/brand"
+import { getActiveCompanyId, listCompaniesWithBrand } from "@/lib/companies"
 
 export async function AppShell({ children }: { children: ReactNode }) {
   await connection()
@@ -18,22 +19,31 @@ export async function AppShell({ children }: { children: ReactNode }) {
     redirect("/login")
   }
 
-  const [{ data: profile }, companies, { data: quotes }] = await Promise.all([
+  const [{ data: profile }, rows, { data: quotes }] = await Promise.all([
     supabase
       .from("profiles")
       .select("full_name, active_company_id")
       .eq("id", user.id)
       .maybeSingle(),
-    listCompanies(supabase, user.id),
+    listCompaniesWithBrand(supabase, user.id),
     supabase.from("quotes").select("client_name, total, company_id").eq("user_id", user.id),
   ])
+
+  const companies = rows.map(({ company, brand }) => ({
+    id: company.id,
+    name: company.name.trim() || brand?.business_name.trim() || "Sin nombre",
+    logoUrl: logoPublicUrl(supabase, brand?.logo_path),
+    color: brand?.primary_color || DEFAULT_PRIMARY_COLOR,
+  }))
 
   const activeCompanyId =
     profile?.active_company_id ?? (await getActiveCompanyId(supabase, user.id))
   const scoped = (quotes ?? []).filter((row) =>
     activeCompanyId ? row.company_id === activeCompanyId : true
   )
-  const hasBrand = companies.some((company) => company.name.trim())
+  const hasBrand = rows.some(
+    ({ company, brand }) => Boolean(company.name.trim() || brand?.business_name.trim())
+  )
   const hasClient = scoped.some((row) => Boolean(row.client_name?.trim()))
   const hasItems = scoped.some((row) => Number(row.total) > 0)
 

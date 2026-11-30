@@ -82,7 +82,7 @@ export function QuoteList({
         (itemRows ?? []).map(mapQuoteItem),
         user.id
       )
-      toast.success(`Duplicada como ${copy.number}`)
+      toast.success(`Duplicada como ${copy.number}. La copia es borrador.`)
       router.push(`/app/quotes/${copy.id}`)
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "No se pudo duplicar")
