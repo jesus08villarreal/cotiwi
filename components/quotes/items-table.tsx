@@ -145,7 +145,7 @@ export function ItemsTable({
       {sorted.length === 0 ? (
         <div className="rounded-2xl bg-white px-4 py-8 text-center ring-1 ring-foreground/10">
           <p className="text-sm text-muted-foreground">
-            Balatas, aceite, mano de obra. Agrégalos o arma la lista de un jalón.
+            Balatas, aceite, mano de obra. Agrégalos, arma la lista o toma foto de la tuya a mano.
           </p>
         </div>
       ) : null}

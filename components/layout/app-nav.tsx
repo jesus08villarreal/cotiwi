@@ -73,7 +73,7 @@ export function AppNav({
   }
 
   return (
-    <header className="sticky top-0 z-40 border-b bg-white/90 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b bg-white">
       <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-2 px-3 sm:gap-3 sm:px-4">
         <div className="min-w-0 flex-1">
           <CompanySwitcher userId={userId} companies={companies} activeId={activeCompanyId} />

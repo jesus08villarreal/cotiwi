@@ -7,8 +7,8 @@ import { cn } from "cn"
 import { Button } from "@/components/ui/button"
 import {
   overlayBackdropClassName,
-  overlayPopupClassName,
-  overlayViewportClassName,
+  overlayCardClassName,
+  overlayLayerClassName,
 } from "@/components/ui/overlay"
 
 function AlertDialog({ ...props }: AlertDialogPrimitive.Root.Props) {
@@ -47,7 +47,7 @@ function AlertDialogViewport({
   return (
     <AlertDialogPrimitive.Viewport
       data-slot="alert-dialog-viewport"
-      className={cn(overlayViewportClassName, className)}
+      className={cn(overlayLayerClassName, className)}
       {...props}
     />
   )
@@ -56,6 +56,7 @@ function AlertDialogViewport({
 function AlertDialogContent({
   className,
   size = "default",
+  children,
   ...props
 }: AlertDialogPrimitive.Popup.Props & {
   size?: "default" | "sm"
@@ -63,18 +64,22 @@ function AlertDialogContent({
   return (
     <AlertDialogPortal>
       <AlertDialogOverlay />
-      <AlertDialogViewport>
-        <AlertDialogPrimitive.Popup
-          data-slot="alert-dialog-content"
-          data-size={size}
+      <AlertDialogPrimitive.Popup
+        data-slot="alert-dialog-content"
+        data-size={size}
+        className={overlayLayerClassName}
+        {...props}
+      >
+        <div
           className={cn(
-            overlayPopupClassName,
-            "group/alert-dialog-content data-[size=default]:max-w-xs data-[size=sm]:max-w-xs data-[size=default]:sm:max-w-sm",
+            overlayCardClassName,
+            "group/alert-dialog-content max-w-sm",
             className
           )}
-          {...props}
-        />
-      </AlertDialogViewport>
+        >
+          {children}
+        </div>
+      </AlertDialogPrimitive.Popup>
     </AlertDialogPortal>
   )
 }

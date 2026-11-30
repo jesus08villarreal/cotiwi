@@ -8,6 +8,7 @@ import {
   type CatalogProductInput,
   type ModelSuggestLine,
 } from "@/lib/ai/match-catalog"
+import { parseModelItems } from "@/lib/ai/parse-model-items"
 import { getActiveCompanyId } from "@/lib/companies"
 import { listProducts } from "@/lib/products"
 import { createClient } from "@/lib/supabase/server"
@@ -16,14 +17,6 @@ import type { SuggestedItem } from "@/lib/quotes/types"
 const bodySchema = z.object({
   brief: z.string().trim().min(1).max(4000),
   quoteId: z.string().uuid().optional(),
-})
-
-const itemSchema = z.object({
-  concept: z.string().min(1).max(200),
-  description: z.string().max(500).optional().default(""),
-  quantity: z.number().positive().optional().default(1),
-  product_id: z.string().uuid().nullable().optional(),
-  create_in_catalog: z.boolean().optional(),
 })
 
 type Provider = "stub" | "openai" | "anthropic"
@@ -100,12 +93,6 @@ async function fromAnthropic(brief: string, products: CatalogProductInput[]): Pr
   }
   const text = json.content?.find((block) => block.type === "text")?.text
   return parseModelItems(text)
-}
-
-function parseModelItems(raw: string | undefined): ModelSuggestLine[] {
-  if (!raw) throw new Error("provider_unavailable")
-  const parsed = JSON.parse(raw) as { items?: unknown }
-  return z.array(itemSchema).min(1).max(8).parse(parsed.items)
 }
 
 async function companyProducts(

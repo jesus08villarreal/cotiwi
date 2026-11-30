@@ -46,7 +46,7 @@ async function DashboardBody() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Cotizaciones</h1>
           <p className="text-sm text-muted-foreground">
-            {businessName}: cliente, piezas, PDF. En minutos.
+            {businessName}: cliente, piezas, PDF. Se guarda sola.
           </p>
         </div>
         <NewQuoteButton />

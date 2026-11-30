@@ -8,8 +8,8 @@ import { XIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
   overlayBackdropClassName,
-  overlayPopupClassName,
-  overlayViewportClassName,
+  overlayCardClassName,
+  overlayLayerClassName,
 } from "@/components/ui/overlay"
 
 function Dialog({ ...props }: DialogPrimitive.Root.Props) {
@@ -48,7 +48,7 @@ function DialogViewport({
   return (
     <DialogPrimitive.Viewport
       data-slot="dialog-viewport"
-      className={cn(overlayViewportClassName, className)}
+      className={cn(overlayLayerClassName, className)}
       {...props}
     />
   )
@@ -65,16 +65,19 @@ function DialogContent({
   return (
     <DialogPortal>
       <DialogOverlay />
-      <DialogViewport>
-        <DialogPrimitive.Popup
-          data-slot="dialog-content"
-          data-close={showCloseButton ? "true" : undefined}
+      <DialogPrimitive.Popup
+        data-slot="dialog-content"
+        data-close={showCloseButton ? "true" : undefined}
+        className={overlayLayerClassName}
+        {...props}
+      >
+        <div
           className={cn(
-            overlayPopupClassName,
-            "data-[close=true]:[&_[data-slot=dialog-header]]:pr-11",
+            overlayCardClassName,
+            "sm:max-w-lg",
+            showCloseButton && "[&_[data-slot=dialog-header]]:pr-11",
             className
           )}
-          {...props}
         >
           {children}
           {showCloseButton ? (
@@ -92,8 +95,8 @@ function DialogContent({
               <span className="sr-only">Cerrar</span>
             </DialogPrimitive.Close>
           ) : null}
-        </DialogPrimitive.Popup>
-      </DialogViewport>
+        </div>
+      </DialogPrimitive.Popup>
     </DialogPortal>
   )
 }

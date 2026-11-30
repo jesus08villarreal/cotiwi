@@ -19,7 +19,7 @@ const YEAR = 2026
 export function HomePage() {
   return (
     <div className="flex min-h-svh flex-col bg-background text-foreground">
-      <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur">
+      <header className="sticky top-0 z-40 border-b border-border bg-background">
         <div className="mx-auto flex h-14 w-full max-w-5xl items-center gap-2 px-4">
           <Link href="/" className="mr-auto flex min-h-11 items-center gap-2 text-foreground">
             <AppLogo className="size-8" />
@@ -132,22 +132,19 @@ export function HomePage() {
           </ol>
         </section>
 
-        <section className="border-t border-border bg-primary px-4 py-12 text-center text-primary-foreground sm:py-16">
+        <section className="border-t border-border bg-background px-4 py-12 text-center sm:py-16">
           <h2 className="mx-auto max-w-lg text-2xl font-semibold tracking-tight sm:text-3xl">
             La siguiente que mandes,
             <br />
             que se vea profesional.
           </h2>
-          <p className="mx-auto mt-3 max-w-md text-sm text-primary-foreground/80">
+          <p className="mx-auto mt-3 max-w-md text-sm text-muted-foreground">
             PDF serio, en el celular, por WhatsApp. Para el mostrador y la calle.
           </p>
           <div className="mt-7 flex flex-col items-stretch justify-center gap-2 sm:flex-row sm:items-center">
             <Link
               href="/signup"
-              className={cn(
-                buttonVariants({ size: "lg" }),
-                "min-h-12 justify-center bg-card text-primary hover:bg-card/90"
-              )}
+              className={cn(buttonVariants({ size: "lg" }), "min-h-12 justify-center")}
             >
               Crear cuenta
             </Link>
@@ -155,7 +152,7 @@ export function HomePage() {
               href="/login"
               className={cn(
                 buttonVariants({ variant: "outline", size: "lg" }),
-                "min-h-12 justify-center border-primary-foreground/40 bg-transparent text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground"
+                "min-h-12 justify-center"
               )}
             >
               Ingresar

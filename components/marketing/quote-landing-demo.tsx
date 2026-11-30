@@ -11,7 +11,7 @@ const ROWS = [
 export function QuoteLandingDemo() {
   return (
     <div className="mx-auto w-full max-w-[22.5rem]">
-      <article className="overflow-hidden bg-white text-[#14201E] shadow-[0_18px_40px_-24px_rgba(14,74,67,0.45)] ring-1 ring-[#E4DDD2]">
+      <article className="overflow-hidden bg-white text-[#14201E] shadow-sm ring-1 ring-[#E8E8E6]">
         <div className="h-1.5" style={{ backgroundColor: COLOR }} />
         <div className="space-y-4 px-5 py-5 sm:px-6 sm:py-6">
           <header className="flex items-start justify-between gap-3">
@@ -52,7 +52,7 @@ export function QuoteLandingDemo() {
             </thead>
             <tbody>
               {ROWS.map((row, index) => (
-                <tr key={row.concept} className={index % 2 === 0 ? "bg-[#F6F1E8]/70" : "bg-white"}>
+                <tr key={row.concept} className={index % 2 === 0 ? "bg-[#F7F7F6]" : "bg-white"}>
                   <td className="px-2 py-2 pr-3">
                     <p className="font-medium leading-snug">{row.concept}</p>
                     <p className="text-[11px] text-[#5A6B67]">
@@ -74,7 +74,7 @@ export function QuoteLandingDemo() {
               <span>IVA 16 %</span>
               <span className="tabular-nums">$401.60</span>
             </div>
-            <div className="flex justify-between border-t border-[#E4DDD2] pt-1.5 text-[15px] font-semibold" style={{ color: COLOR }}>
+            <div className="flex justify-between border-t border-[#E8E8E6] pt-1.5 text-[15px] font-semibold" style={{ color: COLOR }}>
               <span>Total MXN</span>
               <span className="tabular-nums">$2,911.60</span>
             </div>

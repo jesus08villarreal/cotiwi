@@ -1,0 +1,176 @@
+"use client"
+
+import { useRef, useState } from "react"
+import { CameraIcon } from "lucide-react"
+import { toast } from "sonner"
+import { Button } from "@/components/ui/button"
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet"
+import { SuggestLines } from "@/components/quotes/suggest-lines"
+import { PagePending } from "@/components/ui/spinner"
+import { jpegDataUrlFromFile } from "@/lib/ai/jpeg-from-file"
+import { commitSuggestLines, type AcceptedSuggestItem, type DraftSuggestLine } from "@/lib/ai/commit-suggest"
+import { readListFromImage } from "@/lib/ai/read-list"
+import { createClient } from "@/lib/supabase/client"
+import type { Product } from "@/lib/products"
+
+type Props = {
+  quoteId: string
+  companyId: string
+  userId: string
+  products: Product[]
+  onProductsChange: (products: Product[]) => void
+  onItems: (items: AcceptedSuggestItem[]) => void
+}
+
+export function PhotoListButton({
+  quoteId,
+  companyId,
+  userId,
+  products,
+  onProductsChange,
+  onItems,
+}: Props) {
+  const inputRef = useRef<HTMLInputElement>(null)
+  const supabase = createClient()
+  const [open, setOpen] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [confirming, setConfirming] = useState(false)
+  const [lines, setLines] = useState<DraftSuggestLine[] | null>(null)
+
+  async function onFile(file: File | undefined) {
+    if (!file) return
+    setOpen(true)
+    setLines(null)
+    setLoading(true)
+    try {
+      const { dataUrl, mime } = await jpegDataUrlFromFile(file)
+      const result = await readListFromImage(dataUrl, mime, quoteId)
+      if (result.provider === "stub" && result.items.length === 0) {
+        toast.error("No hay modelo de visión. Escribe la lista o usa Armar lista.")
+        setOpen(false)
+        return
+      }
+      if (result.items.length === 0) {
+        toast.error("No pude leer la lista. Toma otra foto o escríbela.")
+        setOpen(false)
+        return
+      }
+      setLines(result.items.map((item) => ({ ...item, included: true })))
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "No se pudo leer la lista")
+      setOpen(false)
+    } finally {
+      setLoading(false)
+      if (inputRef.current) inputRef.current.value = ""
+    }
+  }
+
+  function patchLine(index: number, patch: Partial<DraftSuggestLine>) {
+    setLines((current) => current?.map((line, i) => (i === index ? { ...line, ...patch } : line)) ?? null)
+  }
+
+  async function onConfirm() {
+    if (!lines) return
+    setConfirming(true)
+    try {
+      const result = await commitSuggestLines({
+        lines,
+        products,
+        supabase,
+        userId,
+        companyId,
+      })
+      onProductsChange(result.catalog)
+      onItems(result.accepted)
+      setLines(null)
+      setOpen(false)
+      toast.success(
+        result.created > 0
+          ? result.created === 1
+            ? "Lista lista. Se guardó 1 producto nuevo."
+            : `Lista lista. Se guardaron ${result.created} productos nuevos.`
+          : "Lista lista. Precios de tu catálogo."
+      )
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "No se pudo guardar en productos")
+    } finally {
+      setConfirming(false)
+    }
+  }
+
+  function close() {
+    if (loading || confirming) return
+    setOpen(false)
+    setLines(null)
+  }
+
+  return (
+    <>
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/*"
+        className="sr-only"
+        onChange={(event) => void onFile(event.target.files?.[0])}
+      />
+      <Button
+        type="button"
+        variant="outline"
+        className="min-h-11"
+        pending={loading}
+        onClick={() => inputRef.current?.click()}
+      >
+        <CameraIcon />
+        Foto de lista
+      </Button>
+      <Sheet
+        open={open}
+        onOpenChange={(next) => {
+          if (!next) close()
+          else setOpen(true)
+        }}
+      >
+        <SheetContent>
+          <SheetHeader>
+            <SheetTitle>
+              {loading ? "Leyendo la lista…" : "Revisa antes de meterla"}
+            </SheetTitle>
+            <SheetDescription>
+              {loading
+                ? "Cámara o galería. Sacamos los renglones y los cruzamos con tus productos."
+                : "Lo que ya tienes sale con precio. Lo nuevo se guarda en productos si aceptas."}
+            </SheetDescription>
+          </SheetHeader>
+          {loading ? (
+            <PagePending label="Leyendo la lista…" />
+          ) : lines ? (
+            <SuggestLines lines={lines} onPatch={patchLine} />
+          ) : null}
+          <SheetFooter>
+            {lines && !loading ? (
+              <>
+                <Button type="button" variant="outline" disabled={confirming} onClick={close}>
+                  Cancelar
+                </Button>
+                <Button type="button" pending={confirming} onClick={() => void onConfirm()}>
+                  Meter a la cotización
+                </Button>
+              </>
+            ) : (
+              <Button type="button" variant="outline" disabled={loading} onClick={close}>
+                Cancelar
+              </Button>
+            )}
+          </SheetFooter>
+        </SheetContent>
+      </Sheet>
+    </>
+  )
+}

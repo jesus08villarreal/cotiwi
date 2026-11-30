@@ -7,16 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
+import { ConfirmDelete } from "@/components/ui/confirm-delete"
 import { DecimalInput } from "@/components/quotes/decimal-input"
 import { UseProductButton } from "@/components/products/use-product-button"
 import { createClient } from "@/lib/supabase/client"
@@ -37,7 +28,6 @@ export function ProductForm({
   const [description, setDescription] = useState(initial?.description ?? "")
   const [unitPrice, setUnitPrice] = useState(initial?.unit_price ?? 0)
   const [busy, setBusy] = useState(false)
-  const [confirmDelete, setConfirmDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
 
   async function onSubmit(event: React.FormEvent) {
@@ -128,33 +118,15 @@ export function ProductForm({
       </form>
 
       {initial ? (
-        <section className="mt-10 max-w-2xl space-y-3 border-t border-destructive/20 pt-8">
-          <h2 className="text-sm font-medium text-destructive">Eliminar producto</h2>
-          <p className="text-sm text-muted-foreground">
-            Se quita del catálogo. Las cotizaciones que ya lo usaron no cambian.
-          </p>
-          <Button type="button" variant="destructive" className="min-h-11" onClick={() => setConfirmDelete(true)}>
-            Eliminar producto
-          </Button>
-        </section>
+        <ConfirmDelete
+          className="mt-10"
+          label="Eliminar producto"
+          title={`¿Eliminar ${initial.name || "este producto"}?`}
+          description="Se quita del catálogo. Las cotizaciones que ya lo usaron no cambian."
+          pending={deleting}
+          onConfirm={onDelete}
+        />
       ) : null}
-
-      <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>¿Eliminar {initial?.name || "este producto"}?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Se quita de la lista. Las cotizaciones existentes no se borran.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleting}>Cancelar</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" pending={deleting} onClick={() => void onDelete()}>
-              Eliminar
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </>
   )
 }

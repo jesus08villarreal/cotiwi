@@ -49,8 +49,8 @@
 }
 
 :root {
-  /* Cotiwi chrome: tinta de taller #0E4A43. El color de marca del negocio sigue en brand_settings. */
-  --background: #f6f1e8;
+  /* Superficie papel blanco. Tinta #0E4A43 solo en acentos (botón, link, badge). */
+  --background: #fafafa;
   --foreground: #14201e;
   --card: #ffffff;
   --card-foreground: #14201e;
@@ -58,29 +58,29 @@
   --popover-foreground: #14201e;
   --primary: #0e4a43;
   --primary-foreground: #ffffff;
-  --secondary: #d7ede8;
-  --secondary-foreground: #0a322e;
-  --muted: #efe8dc;
+  --secondary: #f4f4f3;
+  --secondary-foreground: #14201e;
+  --muted: #f4f4f3;
   --muted-foreground: #5a6b67;
-  --accent: #d7ede8;
+  --accent: #f4f4f3;
   --accent-foreground: #0e4a43;
   --destructive: oklch(0.577 0.245 27.325);
-  --border: #e4ddd2;
-  --input: #e4ddd2;
+  --border: #e8e8e6;
+  --input: #e8e8e6;
   --ring: #0e4a43;
   --chart-1: #0e4a43;
   --chart-2: #1a6b61;
   --chart-3: #5a6b67;
   --chart-4: #14201e;
-  --chart-5: #d7ede8;
+  --chart-5: #f4f4f3;
   --radius: 0.625rem;
   --sidebar: #ffffff;
   --sidebar-foreground: #14201e;
   --sidebar-primary: #0e4a43;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #d7ede8;
-  --sidebar-accent-foreground: #0a322e;
-  --sidebar-border: #e4ddd2;
+  --sidebar-accent: #f4f4f3;
+  --sidebar-accent-foreground: #0e4a43;
+  --sidebar-border: #e8e8e6;
   --sidebar-ring: #0e4a43;
 }
 
@@ -130,5 +130,11 @@
   }
   a:not([class]) {
     @apply text-primary underline-offset-4 hover:underline;
+  }
+  [data-slot="alert-dialog-content"][hidden],
+  [data-slot="dialog-content"][hidden],
+  [data-slot="alert-dialog-viewport"][hidden],
+  [data-slot="dialog-viewport"][hidden] {
+    display: none !important;
   }
 }

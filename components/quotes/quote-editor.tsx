@@ -37,6 +37,8 @@ import { ClientFields } from "@/components/quotes/client-fields"
 import { ItemsTable } from "@/components/quotes/items-table"
 import { TotalsPanel } from "@/components/quotes/totals-panel"
 import { AiSuggestButton, type AcceptedSuggestItem } from "@/components/quotes/ai-suggest-button"
+import { PhotoListButton } from "@/components/quotes/photo-list-button"
+import { ConfirmDelete } from "@/components/ui/confirm-delete"
 import { formatMxn } from "@/lib/money"
 import { listProducts, type Product } from "@/lib/products"
 import { DecimalInput } from "@/components/quotes/decimal-input"
@@ -57,7 +59,7 @@ import { cancelDiscardEmptyQuote, isAbandonedDraft, scheduleDiscardEmptyQuote } 
 import { useRegisterEmptyDraftEditor } from "@/components/quotes/empty-draft-editor"
 import { DEFAULT_QUOTE_NOTES } from "@/lib/onboarding"
 import { STATUS_LABEL } from "@/lib/quotes/status"
-import { PendingLabel } from "@/components/ui/spinner"
+import { PendingLabel, Spinner } from "@/components/ui/spinner"
 import type {
   DiscountType,
   Quote,
@@ -102,6 +104,7 @@ export function QuoteEditor({
   const [markingFinal, setMarkingFinal] = useState(false)
   const [styleOpen, setStyleOpen] = useState(false)
   const [savingTemplate, setSavingTemplate] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const saving = useRef(false)
   const quoteRef = useRef(quote)
@@ -338,6 +341,19 @@ export function QuoteEditor({
     }
   }
 
+  async function onDeleteQuote() {
+    setDeleting(true)
+    cancelDiscardEmptyQuote(quote.id)
+    const { error } = await supabase.from("quotes").delete().eq("id", quote.id)
+    if (error) {
+      setDeleting(false)
+      toast.error(error.message)
+      return
+    }
+    toast.success("Cotización eliminada")
+    router.replace("/app")
+  }
+
   async function onTemplate(id: QuoteTemplateId) {
     const previous = template
     setTemplate(id)
@@ -359,8 +375,12 @@ export function QuoteEditor({
       if (timer.current) {
         clearTimeout(timer.current)
         timer.current = null
+        void persistRef.current()
+        return
       }
-      void persistRef.current()
+      if (saveStateRef.current === "idle" || saveStateRef.current === "saving") {
+        void persistRef.current()
+      }
     }
     function onVisibility() {
       if (document.visibilityState === "hidden") flush()
@@ -409,7 +429,15 @@ export function QuoteEditor({
   }, [initialQuote.id, supabase])
 
   const saveLabel =
-    saveState === "error" ? "Error al guardar" : saveState === "saved" ? "Guardado" : "Guardando…"
+    saveState === "error"
+      ? "No se guardó"
+      : saveState === "idle"
+        ? "Sin guardar"
+        : saveState === "saving"
+          ? "Guardando…"
+          : quote.status === "draft"
+            ? "Borrador guardado"
+            : "Guardado"
 
   const editor = (
     <div className="space-y-6">
@@ -424,16 +452,26 @@ export function QuoteEditor({
         onProductsChange={setProducts}
         onChange={replaceItems}
         suggestSlot={
-          <AiSuggestButton
-            brief={quote.ai_brief ?? ""}
-            quoteId={quote.id}
-            companyId={quote.company_id}
-            userId={quote.user_id}
-            products={products}
-            onBriefChange={(ai_brief) => patchQuote({ ai_brief })}
-            onProductsChange={setProducts}
-            onItems={applySuggestions}
-          />
+          <div className="flex flex-wrap gap-2">
+            <PhotoListButton
+              quoteId={quote.id}
+              companyId={quote.company_id}
+              userId={quote.user_id}
+              products={products}
+              onProductsChange={setProducts}
+              onItems={applySuggestions}
+            />
+            <AiSuggestButton
+              brief={quote.ai_brief ?? ""}
+              quoteId={quote.id}
+              companyId={quote.company_id}
+              userId={quote.user_id}
+              products={products}
+              onBriefChange={(ai_brief) => patchQuote({ ai_brief })}
+              onProductsChange={setProducts}
+              onItems={applySuggestions}
+            />
+          </div>
         }
       />
 
@@ -545,6 +583,15 @@ export function QuoteEditor({
           </div>
         ) : null}
       </div>
+
+      <ConfirmDelete
+        className="mt-2"
+        label="Eliminar cotización"
+        title={`¿Eliminar ${quote.number}?`}
+        description="Se borran los ítems. El número no se reutilizará."
+        pending={deleting}
+        onConfirm={onDeleteQuote}
+      />
     </div>
   )
 
@@ -569,7 +616,18 @@ export function QuoteEditor({
           <div className="min-w-0">
             <p className="text-xs text-muted-foreground">Cotización</p>
             <h1 className="truncate text-2xl font-semibold tracking-tight">{quote.number}</h1>
-            <PendingLabel pending={saveState === "saving" || saveState === "idle"}>{saveLabel}</PendingLabel>
+            <span
+              className={
+                saveState === "error"
+                  ? "mt-1 inline-flex min-h-8 items-center gap-1.5 rounded-full bg-destructive/10 px-2.5 text-xs font-medium text-destructive"
+                  : saveState === "idle" || saveState === "saving"
+                    ? "mt-1 inline-flex min-h-8 items-center gap-1.5 rounded-full bg-muted px-2.5 text-xs font-medium"
+                    : "mt-1 inline-flex min-h-8 items-center gap-1.5 text-xs font-medium text-muted-foreground"
+              }
+            >
+              {saveState === "idle" || saveState === "saving" ? <Spinner className="size-3.5" /> : null}
+              {saveLabel}
+            </span>
           </div>
 
           <div className="hidden flex-wrap items-center gap-2 lg:flex">

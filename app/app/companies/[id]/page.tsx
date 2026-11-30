@@ -58,13 +58,7 @@ async function CompanyBody({ id }: { id: string }) {
         initial={brand}
         initialLogoUrl={logoPublicUrl(supabase, brand.logo_path)}
       />
-      <section className="max-w-2xl space-y-3 border-t border-destructive/20 pt-8">
-        <h2 className="text-sm font-medium text-destructive">Eliminar negocio</h2>
-        <p className="text-sm text-muted-foreground">
-          Se borran su marca, contador y todas las cotizaciones de este negocio. No se puede deshacer.
-        </p>
-        <DeleteCompanyButton userId={user.id} companyId={company.id} name={company.name} />
-      </section>
+      <DeleteCompanyButton userId={user.id} companyId={company.id} name={company.name} />
     </div>
   )
 }

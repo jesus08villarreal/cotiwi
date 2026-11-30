@@ -6,16 +6,7 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
+import { ConfirmDelete } from "@/components/ui/confirm-delete"
 import { createClient as createBrowserClient } from "@/lib/supabase/client"
 import { createClient, deleteClient, updateClient, type Client } from "@/lib/clients"
 
@@ -104,7 +95,6 @@ export function ClientForm({
     phone: initial?.phone ?? "",
   })
   const [busy, setBusy] = useState(false)
-  const [confirmDelete, setConfirmDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
 
   async function onSubmit(event: React.FormEvent) {
@@ -163,33 +153,15 @@ export function ClientForm({
       </form>
 
       {initial ? (
-        <section className="mt-10 max-w-2xl space-y-3 border-t border-destructive/20 pt-8">
-          <h2 className="text-sm font-medium text-destructive">Eliminar cliente</h2>
-          <p className="text-sm text-muted-foreground">
-            Las cotizaciones que lo usaban se quedan con el nombre, correo y empresa que ya tenían.
-          </p>
-          <Button type="button" variant="destructive" className="min-h-11" onClick={() => setConfirmDelete(true)}>
-            Eliminar cliente
-          </Button>
-        </section>
+        <ConfirmDelete
+          className="mt-10"
+          label="Eliminar cliente"
+          title={`¿Eliminar ${initial.name || "este cliente"}?`}
+          description="Las cotizaciones que lo usaban se quedan con el nombre, correo y empresa que ya tenían."
+          pending={deleting}
+          onConfirm={onDelete}
+        />
       ) : null}
-
-      <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>¿Eliminar {initial?.name || "este cliente"}?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Se quita de la lista. Las cotizaciones existentes no se borran.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleting}>Cancelar</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" pending={deleting} onClick={() => void onDelete()}>
-              Eliminar
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </>
   )
 }
