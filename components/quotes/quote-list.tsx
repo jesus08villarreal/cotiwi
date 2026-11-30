@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { CopyIcon, DownloadIcon, MoreHorizontalIcon, Trash2Icon } from "lucide-react"
+import { CopyIcon, MoreHorizontalIcon, Share2Icon, Trash2Icon } from "lucide-react"
 import { toast } from "sonner"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -27,10 +27,10 @@ import { Badge } from "@/components/ui/badge"
 import { createClient } from "@/lib/supabase/client"
 import { formatMxn } from "@/lib/money"
 import { duplicateQuote, mapQuoteItem } from "@/lib/quotes/duplicate"
-import { downloadQuotePdf } from "@/components/pdf/quote-pdf-download"
+import { QuotePdfShareSheet } from "@/components/pdf/quote-pdf-download"
 import { STATUS_LABEL } from "@/lib/quotes/status"
 import { APP_LOGO_SRC } from "@/lib/product"
-import type { BrandSettings, Quote, QuoteStatus } from "@/lib/quotes/types"
+import type { BrandSettings, Quote, QuoteItem, QuoteStatus } from "@/lib/quotes/types"
 import { cn } from "cn"
 
 type Filter = "active" | "archived"
@@ -51,6 +51,7 @@ export function QuoteList({
   const [query, setQuery] = useState("")
   const [filter, setFilter] = useState<Filter>("active")
   const [pendingDelete, setPendingDelete] = useState<Quote | null>(null)
+  const [shareTarget, setShareTarget] = useState<{ quote: Quote; items: QuoteItem[] } | null>(null)
   const [rows, setRows] = useState(quotes)
 
   const visible = rows.filter((quote) => {
@@ -88,7 +89,7 @@ export function QuoteList({
     }
   }
 
-  async function onDownload(quote: Quote) {
+  async function onShare(quote: Quote) {
     const { data: itemRows, error } = await supabase
       .from("quote_items")
       .select("*")
@@ -98,18 +99,7 @@ export function QuoteList({
       toast.error(error.message)
       return
     }
-    try {
-      await downloadQuotePdf({
-        quote,
-        items: (itemRows ?? []).map(mapQuoteItem),
-        businessName,
-        primaryColor: brand.primary_color,
-        logoUrl,
-        template: brand.quote_template,
-      })
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "No se pudo generar el PDF")
-    }
+    setShareTarget({ quote, items: (itemRows ?? []).map(mapQuoteItem) })
   }
 
   async function confirmDelete() {
@@ -205,9 +195,9 @@ export function QuoteList({
                     type="button"
                     variant="outline"
                     className="min-h-11"
-                    onClick={() => void onDownload(quote)}
+                    onClick={() => void onShare(quote)}
                   >
-                    PDF
+                    Compartir
                   </Button>
                   <Button
                     type="button"
@@ -276,9 +266,9 @@ export function QuoteList({
                             <CopyIcon />
                             Duplicar
                           </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => void onDownload(quote)}>
-                            <DownloadIcon />
-                            Descargar PDF
+                          <DropdownMenuItem onClick={() => void onShare(quote)}>
+                            <Share2Icon />
+                            Compartir
                           </DropdownMenuItem>
                           <DropdownMenuItem
                             variant="destructive"
@@ -319,6 +309,21 @@ export function QuoteList({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {shareTarget ? (
+        <QuotePdfShareSheet
+          open
+          onOpenChange={(open) => {
+            if (!open) setShareTarget(null)
+          }}
+          quote={shareTarget.quote}
+          items={shareTarget.items}
+          businessName={businessName}
+          primaryColor={brand.primary_color}
+          logoUrl={logoUrl}
+          template={brand.quote_template}
+        />
+      ) : null}
     </div>
   )
 }

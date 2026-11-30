@@ -79,7 +79,7 @@ export function NewCompanyForm({ userId }: { userId: string }) {
       </div>
       <Button type="submit" disabled={busy}>
         {busy ? <Loader2Icon className="animate-spin" /> : null}
-        Crear negocio
+        Agregar negocio
       </Button>
     </form>
   )

@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { ColorPicker } from "@/components/brand/color-picker"
 import { LogoUploader } from "@/components/brand/logo-uploader"
-import { QuotePreview } from "@/components/pdf/quote-preview"
+import { QuotePdfPreview } from "@/components/pdf/quote-pdf-preview"
 import { TemplatePicker } from "@/components/onboarding/template-picker"
 import { createClient } from "@/lib/supabase/client"
 import { DEFAULT_PRIMARY_COLOR, isHexColor } from "@/lib/brand"
@@ -71,14 +71,24 @@ export function OnboardingWizard({ userId, profileName, initialBrand, initialLog
   const current = STEPS[step - 1]
 
   const previewNode = (
-    <QuotePreview
+    <QuotePdfPreview
       quote={preview.quote}
       items={preview.items}
       businessName={savedName}
       primaryColor={color}
       logoUrl={logoUrl}
       template={template}
-      fluid
+    />
+  )
+  const peekPreview = (
+    <QuotePdfPreview
+      quote={preview.quote}
+      items={preview.items}
+      businessName={savedName}
+      primaryColor={color}
+      logoUrl={logoUrl}
+      template={template}
+      compact
     />
   )
 
@@ -261,7 +271,7 @@ export function OnboardingWizard({ userId, profileName, initialBrand, initialLog
                 onClick={() => setSheetOpen(true)}
               >
                 <span className="sr-only">Ver preview de cotización</span>
-                <div className="max-h-36 w-full overflow-hidden pointer-events-none">{previewNode}</div>
+                <div className="max-h-36 w-full overflow-hidden pointer-events-none">{peekPreview}</div>
               </button>
             )}
           </section>

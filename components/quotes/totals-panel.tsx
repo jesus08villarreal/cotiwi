@@ -8,10 +8,12 @@ export function TotalsPanel({ quote }: { quote: Quote }) {
         <span>Subtotal</span>
         <span className="tabular-nums">{formatMxn(quote.subtotal)}</span>
       </div>
-      <div className="flex justify-between text-muted-foreground">
-        <span>Descuento</span>
-        <span className="tabular-nums">-{formatMxn(quote.discount_amount)}</span>
-      </div>
+      {quote.discount_amount > 0 ? (
+        <div className="flex justify-between text-muted-foreground">
+          <span>Descuento</span>
+          <span className="tabular-nums">-{formatMxn(quote.discount_amount)}</span>
+        </div>
+      ) : null}
       <div className="flex justify-between text-muted-foreground">
         <span>IVA {quote.tax_rate}%</span>
         <span className="tabular-nums">{formatMxn(quote.tax_amount)}</span>

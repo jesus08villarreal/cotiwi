@@ -44,11 +44,14 @@ export function CompanySwitcher({
         <SelectValue />
       </SelectTrigger>
       <SelectContent align="start" className="min-w-48">
-        {companies.map((company) => (
-          <SelectItem key={company.id} value={company.id}>
-            {company.name.trim() || "Sin nombre"}
-          </SelectItem>
-        ))}
+        {companies.map((company) => {
+          const name = company.name.trim() || "Sin nombre"
+          return (
+            <SelectItem key={company.id} value={company.id} label={name}>
+              {name}
+            </SelectItem>
+          )
+        })}
       </SelectContent>
     </Select>
   )

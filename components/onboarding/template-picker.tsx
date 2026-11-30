@@ -89,3 +89,37 @@ export function TemplatePicker({
     </div>
   )
 }
+
+export function TemplateStrip({
+  value,
+  color,
+  onChange,
+}: {
+  value: QuoteTemplateId
+  color: string
+  onChange: (id: QuoteTemplateId) => void
+}) {
+  return (
+    <div className="flex gap-2 overflow-x-auto pb-1">
+      {QUOTE_TEMPLATES.map((item) => {
+        const selected = item.id === value
+        return (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => onChange(item.id)}
+            className={cn(
+              "w-[5.75rem] shrink-0 rounded-xl p-1.5 text-left ring-1 transition-colors",
+              selected ? "bg-white shadow-sm ring-2 ring-teal-700" : "bg-white ring-foreground/10"
+            )}
+          >
+            <div className="h-12 overflow-hidden">
+              <Thumb id={item.id} color={color} />
+            </div>
+            <p className="mt-1 truncate text-[11px] font-medium">{item.name}</p>
+          </button>
+        )
+      })}
+    </div>
+  )
+}

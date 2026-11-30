@@ -6,7 +6,7 @@ import { NewCompanyForm } from "@/components/companies/new-company-form"
 export const instant = false
 
 export const metadata = {
-  title: "Nuevo negocio",
+  title: "Agregar negocio",
 }
 
 async function NewCompanyBody() {
@@ -20,9 +20,9 @@ async function NewCompanyBody() {
     <div className="space-y-6">
       <div>
         <p className="text-xs font-medium uppercase tracking-[0.2em] text-teal-800">Marca</p>
-        <h1 className="text-2xl font-semibold tracking-tight">Nuevo negocio</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Agregar negocio</h1>
         <p className="text-sm text-muted-foreground">
-          Luego puedes subir el logo. Este negocio queda activo al crearlo.
+          Nombre, color y plantilla. El logo lo subes después. Este negocio queda activo.
         </p>
         <Link href="/app/companies" className="mt-2 inline-block text-sm text-teal-800 hover:underline">
           Volver a negocios

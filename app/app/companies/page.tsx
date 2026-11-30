@@ -15,6 +15,15 @@ export const metadata = {
   title: "Negocios",
 }
 
+function AddCompanyLink({ className }: { className?: string }) {
+  return (
+    <Link href="/app/companies/new" className={cn(buttonVariants(), "min-h-11", className)}>
+      <PlusIcon />
+      Agregar negocio
+    </Link>
+  )
+}
+
 async function CompaniesBody() {
   const supabase = await createClient()
   const {
@@ -36,13 +45,10 @@ async function CompaniesBody() {
           <p className="text-xs font-medium uppercase tracking-[0.2em] text-teal-800">Marca</p>
           <h1 className="text-2xl font-semibold tracking-tight">Negocios</h1>
           <p className="text-sm text-muted-foreground">
-            Un usuario, varios negocios. Cambia el activo en el header para cotizar con esa marca.
+            Nombre, logo, color y plantilla de cada negocio. El activo es el que usas al cotizar.
           </p>
         </div>
-        <Link href="/app/companies/new" className={cn(buttonVariants())}>
-          <PlusIcon />
-          Nuevo negocio
-        </Link>
+        <AddCompanyLink className="w-full sm:w-auto" />
       </div>
 
       {rows.length === 0 ? (
@@ -51,13 +57,11 @@ async function CompaniesBody() {
           <div className="px-6 py-16 text-center">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={APP_LOGO_SRC} alt="" className="mx-auto mb-4 size-16 rounded-[14px] shadow-sm" />
-            <h2 className="text-lg font-medium tracking-tight">Crea tu primer negocio</h2>
+            <h2 className="text-lg font-medium tracking-tight">Aún no hay negocios</h2>
             <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
-              Nombre, logo, color, plantilla e IVA. Cada negocio tiene sus propias cotizaciones.
+              Agrega uno con nombre, logo, color y plantilla. Las cotizaciones quedan en ese negocio.
             </p>
-            <Link href="/app/companies/new" className={cn(buttonVariants(), "mt-5")}>
-              Nuevo negocio
-            </Link>
+            <AddCompanyLink className="mt-5" />
           </div>
         </div>
       ) : (

@@ -60,9 +60,7 @@ export function CompanyCard({
               </span>
             ) : null}
           </div>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {templateMeta(template).name} · IVA {Number(brand?.default_tax_rate ?? 16)} %
-          </p>
+          <p className="mt-1 text-sm text-muted-foreground">{templateMeta(template).name}</p>
         </div>
       </div>
       <div className="mt-5 flex flex-wrap gap-2">

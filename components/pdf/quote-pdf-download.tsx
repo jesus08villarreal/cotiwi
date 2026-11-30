@@ -1,63 +1,128 @@
 "use client"
 
 import { useState } from "react"
-import { pdf } from "@react-pdf/renderer"
-import { DownloadIcon, Loader2Icon } from "lucide-react"
+import { DownloadIcon, Loader2Icon, Share2Icon, SendIcon } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
-import { QuotePdfDocument } from "@/components/pdf/quote-pdf-document"
-import { logoToDataUrl } from "@/lib/logo-data"
-import { quotePdfFilename } from "@/lib/slug"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { markPdfDownloaded } from "@/lib/getting-started"
-import { APP_LOGO_PNG } from "@/lib/product"
-import { parseQuoteTemplate } from "@/lib/quotes/templates"
+import {
+  saveQuotePdf,
+  sendQuotePdf,
+  type QuotePdfInput,
+} from "@/components/pdf/quote-pdf-file"
 import type { Quote, QuoteItem, QuoteTemplateId } from "@/lib/quotes/types"
 
-type Props = {
+export type { QuotePdfInput }
+
+export async function downloadQuotePdf(input: QuotePdfInput) {
+  await saveQuotePdf(input)
+  markPdfDownloaded()
+}
+
+type ShareFields = {
   quote: Quote
   items: QuoteItem[]
   businessName: string
   primaryColor: string
   logoUrl: string | null
   template?: QuoteTemplateId | string | null
+}
+
+type ButtonProps = {
   variant?: "default" | "outline" | "ghost"
   size?: "default" | "sm" | "lg" | "icon"
   className?: string
   label?: string
 }
 
-export async function downloadQuotePdf(input: {
-  quote: Quote
-  items: QuoteItem[]
-  businessName: string
-  primaryColor: string
-  logoUrl: string | null
-  template?: QuoteTemplateId | string | null
+export function QuotePdfShareSheet({
+  open,
+  onOpenChange,
+  quote,
+  items,
+  businessName,
+  primaryColor,
+  logoUrl,
+  template,
+}: ShareFields & {
+  open: boolean
+  onOpenChange: (open: boolean) => void
 }) {
-  const logoSrc = await logoToDataUrl(input.logoUrl)
-  const appLogoSrc = await logoToDataUrl(`${window.location.origin}${APP_LOGO_PNG}`)
-  const blob = await pdf(
-    <QuotePdfDocument
-      quote={input.quote}
-      items={input.items}
-      businessName={input.businessName}
-      primaryColor={input.primaryColor}
-      logoSrc={logoSrc}
-      appLogoSrc={appLogoSrc}
-      template={parseQuoteTemplate(input.template)}
-    />
-  ).toBlob()
+  const [busy, setBusy] = useState<"save" | "send" | null>(null)
+  const input: QuotePdfInput = { quote, items, businessName, primaryColor, logoUrl, template }
 
-  const url = URL.createObjectURL(blob)
-  const anchor = document.createElement("a")
-  anchor.href = url
-  anchor.download = quotePdfFilename(input.quote.number, input.quote.client_name)
-  anchor.click()
-  URL.revokeObjectURL(url)
-  markPdfDownloaded()
+  async function onSave() {
+    setBusy("save")
+    try {
+      await downloadQuotePdf(input)
+      onOpenChange(false)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "No se pudo guardar el PDF")
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  async function onSend() {
+    setBusy("send")
+    try {
+      const result = await sendQuotePdf(input)
+      markPdfDownloaded()
+      if (result === "whatsapp") {
+        toast.success("Abriendo WhatsApp. Si no se adjunta el PDF, pulsa Guardar.")
+      }
+      onOpenChange(false)
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") return
+      toast.error(error instanceof Error ? error.message : "No se pudo enviar")
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Compartir {quote.number}</DialogTitle>
+          <DialogDescription>
+            Guarda el PDF en tu dispositivo o envíalo por WhatsApp y otras apps.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="grid gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-11 w-full"
+            disabled={Boolean(busy)}
+            onClick={() => void onSave()}
+          >
+            {busy === "save" ? <Loader2Icon className="animate-spin" /> : <DownloadIcon />}
+            Guardar
+          </Button>
+          <Button
+            type="button"
+            className="min-h-11 w-full"
+            disabled={Boolean(busy)}
+            onClick={() => void onSend()}
+          >
+            {busy === "send" ? <Loader2Icon className="animate-spin" /> : <SendIcon />}
+            Enviar
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
 }
 
-export function QuotePdfDownload({
+export function QuotePdfShare({
   quote,
   items,
   businessName,
@@ -67,25 +132,31 @@ export function QuotePdfDownload({
   variant = "outline",
   size = "default",
   className,
-  label = "Descargar PDF",
-}: Props) {
-  const [busy, setBusy] = useState(false)
-
-  async function onClick() {
-    setBusy(true)
-    try {
-      await downloadQuotePdf({ quote, items, businessName, primaryColor, logoUrl, template })
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "No se pudo generar el PDF")
-    } finally {
-      setBusy(false)
-    }
-  }
+  label = "Compartir",
+}: ShareFields & ButtonProps) {
+  const [open, setOpen] = useState(false)
 
   return (
-    <Button type="button" variant={variant} size={size} className={className} onClick={onClick} disabled={busy}>
-      {busy ? <Loader2Icon className="animate-spin" /> : <DownloadIcon />}
-      {label}
-    </Button>
+    <>
+      <Button type="button" variant={variant} size={size} className={className} onClick={() => setOpen(true)}>
+        <Share2Icon />
+        {label}
+      </Button>
+      <QuotePdfShareSheet
+        open={open}
+        onOpenChange={setOpen}
+        quote={quote}
+        items={items}
+        businessName={businessName}
+        primaryColor={primaryColor}
+        logoUrl={logoUrl}
+        template={template}
+      />
+    </>
   )
+}
+
+/** @deprecated Use QuotePdfShare. Kept so existing imports keep working. */
+export function QuotePdfDownload(props: ShareFields & ButtonProps) {
+  return <QuotePdfShare {...props} />
 }

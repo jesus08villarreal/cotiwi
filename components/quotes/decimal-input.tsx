@@ -1,0 +1,50 @@
+"use client"
+
+import { useEffect, useState, type ComponentProps } from "react"
+import { Input } from "@/components/ui/input"
+import { isDecimalTyping, parseDecimalInput } from "@/lib/quotes/decimal"
+
+type Props = Omit<ComponentProps<typeof Input>, "value" | "onChange" | "type" | "inputMode"> & {
+  value: number
+  onCommit: (value: number) => void
+  blankWhenZero?: boolean
+}
+
+export function DecimalInput({ value, onCommit, blankWhenZero = false, onBlur, onFocus, ...props }: Props) {
+  const display = blankWhenZero && value === 0 ? "" : String(value)
+  const [text, setText] = useState(display)
+  const [focused, setFocused] = useState(false)
+
+  useEffect(() => {
+    if (!focused) setText(blankWhenZero && value === 0 ? "" : String(value))
+  }, [value, focused, blankWhenZero])
+
+  return (
+    <Input
+      {...props}
+      inputMode="decimal"
+      autoComplete="off"
+      value={text}
+      onFocus={(event) => {
+        setFocused(true)
+        onFocus?.(event)
+      }}
+      onChange={(event) => {
+        const next = event.target.value
+        if (!isDecimalTyping(next)) return
+        const normalized = next.replace(/,/g, ".")
+        setText(normalized)
+        const parsed = parseDecimalInput(normalized)
+        if (parsed !== null) onCommit(parsed)
+      }}
+      onBlur={(event) => {
+        setFocused(false)
+        const parsed = parseDecimalInput(text)
+        const n = parsed ?? 0
+        onCommit(n)
+        setText(blankWhenZero && n === 0 ? "" : String(n))
+        onBlur?.(event)
+      }}
+    />
+  )
+}

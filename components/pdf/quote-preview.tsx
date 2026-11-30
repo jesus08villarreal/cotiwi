@@ -44,6 +44,42 @@ function BrandMark({
   )
 }
 
+function ItemsStack({
+  items,
+  template,
+}: {
+  items: QuoteItem[]
+  template: QuoteTemplateId
+}) {
+  if (items.length === 0) {
+    return <p className="py-2 text-slate-400">Sin ítems</p>
+  }
+  return (
+    <div className="space-y-2">
+      {items.map((item) => (
+        <div
+          key={item.id}
+          className={cn(
+            "flex items-start justify-between gap-3 border-b border-slate-100 py-2",
+            template === "editorial" && "border-dotted border-slate-300"
+          )}
+        >
+          <div className="min-w-0">
+            <p className={cn("font-medium", template === "editorial" && "font-[Times,Times_New_Roman,serif]")}>
+              {item.concept || "—"}
+            </p>
+            {item.description ? <p className="text-slate-500">{item.description}</p> : null}
+            <p className="text-slate-400">
+              {item.quantity} × {formatMxn(item.unit_price)}
+            </p>
+          </div>
+          <p className="shrink-0 tabular-nums">{formatMxn(item.line_total)}</p>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 function ItemsTable({
   items,
   template,
@@ -56,8 +92,8 @@ function ItemsTable({
   const head =
     template === "minimal"
       ? "border-b text-[9px] uppercase tracking-[0.18em] text-slate-500"
-      : template === "editorial"
-        ? "border-b border-slate-300 text-[9px] font-serif uppercase tracking-[0.22em] text-slate-700"
+        : template === "editorial"
+        ? "border-b border-slate-300 text-[9px] font-[Times,Times_New_Roman,serif] uppercase tracking-[0.22em] text-slate-700"
         : template === "bold"
           ? "text-[9px] font-bold uppercase tracking-wide text-white"
           : "text-[9px] font-medium uppercase tracking-wide text-white"
@@ -93,7 +129,7 @@ function ItemsTable({
         ) : (
           items.map((item, index) => (
             <tr key={item.id} className={row(index)}>
-              <td className={cn("px-2 py-1.5 font-medium", template === "editorial" && "font-serif")}>
+              <td className={cn("px-2 py-1.5 font-medium", template === "editorial" && "font-[Times,Times_New_Roman,serif]")}>
                 {item.concept || "—"}
               </td>
               <td className="px-2 py-1.5 text-slate-500">{item.description}</td>
@@ -163,10 +199,10 @@ export function QuotePreview({
   const sorted = printableItems(items).sort((a, b) => a.position - b.position)
   const sheet =
     kind === "editorial"
-      ? "font-serif"
+      ? "font-[Times,Times_New_Roman,serif]"
       : kind === "minimal"
-        ? "font-sans tracking-tight"
-        : "font-sans"
+        ? "font-[Helvetica,Arial,sans-serif] tracking-tight"
+        : "font-[Helvetica,Arial,sans-serif]"
 
   return (
     <article
@@ -183,12 +219,17 @@ export function QuotePreview({
       ) : null}
 
       {quote.status === "draft" ? (
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden">
+        <div
+          className="pointer-events-none absolute inset-x-8 overflow-hidden"
+          style={{ top: "38%" }}
+        >
           <span
             className={cn(
-              "rotate-[-28deg] font-bold tracking-[0.35em] text-slate-400/25",
-              kind === "bold" ? "text-6xl md:text-7xl" : "text-5xl md:text-6xl",
-              kind === "editorial" && "font-serif tracking-[0.2em]"
+              "block rotate-[-28deg] text-center font-bold tracking-[0.35em] text-slate-400/[0.18]",
+              kind === "bold" ? "text-6xl" : "text-5xl",
+              kind === "editorial"
+                ? "font-[Times,Times_New_Roman,serif] tracking-[0.2em]"
+                : "font-[Helvetica,Arial,sans-serif]"
             )}
           >
             BORRADOR
@@ -198,7 +239,8 @@ export function QuotePreview({
 
       <div
         className={cn(
-          "relative space-y-4 text-[11px] sm:text-xs",
+          "relative space-y-4",
+          fluid ? "text-sm" : "text-[11px] sm:text-xs",
           kind === "minimal" ? "p-8 sm:p-10" : "p-6 sm:p-8",
           kind === "editorial" && "pl-8 sm:pl-10"
         )}
@@ -282,12 +324,17 @@ export function QuotePreview({
           </div>
         </div>
 
-        <ItemsTable items={sorted} template={kind} color={color} />
+        <div className="sm:hidden">
+          <ItemsStack items={sorted} template={kind} />
+        </div>
+        <div className="hidden sm:block">
+          <ItemsTable items={sorted} template={kind} color={color} />
+        </div>
         <Totals quote={quote} template={kind} color={color} />
 
         {quote.notes ? (
           <div>
-            <p className={cn("font-semibold", kind === "editorial" && "font-serif")}>Notas y condiciones</p>
+            <p className={cn("font-semibold", kind === "editorial" && "font-[Times,Times_New_Roman,serif]")}>Notas y condiciones</p>
             <p className="whitespace-pre-wrap text-slate-600">{quote.notes}</p>
           </div>
         ) : null}

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { ArchiveIcon, CheckIcon, CopyIcon, MoreHorizontalIcon, SaveIcon } from "lucide-react"
+import { ArchiveIcon, CheckIcon, ChevronDownIcon, CopyIcon, MoreHorizontalIcon, SaveIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -27,8 +27,10 @@ import { ClientFields } from "@/components/quotes/client-fields"
 import { ItemsTable } from "@/components/quotes/items-table"
 import { TotalsPanel } from "@/components/quotes/totals-panel"
 import { AiSuggestButton } from "@/components/quotes/ai-suggest-button"
-import { QuotePreview } from "@/components/pdf/quote-preview"
-import { QuotePdfDownload } from "@/components/pdf/quote-pdf-download"
+import { DecimalInput } from "@/components/quotes/decimal-input"
+import { QuotePdfPreview } from "@/components/pdf/quote-pdf-preview"
+import { QuotePdfShare } from "@/components/pdf/quote-pdf-download"
+import { TemplateStrip } from "@/components/onboarding/template-picker"
 import { createClient } from "@/lib/supabase/client"
 import { calculateTotals, canMarkFinal, lineTotal } from "@/lib/quotes/calculations"
 import { duplicateQuote } from "@/lib/quotes/duplicate"
@@ -43,6 +45,8 @@ import type {
 } from "@/lib/quotes/types"
 
 type SaveState = "idle" | "saving" | "saved" | "error"
+
+const TAX_PRESETS = [0, 8, 16]
 
 type Props = {
   initialQuote: Quote
@@ -59,7 +63,7 @@ export function QuoteEditor({
   businessName,
   primaryColor,
   logoUrl,
-  template = "classic",
+  template: initialTemplate = "classic",
 }: Props) {
   const router = useRouter()
   const supabase = useMemo(() => createClient(), [])
@@ -67,12 +71,15 @@ export function QuoteEditor({
   const [items, setItems] = useState(initialItems)
   const [saveState, setSaveState] = useState<SaveState>("saved")
   const [tab, setTab] = useState("edit")
+  const [template, setTemplate] = useState<QuoteTemplateId>(initialTemplate)
+  const [aiOpen, setAiOpen] = useState(() => Boolean(initialQuote.ai_brief?.trim()))
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const saving = useRef(false)
-  const pending = useRef(false)
   const quoteRef = useRef(quote)
   const itemsRef = useRef(items)
-  const persistRef = useRef<() => Promise<void>>(async () => {})
+  const saveStateRef = useRef<SaveState>("saved")
+  const persistLock = useRef(Promise.resolve())
+  const persistRef = useRef<() => Promise<boolean>>(async () => true)
 
   useEffect(() => {
     quoteRef.current = quote
@@ -87,94 +94,109 @@ export function QuoteEditor({
 
   const liveQuote = useMemo(() => ({ ...quote, ...totals }), [quote, totals])
 
-  const persist = useCallback(async () => {
-    if (saving.current) {
-      pending.current = true
-      return
-    }
-    saving.current = true
-    setSaveState("saving")
-    const currentQuote = quoteRef.current
-    const currentItems = itemsRef.current
-    const nextTotals = calculateTotals(
-      currentItems,
-      currentQuote.discount_type,
-      currentQuote.discount_value,
-      currentQuote.tax_rate
-    )
+  const persist = useCallback(async (): Promise<boolean> => {
+    const run = async () => {
+      saving.current = true
+      saveStateRef.current = "saving"
+      setSaveState("saving")
+      const currentQuote = quoteRef.current
+      const currentItems = itemsRef.current
+      const nextTotals = calculateTotals(
+        currentItems,
+        currentQuote.discount_type,
+        currentQuote.discount_value,
+        currentQuote.tax_rate
+      )
 
-    const { error: quoteError } = await supabase
-      .from("quotes")
-      .update({
-        client_name: currentQuote.client_name,
-        client_email: currentQuote.client_email,
-        client_company: currentQuote.client_company,
-        notes: currentQuote.notes,
-        valid_until: currentQuote.valid_until,
-        tax_rate: currentQuote.tax_rate,
-        discount_type: currentQuote.discount_type,
-        discount_value: currentQuote.discount_value,
-        status: currentQuote.status,
-        ai_brief: currentQuote.ai_brief,
-        subtotal: nextTotals.subtotal,
-        discount_amount: nextTotals.discount_amount,
-        tax_amount: nextTotals.tax_amount,
-        total: nextTotals.total,
-      })
-      .eq("id", currentQuote.id)
+      const { error: quoteError } = await supabase
+        .from("quotes")
+        .update({
+          client_name: currentQuote.client_name,
+          client_email: currentQuote.client_email,
+          client_company: currentQuote.client_company,
+          notes: currentQuote.notes,
+          valid_until: currentQuote.valid_until,
+          tax_rate: currentQuote.tax_rate,
+          discount_type: currentQuote.discount_type,
+          discount_value: currentQuote.discount_value,
+          status: currentQuote.status,
+          ai_brief: currentQuote.ai_brief,
+          subtotal: nextTotals.subtotal,
+          discount_amount: nextTotals.discount_amount,
+          tax_amount: nextTotals.tax_amount,
+          total: nextTotals.total,
+        })
+        .eq("id", currentQuote.id)
 
-    if (quoteError) {
-      saving.current = false
-      setSaveState("error")
-      toast.error("No se pudo guardar la cotización")
-      return
-    }
-
-    const payload = currentItems.map((item, index) => ({
-      id: item.id,
-      quote_id: currentQuote.id,
-      position: index,
-      concept: item.concept,
-      description: item.description,
-      quantity: item.quantity,
-      unit_price: item.unit_price,
-      line_total: lineTotal(item.quantity, item.unit_price),
-    }))
-
-    if (payload.length > 0) {
-      const { error: upsertError } = await supabase.from("quote_items").upsert(payload)
-      if (upsertError) {
+      if (quoteError) {
         saving.current = false
+        saveStateRef.current = "error"
         setSaveState("error")
-        toast.error("No se pudieron guardar los ítems")
-        return
+        toast.error("No se pudo guardar la cotización")
+        return false
       }
+
+      const payload = currentItems.map((item, index) => ({
+        id: item.id,
+        quote_id: currentQuote.id,
+        position: index,
+        concept: item.concept,
+        description: item.description,
+        quantity: item.quantity,
+        unit_price: item.unit_price,
+        line_total: lineTotal(item.quantity, item.unit_price),
+      }))
+
+      if (payload.length > 0) {
+        const { error: upsertError } = await supabase.from("quote_items").upsert(payload)
+        if (upsertError) {
+          saving.current = false
+          saveStateRef.current = "error"
+          setSaveState("error")
+          toast.error("No se pudieron guardar los ítems")
+          return false
+        }
+      }
+
+      const { data: existing } = await supabase
+        .from("quote_items")
+        .select("id")
+        .eq("quote_id", currentQuote.id)
+
+      const keep = new Set(payload.map((item) => item.id))
+      const toDelete = (existing ?? []).map((row) => row.id).filter((id) => !keep.has(id))
+      if (toDelete.length > 0) {
+        await supabase.from("quote_items").delete().in("id", toDelete)
+      }
+
+      saving.current = false
+      saveStateRef.current = "saved"
+      setSaveState("saved")
+      return true
     }
 
-    const { data: existing } = await supabase
-      .from("quote_items")
-      .select("id")
-      .eq("quote_id", currentQuote.id)
-
-    const keep = new Set(payload.map((item) => item.id))
-    const toDelete = (existing ?? []).map((row) => row.id).filter((id) => !keep.has(id))
-    if (toDelete.length > 0) {
-      await supabase.from("quote_items").delete().in("id", toDelete)
-    }
-
-    saving.current = false
-    setSaveState("saved")
-    if (pending.current) {
-      pending.current = false
-      void persistRef.current()
-    }
+    const queued = persistLock.current.then(run, run)
+    persistLock.current = queued.then(
+      () => undefined,
+      () => undefined
+    )
+    return queued
   }, [supabase])
 
   useEffect(() => {
     persistRef.current = persist
   }, [persist])
 
+  const flushSave = useCallback(async () => {
+    if (timer.current) {
+      clearTimeout(timer.current)
+      timer.current = null
+    }
+    return persistRef.current()
+  }, [])
+
   function scheduleSave() {
+    saveStateRef.current = "idle"
     setSaveState("idle")
     if (timer.current) clearTimeout(timer.current)
     timer.current = setTimeout(() => {
@@ -183,19 +205,24 @@ export function QuoteEditor({
   }
 
   function patchQuote(patch: Partial<Quote>) {
-    setQuote((current) => ({ ...current, ...patch }))
+    setQuote((current) => {
+      const next = { ...current, ...patch }
+      quoteRef.current = next
+      return next
+    })
     scheduleSave()
   }
 
   function replaceItems(next: QuoteItem[]) {
     const withQuoteId = next.map((item) => ({ ...item, quote_id: quote.id }))
+    itemsRef.current = withQuoteId
     setItems(withQuoteId)
     scheduleSave()
   }
 
   function applySuggestions(suggested: SuggestedItem[]) {
     const now = new Date().toISOString()
-    const start = items.length
+    const start = itemsRef.current.length
     const extra: QuoteItem[] = suggested.map((item, index) => ({
       id: crypto.randomUUID(),
       quote_id: quote.id,
@@ -208,37 +235,96 @@ export function QuoteEditor({
       created_at: now,
       updated_at: now,
     }))
-    replaceItems([...items, ...extra])
+    replaceItems([...itemsRef.current, ...extra])
+    setAiOpen(false)
+  }
+
+  function requestStatus(status: QuoteStatus) {
+    if (status === "final") {
+      void markFinal()
+      return
+    }
+    patchQuote({ status })
   }
 
   async function markFinal() {
-    if (!canMarkFinal(quote.client_name, items)) {
+    if (!canMarkFinal(quoteRef.current.client_name, itemsRef.current)) {
       toast.error("Para marcar como final, agrega el cliente y al menos un ítem con importe.")
       return
     }
-    patchQuote({ status: "final" })
-    toast.success("Cotización marcada como final")
+    setQuote((current) => {
+      const next = { ...current, status: "final" as const }
+      quoteRef.current = next
+      return next
+    })
+    const ok = await flushSave()
+    if (ok) toast.success("Cotización marcada como final")
   }
 
   async function onDuplicate() {
+    const ok = await flushSave()
+    if (!ok) return
     const {
       data: { user },
     } = await supabase.auth.getUser()
     if (!user) return
     try {
-      const copy = await duplicateQuote(supabase, liveQuote, items, user.id)
-      toast.success(`Duplicada como ${copy.number}`)
+      const copy = await duplicateQuote(supabase, quoteRef.current, itemsRef.current, user.id)
+      toast.success(`Duplicada como ${copy.number}. La copia es borrador.`)
       router.push(`/app/quotes/${copy.id}`)
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "No se pudo duplicar")
     }
   }
 
-  useEffect(() => {
-    return () => {
-      if (timer.current) clearTimeout(timer.current)
+  async function onTemplate(id: QuoteTemplateId) {
+    setTemplate(id)
+    const { error } = await supabase
+      .from("brand_settings")
+      .update({ quote_template: id })
+      .eq("company_id", quote.company_id)
+    if (error) {
+      toast.error("No se pudo guardar la plantilla")
+      return
     }
-  }, [])
+  }
+
+  useEffect(() => {
+    function flush() {
+      if (timer.current) {
+        clearTimeout(timer.current)
+        timer.current = null
+      }
+      void persistRef.current()
+    }
+    function onVisibility() {
+      if (document.visibilityState === "hidden") flush()
+    }
+    function onBeforeUnload(event: BeforeUnloadEvent) {
+      if (saveStateRef.current === "idle" || saveStateRef.current === "saving") {
+        flush()
+        event.preventDefault()
+        event.returnValue = ""
+      }
+    }
+    function onKey(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
+        event.preventDefault()
+        void flushSave()
+      }
+    }
+    document.addEventListener("visibilitychange", onVisibility)
+    window.addEventListener("pagehide", flush)
+    window.addEventListener("beforeunload", onBeforeUnload)
+    window.addEventListener("keydown", onKey)
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility)
+      window.removeEventListener("pagehide", flush)
+      window.removeEventListener("beforeunload", onBeforeUnload)
+      window.removeEventListener("keydown", onKey)
+      flush()
+    }
+  }, [flushSave])
 
   const saveLabel =
     saveState === "saving"
@@ -253,67 +339,81 @@ export function QuoteEditor({
     <div className="space-y-6">
       <ClientFields quote={quote} onChange={patchQuote} />
 
-      <div className="space-y-1.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <Label htmlFor="ai_brief">Describe el trabajo</Label>
-          <AiSuggestButton brief={quote.ai_brief ?? ""} quoteId={quote.id} onItems={applySuggestions} />
-        </div>
-        <Textarea
-          id="ai_brief"
-          value={quote.ai_brief ?? ""}
-          onChange={(event) => patchQuote({ ai_brief: event.target.value })}
-          placeholder="Landing page + identidad visual para cafetería en CDMX, incluye 3 revisiones"
-          rows={3}
-        />
-      </div>
-
       <ItemsTable items={items} onChange={replaceItems} />
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="space-y-3">
         <div className="space-y-1.5">
-          <Label htmlFor="tax_rate">IVA %</Label>
-          <Input
-            id="tax_rate"
-            type="number"
-            min={0}
-            max={100}
-            step="0.01"
-            value={quote.tax_rate}
-            onChange={(event) => patchQuote({ tax_rate: Number(event.target.value) || 0 })}
-          />
+          <Label>IVA</Label>
+          <div className="flex flex-wrap items-center gap-2">
+            {TAX_PRESETS.map((rate) => (
+              <Button
+                key={rate}
+                type="button"
+                variant={quote.tax_rate === rate ? "default" : "outline"}
+                className="min-h-11"
+                onClick={() => patchQuote({ tax_rate: rate })}
+              >
+                {rate}%
+              </Button>
+            ))}
+            <DecimalInput
+              className="w-24"
+              value={quote.tax_rate}
+              onCommit={(tax_rate) => patchQuote({ tax_rate })}
+              aria-label="IVA %"
+            />
+          </div>
+          <p className="text-xs text-muted-foreground">México: 16 % de IVA por defecto.</p>
         </div>
-        <div className="space-y-1.5">
-          <Label>Descuento</Label>
-          <Select
-            value={quote.discount_type}
-            onValueChange={(value) => {
-              if (value) patchQuote({ discount_type: value as DiscountType })
-            }}
+
+        {quote.discount_type === "none" ? (
+          <Button
+            type="button"
+            variant="ghost"
+            className="px-0 text-teal-800"
+            onClick={() => patchQuote({ discount_type: "percent", discount_value: 0 })}
           >
-            <SelectTrigger className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="none">Ninguno</SelectItem>
-              <SelectItem value="percent">Porcentaje</SelectItem>
-              <SelectItem value="amount">Monto MXN</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="discount_value">Valor del descuento</Label>
-          <Input
-            id="discount_value"
-            type="number"
-            min={0}
-            step="0.01"
-            disabled={quote.discount_type === "none"}
-            value={quote.discount_value}
-            onChange={(event) =>
-              patchQuote({ discount_value: Number(event.target.value) || 0 })
-            }
-          />
-        </div>
+            Aplicar descuento
+          </Button>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label>Descuento</Label>
+              <Select
+                value={quote.discount_type}
+                onValueChange={(value) => {
+                  if (!value) return
+                  const next = value as DiscountType
+                  if (next === "none") {
+                    patchQuote({ discount_type: "none", discount_value: 0 })
+                    return
+                  }
+                  patchQuote({ discount_type: next })
+                }}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="percent">Porcentaje (%)</SelectItem>
+                  <SelectItem value="amount">Monto (MXN)</SelectItem>
+                  <SelectItem value="none">Quitar descuento</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="discount_value">
+                {quote.discount_type === "amount" ? "Monto (MXN)" : "Porcentaje (%)"}
+              </Label>
+              <DecimalInput
+                id="discount_value"
+                blankWhenZero
+                value={quote.discount_value}
+                onCommit={(discount_value) => patchQuote({ discount_value })}
+              />
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
@@ -339,11 +439,40 @@ export function QuoteEditor({
       </div>
 
       <TotalsPanel quote={liveQuote} />
+
+      <div className="rounded-2xl bg-white ring-1 ring-foreground/10">
+        <button
+          type="button"
+          className="flex min-h-11 w-full items-center justify-between gap-2 px-4 py-3 text-left text-sm font-medium"
+          onClick={() => setAiOpen((open) => !open)}
+          aria-expanded={aiOpen}
+        >
+          Sugerir desglose con IA
+          <ChevronDownIcon className={aiOpen ? "rotate-180" : undefined} />
+        </button>
+        {aiOpen ? (
+          <div className="space-y-2 border-t px-4 py-3">
+            <Label htmlFor="ai_brief">Describe el trabajo</Label>
+            <Textarea
+              id="ai_brief"
+              value={quote.ai_brief ?? ""}
+              onChange={(event) => patchQuote({ ai_brief: event.target.value })}
+              placeholder="Landing page + identidad visual para cafetería en CDMX, incluye 3 revisiones"
+              rows={3}
+            />
+            <AiSuggestButton
+              brief={quote.ai_brief ?? ""}
+              quoteId={quote.id}
+              onItems={applySuggestions}
+            />
+          </div>
+        ) : null}
+      </div>
     </div>
   )
 
   const preview = (
-    <QuotePreview
+    <QuotePdfPreview
       quote={liveQuote}
       items={items}
       businessName={businessName}
@@ -367,36 +496,36 @@ export function QuoteEditor({
           </div>
 
           <div className="hidden flex-wrap items-center gap-2 lg:flex">
-          <Select
-            value={quote.status}
-            onValueChange={(value) => {
-              if (value) patchQuote({ status: value as QuoteStatus })
-            }}
-          >
-            <SelectTrigger className="h-11 w-36">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {(["draft", "final", "archived"] as QuoteStatus[]).map((status) => (
-                <SelectItem key={status} value={status}>
-                  {STATUS_LABEL[status]}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          {quote.status !== "final" ? (
-            <Button type="button" variant="secondary" onClick={markFinal}>
-              Marcar como final
+            <Select
+              value={quote.status}
+              onValueChange={(value) => {
+                if (value) requestStatus(value as QuoteStatus)
+              }}
+            >
+              <SelectTrigger className="h-11 w-36">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {(["draft", "final", "archived"] as QuoteStatus[]).map((status) => (
+                  <SelectItem key={status} value={status}>
+                    {STATUS_LABEL[status]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {quote.status !== "final" ? (
+              <Button type="button" variant="secondary" onClick={() => void markFinal()}>
+                Marcar como final
+              </Button>
+            ) : null}
+            <Button type="button" variant="outline" onClick={() => void onDuplicate()}>
+              <CopyIcon />
+              Duplicar
             </Button>
-          ) : null}
-          <Button type="button" variant="outline" onClick={onDuplicate}>
-            <CopyIcon />
-            Duplicar
-          </Button>
-          <Button type="button" onClick={() => void persist()}>
-            Guardar
-          </Button>
-            <QuotePdfDownload
+            <Button type="button" onClick={() => void flushSave()}>
+              Guardar
+            </Button>
+            <QuotePdfShare
               quote={liveQuote}
               items={items}
               businessName={businessName}
@@ -437,7 +566,7 @@ export function QuoteEditor({
             type="button"
             size="icon"
             className="size-11"
-            onClick={() => void persist()}
+            onClick={() => void flushSave()}
             aria-label="Guardar"
           >
             <SaveIcon />
@@ -455,20 +584,23 @@ export function QuoteEditor({
                   Marcar como final
                 </DropdownMenuItem>
               ) : null}
-              <DropdownMenuItem onClick={() => patchQuote({ status: "draft" })}>
-                Borrador
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => patchQuote({ status: "archived" })}>
+              <DropdownMenuItem onClick={() => requestStatus("draft")}>Borrador</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => requestStatus("archived")}>
                 <ArchiveIcon />
                 Archivar
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => void persist()}>
+              <DropdownMenuItem onClick={() => void flushSave()}>
                 <SaveIcon />
                 Guardar ahora
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
+      </div>
+
+      <div className="space-y-1.5">
+        <Label>Plantilla</Label>
+        <TemplateStrip value={template} color={primaryColor} onChange={(id) => void onTemplate(id)} />
       </div>
 
       <div className="hidden gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(320px,420px)]">
@@ -495,7 +627,7 @@ export function QuoteEditor({
           </TabsContent>
         </Tabs>
         <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-white p-3 lg:hidden">
-          <QuotePdfDownload
+          <QuotePdfShare
             quote={liveQuote}
             items={items}
             businessName={businessName}

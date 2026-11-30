@@ -3,6 +3,7 @@
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon, Trash2Icon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { DecimalInput } from "@/components/quotes/decimal-input"
 import { formatMxn } from "@/lib/money"
 import { lineTotal } from "@/lib/quotes/calculations"
 import type { QuoteItem } from "@/lib/quotes/types"
@@ -83,11 +84,11 @@ export function ItemsTable({ items, onChange }: Props) {
 
       {sorted.length === 0 ? (
         <p className="rounded-2xl bg-white px-4 py-8 text-center text-sm text-muted-foreground ring-1 ring-foreground/10">
-          Aún no hay ítems. Pulsa Ítem para agregar el primero.
+          Agrega el primer concepto o sugiere un desglose.
         </p>
       ) : null}
 
-      <div className={sorted.length === 0 ? "hidden" : "space-y-3 md:hidden"}>
+      <div className={sorted.length === 0 ? "hidden" : "space-y-3 lg:hidden"}>
         {sorted.map((item, index) => (
           <article key={item.id} className="space-y-2 rounded-2xl bg-white p-3 ring-1 ring-foreground/10">
             <Input
@@ -103,24 +104,27 @@ export function ItemsTable({ items, onChange }: Props) {
               placeholder="Detalle"
             />
             <div className="grid grid-cols-2 gap-2">
-              <Input
-                type="number"
-                min={0}
-                step="0.01"
-                value={item.quantity}
-                onChange={(event) => patch(item.id, { quantity: Number(event.target.value) || 0 })}
-                onKeyDown={onKeyDown}
-                aria-label="Cantidad"
-              />
-              <Input
-                type="number"
-                min={0}
-                step="0.01"
-                value={item.unit_price}
-                onChange={(event) => patch(item.id, { unit_price: Number(event.target.value) || 0 })}
-                onKeyDown={onKeyDown}
-                aria-label="Precio unitario"
-              />
+              <div className="space-y-1">
+                <p className="text-xs text-muted-foreground">Cant.</p>
+                <DecimalInput
+                  min={0}
+                  value={item.quantity}
+                  onCommit={(quantity) => patch(item.id, { quantity })}
+                  onKeyDown={onKeyDown}
+                  aria-label="Cantidad"
+                />
+              </div>
+              <div className="space-y-1">
+                <p className="text-xs text-muted-foreground">P. unitario</p>
+                <DecimalInput
+                  min={0}
+                  blankWhenZero
+                  value={item.unit_price}
+                  onCommit={(unit_price) => patch(item.id, { unit_price })}
+                  onKeyDown={onKeyDown}
+                  aria-label="Precio unitario"
+                />
+              </div>
             </div>
             <div className="flex items-center justify-between gap-2">
               <p className="text-sm font-medium tabular-nums">{formatMxn(item.line_total)}</p>
@@ -163,16 +167,20 @@ export function ItemsTable({ items, onChange }: Props) {
         ))}
       </div>
 
-      <div className={sorted.length === 0 ? "hidden" : "hidden overflow-x-auto rounded-xl ring-1 ring-foreground/10 md:block"}>
-        <table className="w-full min-w-[720px] text-sm">
+      <div
+        className={
+          sorted.length === 0 ? "hidden" : "hidden overflow-hidden rounded-xl ring-1 ring-foreground/10 lg:block"
+        }
+      >
+        <table className="w-full table-fixed text-sm">
           <thead className="bg-slate-50 text-left text-xs text-muted-foreground">
             <tr>
               <th className="w-10 px-2 py-2 font-medium" />
               <th className="px-2 py-2 font-medium">Concepto</th>
               <th className="px-2 py-2 font-medium">Descripción</th>
-              <th className="w-24 px-2 py-2 font-medium">Cant.</th>
-              <th className="w-32 px-2 py-2 font-medium">P. unitario</th>
-              <th className="w-28 px-2 py-2 text-right font-medium">Importe</th>
+              <th className="w-[4.5rem] px-2 py-2 font-medium">Cant.</th>
+              <th className="w-24 px-2 py-2 font-medium">P. unitario</th>
+              <th className="w-24 px-2 py-2 text-right font-medium">Importe</th>
               <th className="w-10 px-2 py-2" />
             </tr>
           </thead>
@@ -222,27 +230,22 @@ export function ItemsTable({ items, onChange }: Props) {
                   />
                 </td>
                 <td className="px-1 py-1">
-                  <Input
-                    type="number"
+                  <DecimalInput
                     min={0}
-                    step="0.01"
                     value={item.quantity}
-                    onChange={(event) =>
-                      patch(item.id, { quantity: Number(event.target.value) || 0 })
-                    }
+                    onCommit={(quantity) => patch(item.id, { quantity })}
                     onKeyDown={onKeyDown}
+                    aria-label="Cantidad"
                   />
                 </td>
                 <td className="px-1 py-1">
-                  <Input
-                    type="number"
+                  <DecimalInput
                     min={0}
-                    step="0.01"
+                    blankWhenZero
                     value={item.unit_price}
-                    onChange={(event) =>
-                      patch(item.id, { unit_price: Number(event.target.value) || 0 })
-                    }
+                    onCommit={(unit_price) => patch(item.id, { unit_price })}
                     onKeyDown={onKeyDown}
+                    aria-label="Precio unitario"
                   />
                 </td>
                 <td className="px-2 py-1 text-right tabular-nums">{formatMxn(item.line_total)}</td>
