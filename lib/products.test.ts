@@ -1,6 +1,12 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
-import { bestCatalogMatch, isNewProductName, matchProducts, type Product } from "./products"
+import {
+  bestCatalogMatch,
+  isNewProductName,
+  matchProducts,
+  shouldSaveNewProduct,
+  type Product,
+} from "./products"
 
 const sample: Product[] = [
   {
@@ -35,6 +41,11 @@ describe("matchProducts", () => {
     const rows = matchProducts(sample, "visual")
     assert.equal(rows[0]?.name, "Identidad visual")
   })
+
+  it("también busca en el detalle", () => {
+    const rows = matchProducts(sample, "paleta")
+    assert.equal(rows[0]?.name, "Identidad visual")
+  })
 })
 
 describe("bestCatalogMatch", () => {
@@ -54,5 +65,14 @@ describe("isNewProductName", () => {
 
   it("es true si el concepto es nuevo", () => {
     assert.equal(isNewProductName(sample, "App iOS"), true)
+  })
+})
+
+describe("shouldSaveNewProduct", () => {
+  it("pide concepto nuevo y precio", () => {
+    assert.equal(shouldSaveNewProduct(sample, "Balatas", 450), true)
+    assert.equal(shouldSaveNewProduct(sample, "Balatas", 0), false)
+    assert.equal(shouldSaveNewProduct(sample, "Landing page", 18500), false)
+    assert.equal(shouldSaveNewProduct(sample, "  ", 100), false)
   })
 })

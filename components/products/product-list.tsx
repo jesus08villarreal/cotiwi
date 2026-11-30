@@ -35,9 +35,13 @@ export function ProductList({ products, userId }: { products: Product[]; userId:
   return (
     <div className="space-y-4">
       <Input
+        type="search"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
         placeholder="Buscar balatas, aceite, mano de obra…"
+        autoComplete="off"
+        enterKeyHint="search"
+        aria-label="Buscar productos"
       />
       {visible.length === 0 ? (
         <div className="overflow-hidden rounded-3xl bg-white ring-1 ring-foreground/10">
@@ -48,8 +52,8 @@ export function ProductList({ products, userId }: { products: Product[]; userId:
             </h2>
             <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
               {products.length === 0
-                ? "Balatas, aceite, mano de obra. Guárdalos una vez y reutilízalos. Sin inventario ni SKU."
-                : "Prueba otro nombre o detalle."}
+                ? "Concepto y precio. Sin inventario. Los reúsas en cada cotización."
+                : "Prueba otro concepto o detalle."}
             </p>
             {products.length === 0 ? (
               <Link href="/app/products/new" className={cn(buttonVariants(), "mt-5 min-h-11")}>
@@ -69,18 +73,18 @@ export function ProductList({ products, userId }: { products: Product[]; userId:
                 {rows.map((product, index) => (
                   <li
                     key={product.id}
-                    className={`flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between ${
+                    className={`flex items-center gap-2 px-3 py-2 ${
                       index === 0 ? "" : "border-t border-foreground/8"
                     }`}
                   >
-                    <Link href={`/app/products/${product.id}`} className="min-w-0 flex-1">
+                    <Link href={`/app/products/${product.id}`} className="min-w-0 flex-1 py-1">
                       <span className="block truncate font-medium">{product.name}</span>
                       <span className="block truncate text-sm text-muted-foreground">
                         {product.description?.trim() ? `${product.description} · ` : ""}
                         {formatMxn(product.unit_price)}
                       </span>
                     </Link>
-                    <UseProductButton userId={userId} product={product} className="w-full shrink-0 sm:w-auto" />
+                    <UseProductButton userId={userId} product={product} className="shrink-0 px-2.5" />
                   </li>
                 ))}
               </ul>

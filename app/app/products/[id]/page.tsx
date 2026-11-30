@@ -26,7 +26,7 @@ async function ProductBody({ id }: { id: string }) {
       <div>
         <p className="text-xs font-medium uppercase tracking-[0.2em] text-primary">Catálogo</p>
         <h1 className="text-2xl font-semibold tracking-tight">{product.name}</h1>
-        <p className="text-sm text-muted-foreground">Nombre, detalle y precio de este producto.</p>
+        <p className="text-sm text-muted-foreground">Concepto y precio, sin IVA. El IVA va en la cotización.</p>
         <Link href="/app/products" className="mt-2 inline-block text-sm text-primary hover:underline">
           Todos los productos
         </Link>

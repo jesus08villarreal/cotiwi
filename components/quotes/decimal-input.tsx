@@ -10,7 +10,15 @@ type Props = Omit<ComponentProps<typeof Input>, "value" | "onChange" | "type" | 
   blankWhenZero?: boolean
 }
 
-export function DecimalInput({ value, onCommit, blankWhenZero = false, onBlur, onFocus, ...props }: Props) {
+export function DecimalInput({
+  value,
+  onCommit,
+  blankWhenZero = false,
+  onBlur,
+  onFocus,
+  ref,
+  ...props
+}: Props) {
   const display = blankWhenZero && value === 0 ? "" : String(value)
   const [text, setText] = useState(display)
   const [focused, setFocused] = useState(false)
@@ -22,6 +30,7 @@ export function DecimalInput({ value, onCommit, blankWhenZero = false, onBlur, o
   return (
     <Input
       {...props}
+      ref={ref}
       inputMode="decimal"
       autoComplete="off"
       value={text}

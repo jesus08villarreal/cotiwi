@@ -61,7 +61,7 @@ function Header() {
       <p className="text-xs font-medium uppercase tracking-[0.2em] text-primary">Catálogo</p>
       <h1 className="text-2xl font-semibold tracking-tight">Productos</h1>
       <p className="text-sm text-muted-foreground">
-        Precio y detalle. Sin inventario. Se reutilizan al cotizar.
+        Concepto y precio, sin IVA. Los reúsas en cada cotización.
       </p>
     </div>
   )

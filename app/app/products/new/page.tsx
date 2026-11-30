@@ -25,7 +25,7 @@ async function NewProductBody() {
       <div>
         <p className="text-xs font-medium uppercase tracking-[0.2em] text-primary">Catálogo</p>
         <h1 className="text-2xl font-semibold tracking-tight">Agregar producto</h1>
-        <p className="text-sm text-muted-foreground">Nombre, detalle y precio. Queda en este negocio.</p>
+        <p className="text-sm text-muted-foreground">Concepto y precio. El IVA se aplica en la cotización.</p>
         <Link href="/app/products" className="mt-2 inline-block text-sm text-primary hover:underline">
           Volver a productos
         </Link>

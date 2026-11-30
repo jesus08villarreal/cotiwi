@@ -37,8 +37,9 @@ export function matchProducts<T extends NamedProduct>(products: T[], query: stri
   const contains: T[] = []
   for (const product of products) {
     const name = product.name.toLowerCase()
+    const hay = `${name} ${product.description ?? ""}`.toLowerCase()
     if (name.startsWith(q)) starts.push(product)
-    else if (name.includes(q)) contains.push(product)
+    else if (hay.includes(q)) contains.push(product)
   }
   return [...starts, ...contains].slice(0, limit)
 }
@@ -47,6 +48,20 @@ export function isNewProductName(products: NamedProduct[], query: string): boole
   const q = query.trim().toLowerCase()
   if (!q) return false
   return !products.some((product) => product.name.trim().toLowerCase() === q)
+}
+
+export function shouldSaveNewProduct(
+  products: NamedProduct[],
+  concept: string,
+  unitPrice: number
+): boolean {
+  return isNewProductName(products, concept) && Number.isFinite(unitPrice) && unitPrice > 0
+}
+
+export function upsertProductList(products: Product[], saved: Product): Product[] {
+  return [...products.filter((row) => row.id !== saved.id), saved].sort((a, b) =>
+    a.name.localeCompare(b.name, "es")
+  )
 }
 
 export function findProductByName<T extends NamedProduct>(products: T[], query: string): T | null {
@@ -140,7 +155,7 @@ export async function updateProduct(
   input: { name: string; description?: string | null; unit_price: number }
 ): Promise<Product> {
   const name = input.name.trim()
-  if (!name) throw new Error("Escribe el nombre del producto")
+  if (!name) throw new Error("Escribe el concepto")
   const { data, error } = await supabase
     .from("products")
     .update({

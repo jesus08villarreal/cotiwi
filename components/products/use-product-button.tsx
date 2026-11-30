@@ -12,11 +12,13 @@ export function UseProductButton({
   product,
   variant = "outline",
   className,
+  label = "Usar",
 }: {
   userId: string
   product: Product
   variant?: "outline" | "default"
   className?: string
+  label?: string
 }) {
   const router = useRouter()
   const supabase = createClient()
@@ -36,8 +38,15 @@ export function UseProductButton({
   }
 
   return (
-    <Button type="button" variant={variant} pending={busy} className={className} onClick={() => void onClick()}>
-      Usar en cotización
+    <Button
+      type="button"
+      variant={variant}
+      pending={busy}
+      className={className}
+      aria-label="Usar en cotización"
+      onClick={() => void onClick()}
+    >
+      {label}
     </Button>
   )
 }

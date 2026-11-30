@@ -32,12 +32,11 @@ export function ConfirmDelete({
   const [open, setOpen] = useState(false)
 
   return (
-    <section className={cn("max-w-2xl space-y-3 border-t border-destructive/20 pt-8", className)}>
-      <p className="text-sm text-muted-foreground">{description}</p>
+    <section className={cn("max-w-2xl pt-8", className)}>
       <Button
         type="button"
-        variant="destructive"
-        className="min-h-11"
+        variant="ghost"
+        className="min-h-11 px-0 text-destructive hover:bg-transparent hover:text-destructive"
         pending={pending}
         onClick={() => setOpen(true)}
       >

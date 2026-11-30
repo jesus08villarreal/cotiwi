@@ -36,9 +36,9 @@ import { ClientFields, type ClientFieldsHandle } from "@/components/quotes/clien
 import { QuoteFlowStepper } from "@/components/quotes/quote-flow-stepper"
 import { ItemsTable } from "@/components/quotes/items-table"
 import { TotalsPanel } from "@/components/quotes/totals-panel"
+import { TaxRateBar } from "@/components/quotes/tax-rate-bar"
 import { AiSuggestButton, type AcceptedSuggestItem } from "@/components/quotes/ai-suggest-button"
 import { PhotoListButton } from "@/components/quotes/photo-list-button"
-import { formatMxn } from "@/lib/money"
 import { listProducts, type Product } from "@/lib/products"
 import { APP_REFRESH_EVENT, refreshApp } from "@/lib/refresh-app"
 import { DecimalInput } from "@/components/quotes/decimal-input"
@@ -78,8 +78,6 @@ import type {
 } from "@/lib/quotes/types"
 
 type SaveState = "idle" | "saving" | "saved" | "error"
-
-const TAX_PRESETS = [0, 8, 16]
 
 type Props = {
   initialQuote: Quote
@@ -380,12 +378,8 @@ export function QuoteEditor({
     void flushSave()
   }
 
-  function cycleTax() {
-    const order = [16, 8, 0]
-    const current = quoteRef.current.tax_rate
-    const index = order.indexOf(current)
-    const next = order[(index + 1) % order.length] ?? 16
-    patchQuote({ tax_rate: next })
+  function setTaxRate(tax_rate: number) {
+    patchQuote({ tax_rate })
   }
 
   function applySuggestions(suggested: AcceptedSuggestItem[]) {
@@ -593,33 +587,21 @@ export function QuoteEditor({
         onClick={() => setExtrasOpen((open) => !open)}
         aria-expanded={extrasOpen}
       >
-        IVA, descuento y notas
+        Descuento y notas
         <span className="text-xs font-normal text-muted-foreground">{extrasOpen ? "Cerrar" : "Opcional"}</span>
       </button>
       {extrasOpen ? (
         <div className="space-y-4 border-t px-4 py-3">
           <div className="space-y-1.5">
-            <Label>IVA</Label>
-            <div className="flex flex-wrap items-center gap-2">
-              {TAX_PRESETS.map((rate) => (
-                <Button
-                  key={rate}
-                  type="button"
-                  variant={quote.tax_rate === rate ? "default" : "outline"}
-                  className="min-h-11"
-                  onClick={() => patchQuote({ tax_rate: rate })}
-                >
-                  {rate}%
-                </Button>
-              ))}
-              <DecimalInput
-                className="w-24"
-                value={quote.tax_rate}
-                onCommit={(tax_rate) => patchQuote({ tax_rate: Math.min(100, Math.max(0, tax_rate)) })}
-                aria-label="IVA %"
-              />
-            </div>
-            <p className="text-xs text-muted-foreground">México: 16 % por defecto.</p>
+            <Label htmlFor="tax_rate">Otra tasa de IVA (%)</Label>
+            <DecimalInput
+              id="tax_rate"
+              className="w-28"
+              value={quote.tax_rate}
+              onCommit={(tax_rate) => setTaxRate(Math.min(100, Math.max(0, tax_rate)))}
+              aria-label="IVA %"
+            />
+            <p className="text-xs text-muted-foreground">16 %, 8 % y 0 % están junto al total.</p>
           </div>
           {quote.discount_type === "none" ? (
             <Button
@@ -837,11 +819,8 @@ export function QuoteEditor({
 
       <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-white p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         {step !== "client" ? (
-          <div className="mb-2 flex items-baseline justify-between gap-2 px-0.5">
-            <button type="button" className="text-sm text-muted-foreground" onClick={cycleTax}>
-              IVA {quote.tax_rate}%
-            </button>
-            <span className="text-lg font-semibold tabular-nums">{formatMxn(liveQuote.total)}</span>
+          <div className="mb-2 px-0.5">
+            <TaxRateBar taxRate={quote.tax_rate} total={liveQuote.total} onChange={setTaxRate} />
           </div>
         ) : null}
         <Button type="button" className="w-full min-h-11" pending={advancing} onClick={() => void goNext()}>

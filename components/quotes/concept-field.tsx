@@ -4,37 +4,47 @@ import { useEffect, useId, useRef, useState } from "react"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { formatMxn } from "@/lib/money"
-import { isNewProductName, matchProducts, type Product } from "@/lib/products"
+import { isNewProductName, matchProducts, shouldSaveNewProduct, type Product } from "@/lib/products"
 import { cn } from "cn"
 
 export function ConceptField({
   value,
   products,
+  unitPrice = 0,
   saving,
+  loading,
   onChange,
   onPick,
   onSave,
+  onAdvance,
   onKeyDown,
   placeholder = "Concepto",
   inputClassName,
+  fieldKey,
 }: {
   value: string
   products: Product[]
+  unitPrice?: number
   saving?: boolean
+  loading?: boolean
   onChange: (value: string) => void
   onPick: (product: Product) => void
   onSave: () => void
+  onAdvance?: () => void
   onKeyDown?: (event: React.KeyboardEvent<HTMLInputElement>) => void
   placeholder?: string
   inputClassName?: string
+  fieldKey?: string
 }) {
   const listId = useId()
   const rootRef = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(0)
-  const matches = matchProducts(products, value)
-  const canSave = isNewProductName(products, value)
-  const show = open && (matches.length > 0 || canSave)
+  const matches = loading ? [] : matchProducts(products, value)
+  const canSave = !loading && isNewProductName(products, value)
+  const canPersist = canSave && shouldSaveNewProduct(products, value, unitPrice)
+  const optionCount = matches.length + (canSave ? 1 : 0)
+  const show = open && !loading && optionCount > 0
 
   useEffect(() => {
     if (!open) return
@@ -52,6 +62,17 @@ export function ConceptField({
   function apply(product: Product) {
     onPick(product)
     setOpen(false)
+    onAdvance?.()
+  }
+
+  function persist() {
+    onSave()
+    setOpen(false)
+  }
+
+  function advance() {
+    setOpen(false)
+    onAdvance?.()
   }
 
   return (
@@ -62,21 +83,44 @@ export function ConceptField({
         aria-expanded={show}
         aria-controls={listId}
         aria-autocomplete="list"
-        placeholder={placeholder}
+        autoComplete="off"
+        enterKeyHint="next"
+        data-item-field={fieldKey}
+        placeholder={loading ? "Cargando catálogo…" : placeholder}
         className={inputClassName}
-        onFocus={() => setOpen(true)}
+        onFocus={(event) => {
+          setOpen(true)
+          event.currentTarget.scrollIntoView({ block: "center", inline: "nearest" })
+        }}
         onChange={(event) => {
           onChange(event.target.value)
           setOpen(true)
         }}
         onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            event.preventDefault()
+            if (show && matches[active]) {
+              apply(matches[active])
+              return
+            }
+            if (show && canPersist && active === matches.length) {
+              persist()
+              return
+            }
+            if (show && canSave && active === matches.length) {
+              advance()
+              return
+            }
+            advance()
+            return
+          }
           if (!show) {
             onKeyDown?.(event)
             return
           }
           if (event.key === "ArrowDown") {
             event.preventDefault()
-            setActive((current) => Math.min(current + 1, matches.length - 1 + (canSave ? 1 : 0)))
+            setActive((current) => Math.min(current + 1, Math.max(optionCount - 1, 0)))
             return
           }
           if (event.key === "ArrowUp") {
@@ -89,11 +133,6 @@ export function ConceptField({
             setOpen(false)
             return
           }
-          if (event.key === "Enter" && matches[active]) {
-            event.preventDefault()
-            apply(matches[active])
-            return
-          }
           onKeyDown?.(event)
         }}
       />
@@ -101,7 +140,7 @@ export function ConceptField({
         <div
           id={listId}
           role="listbox"
-          className="absolute z-50 mt-1 max-h-56 w-full overflow-y-auto rounded-xl bg-popover p-1 shadow-md ring-1 ring-foreground/10"
+          className="absolute z-50 mt-1 max-h-44 w-full overflow-y-auto rounded-xl bg-popover p-1 shadow-md ring-1 ring-foreground/10"
         >
           {matches.map((product, index) => (
             <button
@@ -130,13 +169,18 @@ export function ConceptField({
               variant="ghost"
               pending={saving}
               className={cn(
-                "mt-0.5 h-11 w-full justify-start px-3 text-sm",
+                "mt-0.5 h-11 w-full justify-start px-3 text-sm whitespace-normal",
                 active === matches.length && "bg-accent"
               )}
               onMouseDown={(event) => event.preventDefault()}
-              onClick={() => onSave()}
+              onClick={() => {
+                if (canPersist) persist()
+                else advance()
+              }}
             >
-              Guardar en productos
+              {canPersist
+                ? `Guardar «${value.trim()}» en catálogo`
+                : `Nuevo · pon el precio`}
             </Button>
           ) : null}
         </div>

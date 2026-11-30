@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState, type ReactNode } from "react"
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon, Trash2Icon } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -11,7 +11,8 @@ import { Spinner } from "@/components/ui/spinner"
 import { createClient } from "@/lib/supabase/client"
 import { formatMxn } from "@/lib/money"
 import { lineTotal } from "@/lib/quotes/calculations"
-import { saveProduct, type Product } from "@/lib/products"
+import { saveProduct, shouldSaveNewProduct, upsertProductList, type Product } from "@/lib/products"
+import { parseDecimalInput } from "@/lib/quotes/decimal"
 import type { QuoteItem } from "@/lib/quotes/types"
 
 type Props = {
@@ -22,13 +23,31 @@ type Props = {
   loadingProducts?: boolean
   onProductsChange: (products: Product[]) => void
   onChange: (items: QuoteItem[]) => void
+  persistProduct?: (input: {
+    name: string
+    description: string | null
+    unit_price: number
+  }) => Promise<Product>
   suggestSlot?: ReactNode
   variant?: "full" | "simple"
   hideTitle?: boolean
 }
 
+type ItemField = "concept" | "qty" | "price"
+
 function reindex(items: QuoteItem[]): QuoteItem[] {
   return items.map((item, index) => ({ ...item, position: index }))
+}
+
+function focusItemField(itemId: string, field: ItemField): boolean {
+  const nodes = document.querySelectorAll<HTMLElement>(`[data-item-field="${itemId}:${field}"]`)
+  for (const node of nodes) {
+    if (node.getClientRects().length > 0) {
+      node.focus()
+      return true
+    }
+  }
+  return false
 }
 
 export function ItemsTable({
@@ -39,6 +58,7 @@ export function ItemsTable({
   loadingProducts = false,
   onProductsChange,
   onChange,
+  persistProduct,
   suggestSlot,
   variant = "full",
   hideTitle = false,
@@ -47,26 +67,51 @@ export function ItemsTable({
   const supabase = useMemo(() => createClient(), [])
   const sorted = [...items].sort((a, b) => a.position - b.position)
   const [savingId, setSavingId] = useState<string | null>(null)
+  const [focusTarget, setFocusTarget] = useState<{ id: string; field: ItemField } | null>(null)
+  const inFlight = useRef(new Set<string>())
+
+  useEffect(() => {
+    if (!focusTarget) return
+    const { id, field } = focusTarget
+    const frame = requestAnimationFrame(() => {
+      if (focusItemField(id, field)) setFocusTarget(null)
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [focusTarget, items])
 
   async function saveItemProduct(item: QuoteItem) {
+    const key = item.concept.trim().toLowerCase()
+    if (!key || inFlight.current.has(key)) return
+    inFlight.current.add(key)
     setSavingId(item.id)
     try {
-      const saved = await saveProduct(supabase, userId, companyId, {
+      const payload = {
         name: item.concept,
         description: item.description,
         unit_price: item.unit_price,
-      })
-      onProductsChange(
-        [...products.filter((row) => row.id !== saved.id), saved].sort((a, b) =>
-          a.name.localeCompare(b.name, "es")
-        )
-      )
-      toast.success("Guardado en productos")
+      }
+      const saved = persistProduct
+        ? await persistProduct(payload)
+        : await saveProduct(supabase, userId, companyId, payload)
+      onProductsChange(upsertProductList(products, saved))
+      toast.success("Quedó en el catálogo")
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "No se pudo guardar el producto")
     } finally {
+      inFlight.current.delete(key)
       setSavingId(null)
     }
+  }
+
+  function withPrice(item: QuoteItem, raw: string): QuoteItem {
+    const parsed = parseDecimalInput(raw)
+    const unit_price = parsed ?? item.unit_price
+    return { ...item, unit_price, line_total: lineTotal(item.quantity, unit_price) }
+  }
+
+  function maybeSaveItem(item: QuoteItem) {
+    if (!shouldSaveNewProduct(products, item.concept, item.unit_price)) return
+    void saveItemProduct(item)
   }
 
   function patch(id: string, next: Partial<QuoteItem>) {
@@ -80,13 +125,14 @@ export function ItemsTable({
     )
   }
 
-  function addRow() {
+  function addRow(focus = true) {
     const now = new Date().toISOString()
+    const id = crypto.randomUUID()
     onChange(
       reindex([
         ...sorted,
         {
-          id: crypto.randomUUID(),
+          id,
           quote_id: sorted[0]?.quote_id ?? "",
           position: sorted.length,
           concept: "",
@@ -99,6 +145,7 @@ export function ItemsTable({
         },
       ])
     )
+    if (focus) setFocusTarget({ id, field: "concept" })
   }
 
   function move(index: number, delta: number) {
@@ -110,43 +157,69 @@ export function ItemsTable({
     onChange(reindex(next))
   }
 
-  function onKeyDown(event: React.KeyboardEvent<HTMLInputElement>, index: number) {
-    if (event.key === "Enter") {
-      event.preventDefault()
-      addRow()
-      return
-    }
-    if ((event.altKey || event.metaKey) && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
-      event.preventDefault()
-      move(index, event.key === "ArrowUp" ? -1 : 1)
-    }
+  function finishPrice(item: QuoteItem, rawPrice: string) {
+    const next = withPrice(item, rawPrice)
+    patch(item.id, { unit_price: next.unit_price })
+    maybeSaveItem(next)
+    addRow()
   }
 
   function remove(id: string) {
     onChange(reindex(sorted.filter((row) => row.id !== id)))
   }
 
+  function conceptField(item: QuoteItem) {
+    return (
+      <ConceptField
+        value={item.concept}
+        products={products}
+        unitPrice={item.unit_price}
+        saving={savingId === item.id}
+        loading={loadingProducts}
+        inputClassName={simple ? "h-14 text-lg" : undefined}
+        fieldKey={`${item.id}:concept`}
+        onChange={(concept) => patch(item.id, { concept })}
+        onPick={(product) =>
+          patch(item.id, {
+            concept: product.name,
+            description: product.description,
+            unit_price: product.unit_price,
+          })
+        }
+        onSave={() => void saveItemProduct(item)}
+        onAdvance={() => setFocusTarget({ id: item.id, field: "qty" })}
+      />
+    )
+  }
+
   return (
     <div className="space-y-3">
-      {hideTitle ? null : (
+      {hideTitle ? (
+        loadingProducts ? (
+          <p className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Spinner className="size-3.5" />
+            Cargando catálogo…
+          </p>
+        ) : null
+      ) : (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="flex items-center gap-2 text-sm font-medium">
-              Ítems
+              Conceptos
               {loadingProducts ? <Spinner className="size-3.5 text-muted-foreground" /> : null}
             </h2>
             {simple ? null : (
               <p className="hidden text-xs text-muted-foreground lg:block">
-                Escribe y sale tu catálogo. Tab y Enter agregan. Alt+↑/↓ reordena.
+                Escribe y sale tu catálogo. Enter pasa al precio. Se guarda solo.
               </p>
             )}
           </div>
           {simple ? null : (
             <div className="flex flex-wrap gap-2">
               {suggestSlot}
-              <Button type="button" variant="outline" onClick={addRow}>
+              <Button type="button" variant="outline" onClick={() => addRow()}>
                 <PlusIcon />
-                Ítem
+                Concepto
               </Button>
             </div>
           )}
@@ -156,11 +229,11 @@ export function ItemsTable({
       {sorted.length === 0 ? (
         <div className="rounded-2xl bg-white px-4 py-8 text-center ring-1 ring-foreground/10">
           <p className="text-base text-muted-foreground">
-            {simple ? "Pieza, cantidad, precio." : "Balatas, aceite, mano de obra."}
+            {simple ? "Concepto, cantidad, precio." : "Balatas, aceite, mano de obra."}
           </p>
-          <Button type="button" className="mt-4 min-h-11" onClick={addRow}>
+          <Button type="button" className="mt-4 min-h-11" onClick={() => addRow()}>
             <PlusIcon />
-            Agregar ítem
+            Agregar concepto
           </Button>
           {simple && suggestSlot ? <div className="mt-3 flex justify-center gap-2">{suggestSlot}</div> : null}
         </div>
@@ -169,27 +242,17 @@ export function ItemsTable({
       <div className={sorted.length === 0 ? "hidden" : "space-y-3 lg:hidden"}>
         {sorted.map((item, index) => (
           <article key={item.id} className="space-y-3 rounded-2xl bg-white p-3 ring-1 ring-foreground/10">
-            <ConceptField
-              value={item.concept}
-              products={products}
-              saving={savingId === item.id}
-              inputClassName={simple ? "h-14 text-lg" : undefined}
-              onChange={(concept) => patch(item.id, { concept })}
-              onPick={(product) =>
-                patch(item.id, {
-                  concept: product.name,
-                  description: product.description,
-                  unit_price: product.unit_price,
-                })
-              }
-              onSave={() => void saveItemProduct(item)}
-              onKeyDown={(event) => onKeyDown(event, index)}
-            />
+            {conceptField(item)}
             {simple ? null : (
               <Input
                 value={item.description ?? ""}
                 onChange={(event) => patch(item.id, { description: event.target.value || null })}
-                onKeyDown={(event) => onKeyDown(event, index)}
+                onKeyDown={(event) => {
+                  if (event.key !== "Enter") return
+                  event.preventDefault()
+                  setFocusTarget({ id: item.id, field: "qty" })
+                }}
+                enterKeyHint="next"
                 placeholder="Detalle"
               />
             )}
@@ -200,8 +263,14 @@ export function ItemsTable({
                   min={0}
                   className={simple ? "h-14 text-lg" : undefined}
                   value={item.quantity}
+                  enterKeyHint="next"
+                  data-item-field={`${item.id}:qty`}
                   onCommit={(quantity) => patch(item.id, { quantity })}
-                  onKeyDown={(event) => onKeyDown(event, index)}
+                  onKeyDown={(event) => {
+                    if (event.key !== "Enter") return
+                    event.preventDefault()
+                    setFocusTarget({ id: item.id, field: "price" })
+                  }}
                   aria-label="Cantidad"
                 />
               </div>
@@ -212,14 +281,24 @@ export function ItemsTable({
                   blankWhenZero
                   className={simple ? "h-14 text-lg" : undefined}
                   value={item.unit_price}
+                  enterKeyHint="done"
+                  data-item-field={`${item.id}:price`}
                   onCommit={(unit_price) => patch(item.id, { unit_price })}
-                  onKeyDown={(event) => onKeyDown(event, index)}
+                  onBlur={(event) => maybeSaveItem(withPrice(item, event.currentTarget.value))}
+                  onKeyDown={(event) => {
+                    if (event.key !== "Enter") return
+                    event.preventDefault()
+                    finishPrice(item, event.currentTarget.value)
+                  }}
                   aria-label="Precio unitario"
                 />
               </div>
             </div>
             <div className="flex items-center justify-between gap-2">
-              <p className="text-lg font-semibold tabular-nums">{formatMxn(item.line_total)}</p>
+              <p className="flex items-center gap-2 text-lg font-semibold tabular-nums">
+                {savingId === item.id ? <Spinner className="size-4 text-muted-foreground" /> : null}
+                {formatMxn(item.line_total)}
+              </p>
               <div className="flex gap-1">
                 {simple && sorted.length < 2 ? null : (
                   <>
@@ -255,7 +334,7 @@ export function ItemsTable({
                   size="icon"
                   className="size-11"
                   onClick={() => remove(item.id)}
-                  aria-label="Eliminar ítem"
+                  aria-label="Eliminar concepto"
                 >
                   <Trash2Icon />
                 </Button>
@@ -313,30 +392,19 @@ export function ItemsTable({
                     </Button>
                   </div>
                 </td>
-                <td className="px-1 py-1">
-                  <ConceptField
-                    value={item.concept}
-                    products={products}
-                    saving={savingId === item.id}
-                    onChange={(concept) => patch(item.id, { concept })}
-                    onPick={(product) =>
-                      patch(item.id, {
-                        concept: product.name,
-                        description: product.description,
-                        unit_price: product.unit_price,
-                      })
-                    }
-                    onSave={() => void saveItemProduct(item)}
-                    onKeyDown={(event) => onKeyDown(event, index)}
-                  />
-                </td>
+                <td className="px-1 py-1">{conceptField(item)}</td>
                 <td className="px-1 py-1">
                   <Input
                     value={item.description ?? ""}
                     onChange={(event) =>
                       patch(item.id, { description: event.target.value || null })
                     }
-                    onKeyDown={(event) => onKeyDown(event, index)}
+                    onKeyDown={(event) => {
+                      if (event.key !== "Enter") return
+                      event.preventDefault()
+                      setFocusTarget({ id: item.id, field: "qty" })
+                    }}
+                    enterKeyHint="next"
                     placeholder="Detalle"
                   />
                 </td>
@@ -344,8 +412,14 @@ export function ItemsTable({
                   <DecimalInput
                     min={0}
                     value={item.quantity}
+                    enterKeyHint="next"
+                    data-item-field={`${item.id}:qty`}
                     onCommit={(quantity) => patch(item.id, { quantity })}
-                    onKeyDown={(event) => onKeyDown(event, index)}
+                    onKeyDown={(event) => {
+                      if (event.key !== "Enter") return
+                      event.preventDefault()
+                      setFocusTarget({ id: item.id, field: "price" })
+                    }}
                     aria-label="Cantidad"
                   />
                 </td>
@@ -354,12 +428,24 @@ export function ItemsTable({
                     min={0}
                     blankWhenZero
                     value={item.unit_price}
+                    enterKeyHint="done"
+                    data-item-field={`${item.id}:price`}
                     onCommit={(unit_price) => patch(item.id, { unit_price })}
-                    onKeyDown={(event) => onKeyDown(event, index)}
+                    onBlur={(event) => maybeSaveItem(withPrice(item, event.currentTarget.value))}
+                    onKeyDown={(event) => {
+                      if (event.key !== "Enter") return
+                      event.preventDefault()
+                      finishPrice(item, event.currentTarget.value)
+                    }}
                     aria-label="Precio unitario"
                   />
                 </td>
-                <td className="px-2 py-1 text-right tabular-nums">{formatMxn(item.line_total)}</td>
+                <td className="px-2 py-1 text-right tabular-nums">
+                  <span className="inline-flex items-center justify-end gap-1">
+                    {savingId === item.id ? <Spinner className="size-3.5 text-muted-foreground" /> : null}
+                    {formatMxn(item.line_total)}
+                  </span>
+                </td>
                 <td className="px-1 py-1">
                   <Button
                     type="button"
@@ -367,7 +453,7 @@ export function ItemsTable({
                     size="icon-sm"
                     tabIndex={-1}
                     onClick={() => remove(item.id)}
-                    aria-label="Eliminar ítem"
+                    aria-label="Eliminar concepto"
                   >
                     <Trash2Icon />
                   </Button>
@@ -380,9 +466,9 @@ export function ItemsTable({
 
       {simple && sorted.length > 0 ? (
         <div className="space-y-2">
-          <Button type="button" variant="outline" className="min-h-11 w-full" onClick={addRow}>
+          <Button type="button" variant="outline" className="min-h-11 w-full" onClick={() => addRow()}>
             <PlusIcon />
-            Agregar ítem
+            Agregar concepto
           </Button>
           {suggestSlot ? <div className="flex gap-2">{suggestSlot}</div> : null}
         </div>
