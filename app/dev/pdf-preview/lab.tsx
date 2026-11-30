@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { QuotePdfPreview } from "@/components/pdf/quote-pdf-preview"
+import { QuotePdfShare } from "@/components/pdf/quote-pdf-download"
 import { Button } from "@/components/ui/button"
 import { buildDemoPreview } from "@/lib/quotes/preview-quote"
 import { QUOTE_TEMPLATES } from "@/lib/quotes/templates"
@@ -52,14 +53,28 @@ export function PdfPreviewLab() {
         </Button>
       </div>
       {preview ? (
-        <QuotePdfPreview
-          quote={preview.quote}
-          items={preview.items}
-          businessName="Estudio Norte"
-          primaryColor="#0F766E"
-          logoUrl={null}
-          template={template}
-        />
+        <>
+          <QuotePdfPreview
+            quote={preview.quote}
+            items={preview.items}
+            businessName="Estudio Norte"
+            primaryColor="#0F766E"
+            logoUrl={null}
+            template={template}
+          />
+          <div className="sticky bottom-0 z-10 mt-4 bg-slate-100 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2">
+            <QuotePdfShare
+              quote={preview.quote}
+              items={preview.items}
+              businessName="Estudio Norte"
+              primaryColor="#0F766E"
+              logoUrl={null}
+              template={template}
+              variant="default"
+              className="w-full"
+            />
+          </div>
+        </>
       ) : (
         <p className="text-sm text-muted-foreground">Cargando hoja…</p>
       )}

@@ -55,7 +55,7 @@ function SheetContent({
       <SheetOverlay />
       <DrawerPrimitive.Viewport
         data-slot="sheet-viewport"
-        className="pointer-events-none fixed inset-0 z-50 flex items-end justify-center"
+        className="pointer-events-none fixed inset-0 z-[100] flex items-end justify-center"
       >
         <DrawerPrimitive.Popup
           data-slot="sheet-content"

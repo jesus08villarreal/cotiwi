@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { DownloadIcon, Share2Icon, SendIcon } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -12,9 +12,12 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet"
 import { markPdfDownloaded } from "@/lib/getting-started"
+import { isShareAbort } from "@/lib/quotes/share"
 import {
-  saveQuotePdf,
-  sendQuotePdf,
+  buildQuotePdf,
+  sendBuiltQuotePdf,
+  triggerPdfDownload,
+  type BuiltQuotePdf,
   type QuotePdfInput,
 } from "@/components/pdf/quote-pdf-file"
 import type { Quote, QuoteItem, QuoteTemplateId } from "@/lib/quotes/types"
@@ -22,7 +25,8 @@ import type { Quote, QuoteItem, QuoteTemplateId } from "@/lib/quotes/types"
 export type { QuotePdfInput }
 
 export async function downloadQuotePdf(input: QuotePdfInput) {
-  await saveQuotePdf(input)
+  const built = await buildQuotePdf(input)
+  triggerPdfDownload(built.blob, built.filename)
   markPdfDownloaded()
 }
 
@@ -56,12 +60,47 @@ export function QuotePdfShareSheet({
   onOpenChange: (open: boolean) => void
 }) {
   const [busy, setBusy] = useState<"save" | "send" | null>(null)
-  const input: QuotePdfInput = { quote, items, businessName, primaryColor, logoUrl, template }
+  const [built, setBuilt] = useState<BuiltQuotePdf | null>(null)
+  const [preparing, setPreparing] = useState(false)
+  const [prepareError, setPrepareError] = useState<string | null>(null)
+  const [retry, setRetry] = useState(0)
+  const inputRef = useRef<QuotePdfInput>({ quote, items, businessName, primaryColor, logoUrl, template })
+  inputRef.current = { quote, items, businessName, primaryColor, logoUrl, template }
+
+  useEffect(() => {
+    if (!open) {
+      setBuilt(null)
+      setPreparing(false)
+      setPrepareError(null)
+      setBusy(null)
+      return
+    }
+    let cancelled = false
+    setPreparing(true)
+    setPrepareError(null)
+    setBuilt(null)
+    void buildQuotePdf(inputRef.current)
+      .then((next) => {
+        if (cancelled) return
+        setBuilt(next)
+        setPreparing(false)
+      })
+      .catch((error) => {
+        if (cancelled) return
+        setPrepareError(error instanceof Error ? error.message : "No se pudo preparar el PDF")
+        setPreparing(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [open, retry])
 
   async function onSave() {
+    if (!built) return
     setBusy("save")
     try {
-      await downloadQuotePdf(input)
+      triggerPdfDownload(built.blob, built.filename)
+      markPdfDownloaded()
       onOpenChange(false)
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "No se pudo guardar el PDF")
@@ -71,21 +110,24 @@ export function QuotePdfShareSheet({
   }
 
   async function onSend() {
+    if (!built) return
     setBusy("send")
     try {
-      const result = await sendQuotePdf(input)
+      const result = await sendBuiltQuotePdf(built, quote)
       markPdfDownloaded()
       if (result === "whatsapp") {
-        toast.success("Abriendo WhatsApp. Si no se adjunta el PDF, pulsa Guardar.")
+        toast.success("PDF listo. Si WhatsApp no lo adjunta, usa el archivo que se guardó.")
       }
       onOpenChange(false)
     } catch (error) {
-      if (error instanceof Error && error.name === "AbortError") return
+      if (isShareAbort(error)) return
       toast.error(error instanceof Error ? error.message : "No se pudo enviar")
     } finally {
       setBusy(null)
     }
   }
+
+  const blocked = Boolean(busy) || preparing || !built
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -93,16 +135,30 @@ export function QuotePdfShareSheet({
         <SheetHeader>
           <SheetTitle>Compartir {quote.number}</SheetTitle>
           <SheetDescription>
-            Guarda el PDF en tu dispositivo o envíalo por WhatsApp y otras apps.
+            {preparing
+              ? "Preparando el PDF…"
+              : prepareError
+                ? prepareError
+                : "Guarda el PDF en tu dispositivo o envíalo por WhatsApp y otras apps."}
           </SheetDescription>
         </SheetHeader>
         <div className="grid gap-2">
+          {prepareError ? (
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11 w-full"
+              onClick={() => setRetry((value) => value + 1)}
+            >
+              Reintentar
+            </Button>
+          ) : null}
           <Button
             type="button"
             variant="outline"
             className="min-h-11 w-full"
-            pending={busy === "save"}
-            disabled={Boolean(busy)}
+            pending={busy === "save" || preparing}
+            disabled={blocked}
             onClick={() => void onSave()}
           >
             <DownloadIcon />
@@ -111,8 +167,8 @@ export function QuotePdfShareSheet({
           <Button
             type="button"
             className="min-h-11 w-full"
-            pending={busy === "send"}
-            disabled={Boolean(busy)}
+            pending={busy === "send" || preparing}
+            disabled={blocked}
             onClick={() => void onSend()}
           >
             <SendIcon />
