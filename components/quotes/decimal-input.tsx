@@ -3,6 +3,7 @@
 import { useEffect, useState, type ComponentProps } from "react"
 import { Input } from "@/components/ui/input"
 import { isDecimalTyping, parseDecimalInput } from "@/lib/quotes/decimal"
+import { cn } from "cn"
 
 type Props = Omit<ComponentProps<typeof Input>, "value" | "onChange" | "type" | "inputMode"> & {
   value: number
@@ -16,6 +17,7 @@ export function DecimalInput({
   blankWhenZero = false,
   onBlur,
   onFocus,
+  className,
   ref,
   ...props
 }: Props) {
@@ -33,9 +35,11 @@ export function DecimalInput({
       ref={ref}
       inputMode="decimal"
       autoComplete="off"
+      className={cn("scroll-mt-20 scroll-mb-4", className)}
       value={text}
       onFocus={(event) => {
         setFocused(true)
+        event.currentTarget.scrollIntoView({ block: "center", inline: "nearest" })
         onFocus?.(event)
       }}
       onChange={(event) => {

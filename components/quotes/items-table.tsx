@@ -68,7 +68,18 @@ export function ItemsTable({
   const sorted = [...items].sort((a, b) => a.position - b.position)
   const [savingId, setSavingId] = useState<string | null>(null)
   const [focusTarget, setFocusTarget] = useState<{ id: string; field: ItemField } | null>(null)
+  const [wide, setWide] = useState(false)
   const inFlight = useRef(new Set<string>())
+
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)")
+    function sync() {
+      setWide(mq.matches)
+    }
+    sync()
+    mq.addEventListener("change", sync)
+    return () => mq.removeEventListener("change", sync)
+  }, [])
 
   useEffect(() => {
     if (!focusTarget) return
@@ -239,116 +250,113 @@ export function ItemsTable({
         </div>
       ) : null}
 
-      <div className={sorted.length === 0 ? "hidden" : "space-y-3 lg:hidden"}>
-        {sorted.map((item, index) => (
-          <article key={item.id} className="space-y-3 rounded-2xl bg-white p-3 ring-1 ring-foreground/10">
-            {conceptField(item)}
-            {simple ? null : (
-              <Input
-                value={item.description ?? ""}
-                onChange={(event) => patch(item.id, { description: event.target.value || null })}
-                onKeyDown={(event) => {
-                  if (event.key !== "Enter") return
-                  event.preventDefault()
-                  setFocusTarget({ id: item.id, field: "qty" })
-                }}
-                enterKeyHint="next"
-                placeholder="Detalle"
-              />
-            )}
-            <div className="grid grid-cols-2 gap-2">
-              <div className="space-y-1">
-                <p className="text-sm text-muted-foreground">Cant.</p>
-                <DecimalInput
-                  min={0}
-                  className={simple ? "h-14 text-lg" : undefined}
-                  value={item.quantity}
+      {sorted.length > 0 && !wide ? (
+        <div className="divide-y divide-foreground/10 rounded-2xl bg-white ring-1 ring-foreground/10">
+          {sorted.map((item, index) => (
+            <div key={item.id} className="space-y-2 p-3">
+              {conceptField(item)}
+              {simple ? null : (
+                <Input
+                  value={item.description ?? ""}
+                  onChange={(event) => patch(item.id, { description: event.target.value || null })}
+                  onKeyDown={(event) => {
+                    if (event.key !== "Enter") return
+                    event.preventDefault()
+                    setFocusTarget({ id: item.id, field: "qty" })
+                  }}
                   enterKeyHint="next"
-                  data-item-field={`${item.id}:qty`}
-                  onCommit={(quantity) => patch(item.id, { quantity })}
-                  onKeyDown={(event) => {
-                    if (event.key !== "Enter") return
-                    event.preventDefault()
-                    setFocusTarget({ id: item.id, field: "price" })
-                  }}
-                  aria-label="Cantidad"
+                  placeholder="Detalle"
                 />
+              )}
+              <div className="grid grid-cols-2 gap-2">
+                <div className="space-y-1">
+                  <p className="text-xs text-muted-foreground">Cant.</p>
+                  <DecimalInput
+                    min={0}
+                    value={item.quantity}
+                    enterKeyHint="next"
+                    data-item-field={`${item.id}:qty`}
+                    onCommit={(quantity) => patch(item.id, { quantity })}
+                    onKeyDown={(event) => {
+                      if (event.key !== "Enter") return
+                      event.preventDefault()
+                      setFocusTarget({ id: item.id, field: "price" })
+                    }}
+                    aria-label="Cantidad"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <p className="text-xs text-muted-foreground">Precio</p>
+                  <DecimalInput
+                    min={0}
+                    blankWhenZero
+                    value={item.unit_price}
+                    enterKeyHint="done"
+                    data-item-field={`${item.id}:price`}
+                    onCommit={(unit_price) => patch(item.id, { unit_price })}
+                    onBlur={(event) => maybeSaveItem(withPrice(item, event.currentTarget.value))}
+                    onKeyDown={(event) => {
+                      if (event.key !== "Enter") return
+                      event.preventDefault()
+                      finishPrice(item, event.currentTarget.value)
+                    }}
+                    aria-label="Precio unitario"
+                  />
+                </div>
               </div>
-              <div className="space-y-1">
-                <p className="text-sm text-muted-foreground">Precio</p>
-                <DecimalInput
-                  min={0}
-                  blankWhenZero
-                  className={simple ? "h-14 text-lg" : undefined}
-                  value={item.unit_price}
-                  enterKeyHint="done"
-                  data-item-field={`${item.id}:price`}
-                  onCommit={(unit_price) => patch(item.id, { unit_price })}
-                  onBlur={(event) => maybeSaveItem(withPrice(item, event.currentTarget.value))}
-                  onKeyDown={(event) => {
-                    if (event.key !== "Enter") return
-                    event.preventDefault()
-                    finishPrice(item, event.currentTarget.value)
-                  }}
-                  aria-label="Precio unitario"
-                />
+              <div className="flex min-h-11 items-center justify-between gap-2">
+                <p className="flex min-w-0 items-center gap-2 text-base font-semibold tabular-nums">
+                  {savingId === item.id ? <Spinner className="size-4 text-muted-foreground" /> : null}
+                  {item.line_total > 0 ? formatMxn(item.line_total) : null}
+                </p>
+                <div className="flex shrink-0 gap-1">
+                  {simple && sorted.length < 2 ? null : (
+                    <>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="size-11"
+                        onClick={() => move(index, -1)}
+                        disabled={index === 0}
+                        aria-label="Subir"
+                        aria-keyshortcuts="Alt+ArrowUp"
+                      >
+                        <ArrowUpIcon />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="size-11"
+                        onClick={() => move(index, 1)}
+                        disabled={index === sorted.length - 1}
+                        aria-label="Bajar"
+                        aria-keyshortcuts="Alt+ArrowDown"
+                      >
+                        <ArrowDownIcon />
+                      </Button>
+                    </>
+                  )}
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="size-11"
+                    onClick={() => remove(item.id)}
+                    aria-label="Eliminar concepto"
+                  >
+                    <Trash2Icon />
+                  </Button>
+                </div>
               </div>
             </div>
-            <div className="flex items-center justify-between gap-2">
-              <p className="flex items-center gap-2 text-lg font-semibold tabular-nums">
-                {savingId === item.id ? <Spinner className="size-4 text-muted-foreground" /> : null}
-                {formatMxn(item.line_total)}
-              </p>
-              <div className="flex gap-1">
-                {simple && sorted.length < 2 ? null : (
-                  <>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      className="size-11"
-                      onClick={() => move(index, -1)}
-                      disabled={index === 0}
-                      aria-label="Subir"
-                      aria-keyshortcuts="Alt+ArrowUp"
-                    >
-                      <ArrowUpIcon />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      className="size-11"
-                      onClick={() => move(index, 1)}
-                      disabled={index === sorted.length - 1}
-                      aria-label="Bajar"
-                      aria-keyshortcuts="Alt+ArrowDown"
-                    >
-                      <ArrowDownIcon />
-                    </Button>
-                  </>
-                )}
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="size-11"
-                  onClick={() => remove(item.id)}
-                  aria-label="Eliminar concepto"
-                >
-                  <Trash2Icon />
-                </Button>
-              </div>
-            </div>
-          </article>
-        ))}
-      </div>
+          ))}
+        </div>
+      ) : null}
 
-      <div
-        className={
-          sorted.length === 0 ? "hidden" : "hidden overflow-hidden rounded-xl ring-1 ring-foreground/10 lg:block"
-        }
-      >
+      {sorted.length > 0 && wide ? (
+      <div className="overflow-hidden rounded-xl ring-1 ring-foreground/10">
         <table className="w-full table-fixed text-sm">
           <thead className="bg-slate-50 text-left text-xs text-muted-foreground">
             <tr>
@@ -463,6 +471,7 @@ export function ItemsTable({
           </tbody>
         </table>
       </div>
+      ) : null}
 
       {simple && sorted.length > 0 ? (
         <div className="space-y-2">

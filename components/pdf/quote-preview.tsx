@@ -56,7 +56,7 @@ function ItemsStack({
   template: QuoteTemplateId
 }) {
   if (items.length === 0) {
-    return <p className="py-2 text-slate-400">Sin ítems</p>
+    return <p className="py-2 text-slate-400">Sin conceptos</p>
   }
   return (
     <div className="space-y-2">
@@ -127,7 +127,7 @@ function ItemsTable({
         {items.length === 0 ? (
           <tr>
             <td colSpan={5} className="px-2 py-3 text-slate-400">
-              Sin ítems
+              Sin conceptos
             </td>
           </tr>
         ) : (

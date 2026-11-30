@@ -6,6 +6,7 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import {
   Sheet,
+  SheetBody,
   SheetContent,
   SheetDescription,
   SheetHeader,
@@ -142,7 +143,7 @@ export function QuotePdfShareSheet({
                 : "Guarda el PDF en tu dispositivo o envíalo por WhatsApp y otras apps."}
           </SheetDescription>
         </SheetHeader>
-        <div className="grid gap-2">
+        <SheetBody className="grid gap-2">
           {prepareError ? (
             <Button
               type="button"
@@ -174,7 +175,7 @@ export function QuotePdfShareSheet({
             <SendIcon />
             Enviar
           </Button>
-        </div>
+        </SheetBody>
       </SheetContent>
     </Sheet>
   )

@@ -264,7 +264,7 @@ export function QuoteEditor({
           saving.current = false
           saveStateRef.current = "error"
           setSaveState("error")
-          toast.error("No se pudieron guardar los ítems")
+          toast.error("No se pudieron guardar los conceptos")
           return false
         }
       }
@@ -412,7 +412,7 @@ export function QuoteEditor({
 
   async function markFinal() {
     if (!canMarkFinal(quoteRef.current.client_name, itemsRef.current)) {
-      toast.error("Para marcar como final, agrega el cliente y al menos un ítem con importe.")
+      toast.error("Para marcar como final, agrega el cliente y al menos un concepto con importe.")
       return
     }
     setMarkingFinal(true)
@@ -731,7 +731,7 @@ export function QuoteEditor({
   )
 
   return (
-    <div className="space-y-4 pb-32">
+    <div className="space-y-4 pb-36">
       <div className="space-y-3">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -807,7 +807,9 @@ export function QuoteEditor({
               suggestSlot={suggestSlot}
             />
             {extras}
-            <TotalsPanel quote={liveQuote} />
+            {liveQuote.subtotal > 0 || liveQuote.discount_amount > 0 ? (
+              <TotalsPanel quote={liveQuote} />
+            ) : null}
           </div>
           <div className="sticky top-20 hidden max-h-[calc(100dvh-5.5rem)] overflow-x-hidden overflow-y-auto lg:block">
             {preview}
@@ -817,7 +819,10 @@ export function QuoteEditor({
 
       {step === "pdf" ? preview : null}
 
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-white p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <div
+        data-editor-footer
+        className="fixed inset-x-0 bottom-0 z-30 border-t bg-white p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] [[data-keyboard]_&]:hidden"
+      >
         {step !== "client" ? (
           <div className="mb-2 px-0.5">
             <TaxRateBar taxRate={quote.tax_rate} total={liveQuote.total} onChange={setTaxRate} />
@@ -883,7 +888,7 @@ export function QuoteEditor({
           <AlertDialogHeader>
             <AlertDialogTitle>¿Eliminar {quote.number}?</AlertDialogTitle>
             <AlertDialogDescription>
-              Se borran los ítems. El número no se reutilizará.
+              Se borran los conceptos. El número no se reutilizará.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

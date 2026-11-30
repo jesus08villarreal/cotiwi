@@ -59,7 +59,7 @@ export function GettingStarted({ hasBrand, hasClient, hasItems }: Props) {
     },
     {
       id: "items",
-      label: "Ítems",
+      label: "Conceptos",
       done: hasItems,
       hint: "Al menos un concepto con precio",
       href: "/app/quotes/new",

@@ -55,13 +55,13 @@ function SheetContent({
       <SheetOverlay />
       <DrawerPrimitive.Viewport
         data-slot="sheet-viewport"
-        className="pointer-events-none fixed inset-0 z-[100] flex items-end justify-center"
+        className="pointer-events-none fixed inset-0 z-[200] flex items-end justify-center"
       >
         <DrawerPrimitive.Popup
           data-slot="sheet-content"
           className={cn(
             "pointer-events-auto relative flex w-full max-w-[calc(100vw)] flex-col overflow-hidden rounded-t-2xl bg-popover text-sm text-popover-foreground shadow-lg ring-1 ring-foreground/10 outline-none",
-            "max-h-[min(32rem,calc(100dvh-1rem-env(safe-area-inset-top,0px)))]",
+            "max-h-[min(32rem,calc(100dvh-var(--keyboard-inset,0px)-1rem-env(safe-area-inset-top,0px)))]",
             "translate-x-[var(--drawer-swipe-movement-x,0px)] translate-y-[var(--drawer-swipe-movement-y,0px)]",
             "duration-200 data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom-4 data-closed:animate-out data-closed:fade-out-0 data-closed:slide-out-to-bottom-4",
             className
@@ -69,7 +69,7 @@ function SheetContent({
           {...props}
         >
           <div className="mx-auto mt-3 h-1.5 w-12 shrink-0 rounded-full bg-muted" />
-          <DrawerPrimitive.Content className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <DrawerPrimitive.Content className="flex min-h-0 flex-1 flex-col overflow-hidden p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
             {children}
           </DrawerPrimitive.Content>
         </DrawerPrimitive.Popup>
@@ -82,7 +82,17 @@ function SheetHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="sheet-header"
-      className={cn("flex flex-col gap-1.5 pb-3", className)}
+      className={cn("flex shrink-0 flex-col gap-1.5 pb-3", className)}
+      {...props}
+    />
+  )
+}
+
+function SheetBody({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="sheet-body"
+      className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain", className)}
       {...props}
     />
   )
@@ -141,6 +151,7 @@ function SheetAction({
 export {
   Sheet,
   SheetAction,
+  SheetBody,
   SheetClose,
   SheetContent,
   SheetDescription,

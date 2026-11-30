@@ -110,7 +110,10 @@ export function ProductsPreviewLab() {
         />
       </section>
 
-      <div className="fixed inset-x-0 bottom-0 z-40 mx-auto max-w-[390px] border-t bg-white p-3">
+      <div
+        data-editor-footer
+        className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-[390px] border-t bg-white p-3 [[data-keyboard]_&]:hidden"
+      >
         <TaxRateBar taxRate={taxRate} total={totals.total} onChange={setTaxRate} />
       </div>
     </div>

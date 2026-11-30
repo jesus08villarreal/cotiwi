@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import {
   Sheet,
+  SheetBody,
   SheetContent,
   SheetDescription,
   SheetFooter,
@@ -175,6 +176,7 @@ export function AiSuggestButton({
             </SheetDescription>
           </SheetHeader>
 
+          <SheetBody>
           {lines ? (
             <ul className="space-y-3">
               {lines.map((line, index) => (
@@ -239,6 +241,7 @@ export function AiSuggestButton({
               />
             </div>
           )}
+          </SheetBody>
 
           <SheetFooter>
             {lines ? (

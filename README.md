@@ -58,7 +58,7 @@ Abre [http://localhost:3000](http://localhost:3000).
 2. La Edge Function `read-list` (JWT) descarga la foto, llama visión por **OpenRouter** (`openai/gpt-4o-mini`), cruza el catálogo y devuelve renglones.
 3. El usuario confirma. Lo que no estaba se crea en productos; lo que sí, sale con el precio del catálogo.
 
-Secret: `OPENROUTER_API_KEY` en Vercel → Environment Variables y/o Supabase → Project Settings → Edge Functions → Secrets. Nunca `NEXT_PUBLIC_`, nunca en el chat. Sin esa key el flujo queda: la foto sube, no se lee la letra, se puede escribir o usar Armar lista.
+Secret: `OPENROUTER_API_KEY` en Vercel → Environment Variables y/o Supabase → Project Settings → Edge Functions → Secrets. Nunca `NEXT_PUBLIC_`, nunca en el chat. Sin esa key el flujo queda: la foto sube, no se lee la letra, se puede escribir o usar Armar pedido.
 
 ```bash
 npx supabase functions deploy read-list --project-ref axtczpmrgbjkpqpmowbd

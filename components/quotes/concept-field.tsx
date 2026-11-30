@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
+import { ComboboxPopup } from "@/components/ui/combobox-popup"
 import { formatMxn } from "@/lib/money"
 import { isNewProductName, matchProducts, shouldSaveNewProduct, type Product } from "@/lib/products"
 import { cn } from "cn"
@@ -47,15 +48,6 @@ export function ConceptField({
   const show = open && !loading && optionCount > 0
 
   useEffect(() => {
-    if (!open) return
-    function onPointer(event: MouseEvent) {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false)
-    }
-    document.addEventListener("mousedown", onPointer)
-    return () => document.removeEventListener("mousedown", onPointer)
-  }, [open])
-
-  useEffect(() => {
     setActive(0)
   }, [value])
 
@@ -87,11 +79,11 @@ export function ConceptField({
         enterKeyHint="next"
         data-item-field={fieldKey}
         placeholder={loading ? "Cargando catálogo…" : placeholder}
-        className={inputClassName}
         onFocus={(event) => {
           setOpen(true)
           event.currentTarget.scrollIntoView({ block: "center", inline: "nearest" })
         }}
+        className={cn("scroll-mt-20 scroll-mb-4", inputClassName)}
         onChange={(event) => {
           onChange(event.target.value)
           setOpen(true)
@@ -136,55 +128,49 @@ export function ConceptField({
           onKeyDown?.(event)
         }}
       />
-      {show ? (
-        <div
-          id={listId}
-          role="listbox"
-          className="absolute z-50 mt-1 max-h-44 w-full overflow-y-auto rounded-xl bg-popover p-1 shadow-md ring-1 ring-foreground/10"
-        >
-          {matches.map((product, index) => (
-            <button
-              key={product.id}
-              type="button"
-              role="option"
-              aria-selected={index === active}
-              className={cn(
-                "flex min-h-11 w-full flex-col items-start justify-center rounded-lg px-3 py-1.5 text-left text-sm hover:bg-accent",
-                index === active && "bg-accent"
-              )}
-              onMouseEnter={() => setActive(index)}
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => apply(product)}
-            >
-              <span className="font-medium">{product.name}</span>
-              <span className="text-xs text-muted-foreground">
-                {product.description?.trim() ? `${product.description} · ` : ""}
-                {formatMxn(product.unit_price)}
-              </span>
-            </button>
-          ))}
-          {canSave ? (
-            <Button
-              type="button"
-              variant="ghost"
-              pending={saving}
-              className={cn(
-                "mt-0.5 h-11 w-full justify-start px-3 text-sm whitespace-normal",
-                active === matches.length && "bg-accent"
-              )}
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => {
-                if (canPersist) persist()
-                else advance()
-              }}
-            >
-              {canPersist
-                ? `Guardar «${value.trim()}» en catálogo`
-                : `Nuevo · pon el precio`}
-            </Button>
-          ) : null}
-        </div>
-      ) : null}
+      <ComboboxPopup open={show} anchorRef={rootRef} id={listId} onClose={() => setOpen(false)}>
+        {matches.map((product, index) => (
+          <button
+            key={product.id}
+            type="button"
+            role="option"
+            aria-selected={index === active}
+            className={cn(
+              "flex min-h-11 w-full flex-col items-start justify-center rounded-lg px-3 py-1.5 text-left text-sm hover:bg-accent",
+              index === active && "bg-accent"
+            )}
+            onMouseEnter={() => setActive(index)}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => apply(product)}
+          >
+            <span className="font-medium">{product.name}</span>
+            <span className="text-xs text-muted-foreground">
+              {product.description?.trim() ? `${product.description} · ` : ""}
+              {formatMxn(product.unit_price)}
+            </span>
+          </button>
+        ))}
+        {canSave ? (
+          <Button
+            type="button"
+            variant="ghost"
+            pending={saving}
+            className={cn(
+              "mt-0.5 h-11 w-full justify-start px-3 text-sm whitespace-normal",
+              active === matches.length && "bg-accent"
+            )}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => {
+              if (canPersist) persist()
+              else advance()
+            }}
+          >
+            {canPersist
+              ? `Guardar «${value.trim()}» en catálogo`
+              : `Nuevo · pon el precio`}
+          </Button>
+        ) : null}
+      </ComboboxPopup>
     </div>
   )
 }

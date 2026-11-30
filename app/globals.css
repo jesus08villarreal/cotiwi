@@ -127,6 +127,17 @@
   }
   html {
     @apply font-sans;
+    scroll-padding-top: 4.5rem;
+    scroll-padding-bottom: 7.5rem;
+  }
+  html[data-keyboard] {
+    scroll-padding-bottom: 1rem;
+  }
+  body:has([data-slot="dialog-content"]:not([hidden])) [data-editor-footer],
+  body:has([data-slot="alert-dialog-content"]:not([hidden])) [data-editor-footer],
+  body:has([data-slot="sheet-content"]:not([hidden])) [data-editor-footer] {
+    visibility: hidden;
+    pointer-events: none;
   }
   a:not([class]) {
     @apply text-primary underline-offset-4 hover:underline;

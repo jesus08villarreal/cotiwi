@@ -202,7 +202,7 @@ export function QuoteList({
           <AlertDialogHeader>
             <AlertDialogTitle>¿Eliminar {pendingDelete?.number}?</AlertDialogTitle>
             <AlertDialogDescription>
-              Se borrarán los ítems. El número no se reutilizará.
+              Se borrarán los conceptos. El número no se reutilizará.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

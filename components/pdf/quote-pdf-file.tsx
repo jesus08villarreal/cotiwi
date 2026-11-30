@@ -44,7 +44,7 @@ export type BuiltQuotePdf = {
 
 export async function buildQuotePdf(input: QuotePdfInput): Promise<BuiltQuotePdf> {
   if (input.quote.status === "final" && !canMarkFinal(input.quote.client_name, input.items)) {
-    throw new Error("Para un PDF final, agrega el cliente y al menos un ítem con importe.")
+    throw new Error("Para un PDF final, agrega el cliente y al menos un concepto con importe.")
   }
   const logoSrc = await logoToDataUrl(input.logoUrl)
   const appLogoSrc = await logoToDataUrl(`${window.location.origin}${APP_LOGO_PNG}`)

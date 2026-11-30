@@ -349,7 +349,7 @@ export function QuotePdfDocument({
 
           {sorted.length === 0 ? (
             <View style={base.row}>
-              <Text>Sin ítems</Text>
+              <Text>Sin conceptos</Text>
             </View>
           ) : (
             sorted.map((item, index) => (

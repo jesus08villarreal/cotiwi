@@ -3,7 +3,7 @@ import type { Quote } from "@/lib/quotes/types"
 
 export function TotalsPanel({ quote }: { quote: Quote }) {
   return (
-    <div className="ml-auto w-full max-w-xs space-y-1.5 rounded-xl bg-slate-50 p-4 text-sm ring-1 ring-foreground/10">
+    <div className="w-full space-y-1.5 text-sm lg:ml-auto lg:max-w-xs lg:rounded-xl lg:bg-slate-50 lg:p-4 lg:ring-1 lg:ring-foreground/10">
       <div className="flex justify-between text-muted-foreground">
         <span>Subtotal</span>
         <span className="tabular-nums">{formatMxn(quote.subtotal)}</span>
@@ -18,7 +18,7 @@ export function TotalsPanel({ quote }: { quote: Quote }) {
         <span>IVA {quote.tax_rate}%</span>
         <span className="tabular-nums">{formatMxn(quote.tax_amount)}</span>
       </div>
-      <div className="flex justify-between border-t pt-2 text-base font-semibold">
+      <div className="hidden justify-between border-t pt-2 text-base font-semibold lg:flex">
         <span>Total MXN</span>
         <span className="tabular-nums">{formatMxn(quote.total)}</span>
       </div>

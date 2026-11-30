@@ -12,9 +12,9 @@ export function TaxRateBar({
   onChange: (rate: number) => void
 }) {
   return (
-    <div className="flex items-center justify-between gap-2">
-      <div className="flex min-w-0 items-center gap-1" role="group" aria-label="IVA">
-        <span className="pr-1 text-sm text-muted-foreground">IVA</span>
+    <div className="flex items-center gap-2">
+      <div className="flex min-w-0 flex-1 items-center gap-1" role="group" aria-label="IVA">
+        <span className="shrink-0 pr-0.5 text-sm text-muted-foreground">IVA</span>
         {TAX_PRESETS.map((rate) => (
           <button
             key={rate}
@@ -22,8 +22,8 @@ export function TaxRateBar({
             aria-pressed={taxRate === rate}
             className={
               taxRate === rate
-                ? "flex size-11 items-center justify-center rounded-lg bg-primary text-sm font-medium text-primary-foreground"
-                : "flex size-11 items-center justify-center rounded-lg text-sm font-medium text-muted-foreground ring-1 ring-foreground/15"
+                ? "flex size-11 shrink-0 items-center justify-center rounded-lg bg-primary text-sm font-medium text-primary-foreground"
+                : "flex size-11 shrink-0 items-center justify-center rounded-lg text-sm font-medium text-muted-foreground ring-1 ring-foreground/15"
             }
             onClick={() => onChange(rate)}
           >
@@ -31,10 +31,10 @@ export function TaxRateBar({
           </button>
         ))}
         {TAX_PRESETS.includes(taxRate) ? null : (
-          <span className="pl-1 text-sm font-medium tabular-nums">{taxRate}%</span>
+          <span className="shrink-0 pl-0.5 text-sm font-medium tabular-nums">{taxRate}%</span>
         )}
       </div>
-      <span className="shrink-0 text-lg font-semibold tabular-nums">{formatMxn(total)}</span>
+      <span className="shrink-0 text-base font-semibold tabular-nums">{formatMxn(total)}</span>
     </div>
   )
 }

@@ -6,6 +6,7 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import {
   Sheet,
+  SheetBody,
   SheetContent,
   SheetDescription,
   SheetFooter,
@@ -161,11 +162,13 @@ export function PhotoListButton({
                 : "Lo que ya tienes sale con tu precio. Lo nuevo se guarda en productos si aceptas."}
             </SheetDescription>
           </SheetHeader>
+          <SheetBody>
           {loading ? (
             <PagePending label="Leyendo el recado…" />
           ) : lines ? (
             <SuggestLines lines={lines} onPatch={patchLine} />
           ) : null}
+          </SheetBody>
           <SheetFooter>
             {lines && !loading ? (
               <>

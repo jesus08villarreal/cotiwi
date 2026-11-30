@@ -4,6 +4,7 @@ import { useEffect, useId, useImperativeHandle, useMemo, useRef, useState } from
 import { XIcon } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
+import { ComboboxPopup } from "@/components/ui/combobox-popup"
 import { Input } from "@/components/ui/input"
 import { createClient as createBrowserClient } from "@/lib/supabase/client"
 import {
@@ -63,15 +64,6 @@ export function ClientFields({ quote, onChange, onCommitted, ref }: Props) {
       cancelled = true
     }
   }, [quote.company_id, supabase])
-
-  useEffect(() => {
-    if (!open) return
-    function onPointer(event: MouseEvent) {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false)
-    }
-    document.addEventListener("mousedown", onPointer)
-    return () => document.removeEventListener("mousedown", onPointer)
-  }, [open])
 
   const selected = clients.find((client) => client.id === quote.client_id) ?? null
   const showingPicker = picking || (!selected && !quote.client_name.trim())
@@ -182,8 +174,11 @@ export function ClientFields({ quote, onChange, onCommitted, ref }: Props) {
         disabled={loading || saving}
         autoComplete="off"
         autoFocus
-        className="h-14 text-lg"
-        onFocus={() => setOpen(true)}
+        className="h-14 scroll-mt-20 scroll-mb-4 text-lg"
+        onFocus={(event) => {
+          setOpen(true)
+          event.currentTarget.scrollIntoView({ block: "center", inline: "nearest" })
+        }}
         onChange={(event) => typeName(event.target.value)}
         onKeyDown={(event) => {
           if (event.key === "Enter" && !matches[active]) {
@@ -213,34 +208,28 @@ export function ClientFields({ quote, onChange, onCommitted, ref }: Props) {
           }
         }}
       />
-      {showList ? (
-        <div
-          id={listId}
-          role="listbox"
-          className="absolute z-50 mt-2 max-h-64 w-full overflow-y-auto rounded-2xl bg-popover p-1 shadow-md ring-1 ring-foreground/10"
-        >
-          {matches.map((client, index) => (
-            <button
-              key={client.id}
-              type="button"
-              role="option"
-              aria-selected={index === active}
-              className={cn(
-                "flex min-h-12 w-full flex-col items-start justify-center rounded-xl px-3 py-2 text-left hover:bg-accent",
-                index === active && "bg-accent"
-              )}
-              onMouseEnter={() => setActive(index)}
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => apply(client)}
-            >
-              <span className="text-base font-medium">{client.name}</span>
-              {secondaryLine(client) ? (
-                <span className="text-sm text-muted-foreground">{secondaryLine(client)}</span>
-              ) : null}
-            </button>
-          ))}
-        </div>
-      ) : null}
+      <ComboboxPopup open={showList} anchorRef={rootRef} id={listId} onClose={() => setOpen(false)}>
+        {matches.map((client, index) => (
+          <button
+            key={client.id}
+            type="button"
+            role="option"
+            aria-selected={index === active}
+            className={cn(
+              "flex min-h-12 w-full flex-col items-start justify-center rounded-xl px-3 py-2 text-left hover:bg-accent",
+              index === active && "bg-accent"
+            )}
+            onMouseEnter={() => setActive(index)}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => apply(client)}
+          >
+            <span className="text-base font-medium">{client.name}</span>
+            {secondaryLine(client) ? (
+              <span className="text-sm text-muted-foreground">{secondaryLine(client)}</span>
+            ) : null}
+          </button>
+        ))}
+      </ComboboxPopup>
     </div>
   )
 }
