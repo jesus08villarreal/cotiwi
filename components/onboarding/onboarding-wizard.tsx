@@ -263,7 +263,7 @@ export function OnboardingWizard({ userId, profileName, initialBrand, initialLog
                     Final
                   </button>
                 </div>
-                <div className="overflow-x-hidden rounded-xl lg:hidden">{previewNode}</div>
+                <div className="lg:hidden">{previewNode}</div>
               </div>
             ) : (
               <button
@@ -281,7 +281,7 @@ export function OnboardingWizard({ userId, profileName, initialBrand, initialLog
             <p className="mb-2 text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">
               Preview
             </p>
-            <div className="overflow-hidden rounded-xl">{previewNode}</div>
+            <div>{previewNode}</div>
           </aside>
         </div>
       </div>

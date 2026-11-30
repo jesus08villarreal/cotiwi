@@ -197,6 +197,7 @@ export function ItemsTable({ items, onChange }: Props) {
                       type="button"
                       variant="ghost"
                       size="icon-xs"
+                      tabIndex={-1}
                       onClick={() => move(index, -1)}
                       disabled={index === 0}
                       aria-label="Subir"
@@ -207,6 +208,7 @@ export function ItemsTable({ items, onChange }: Props) {
                       type="button"
                       variant="ghost"
                       size="icon-xs"
+                      tabIndex={-1}
                       onClick={() => move(index, 1)}
                       disabled={index === sorted.length - 1}
                       aria-label="Bajar"
@@ -258,6 +260,7 @@ export function ItemsTable({ items, onChange }: Props) {
                     type="button"
                     variant="ghost"
                     size="icon-sm"
+                    tabIndex={-1}
                     onClick={() => remove(item.id)}
                     aria-label="Eliminar ítem"
                   >

@@ -598,7 +598,9 @@ export function QuoteEditor({
 
       <div className="hidden gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(320px,420px)]">
         {editor}
-        <div className="sticky top-20 h-fit">{preview}</div>
+        <div className="sticky top-20 max-h-[calc(100dvh-5.5rem)] overflow-x-hidden overflow-y-auto">
+          {preview}
+        </div>
       </div>
 
       <div className="lg:hidden">

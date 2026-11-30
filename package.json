@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test lib/quotes/calculations.test.ts lib/quotes/templates.test.ts lib/quotes/decimal.test.ts"
+    "test": "tsx --test lib/quotes/calculations.test.ts lib/quotes/templates.test.ts lib/quotes/decimal.test.ts",
+    "postinstall": "node scripts/copy-pdf-worker.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -22,6 +23,7 @@
     "lucide-react": "^1.84.0",
     "next": "16.4.6",
     "next-themes": "^0.4.6",
+    "pdfjs-dist": "^6.5.438",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "shadcn": "^4.23.1",

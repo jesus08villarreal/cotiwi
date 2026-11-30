@@ -58,7 +58,7 @@ export function QuoteList({
   const visible = rows.filter((quote) => {
     const inFilter =
       filter === "archived" ? quote.status === "archived" : quote.status !== "archived"
-    const haystack = `${quote.number} ${quote.client_name}`.toLowerCase()
+    const haystack = `${quote.number} ${quote.client_name} ${quote.client_company ?? ""}`.toLowerCase()
     return inFilter && haystack.includes(query.toLowerCase())
   })
 
@@ -122,7 +122,7 @@ export function QuoteList({
           <Input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Buscar por número o cliente"
+            placeholder="Buscar por número, cliente o empresa"
             className="sm:max-w-sm"
           />
           <div className="flex gap-2">
