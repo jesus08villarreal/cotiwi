@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
-import { matchClients, type Client } from "./clients"
+import { findClientByName, matchClients, type Client } from "./clients"
 
 const sample: Client[] = [
   {
@@ -36,5 +36,12 @@ describe("matchClients", () => {
   it("encuentra por empresa o correo", () => {
     assert.equal(matchClients(sample, "norte")[0]?.name, "Luis Pérez")
     assert.equal(matchClients(sample, "aurora.mx")[0]?.name, "Ana López")
+  })
+})
+
+describe("findClientByName", () => {
+  it("mata por nombre exacto, sin importar mayúsculas", () => {
+    assert.equal(findClientByName(sample, "ana lópez")?.id, "1")
+    assert.equal(findClientByName(sample, "Pedro"), null)
   })
 })

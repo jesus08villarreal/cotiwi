@@ -16,6 +16,7 @@ export function ConceptField({
   onSave,
   onKeyDown,
   placeholder = "Concepto",
+  inputClassName,
 }: {
   value: string
   products: Product[]
@@ -25,6 +26,7 @@ export function ConceptField({
   onSave: () => void
   onKeyDown?: (event: React.KeyboardEvent<HTMLInputElement>) => void
   placeholder?: string
+  inputClassName?: string
 }) {
   const listId = useId()
   const rootRef = useRef<HTMLDivElement>(null)
@@ -61,6 +63,7 @@ export function ConceptField({
         aria-controls={listId}
         aria-autocomplete="list"
         placeholder={placeholder}
+        className={inputClassName}
         onFocus={() => setOpen(true)}
         onChange={(event) => {
           onChange(event.target.value)

@@ -16,8 +16,8 @@ const OFICIOS = [
 
 const VENTAJAS = [
   {
-    t: "Lista a mano",
-    d: "Dejas el cuaderno o el recado. Sale un PDF con el logo de tu negocio.",
+    t: "Del recado al PDF",
+    d: "Dejas el cuaderno o el recado. Sale una cotización con el logo de tu negocio.",
   },
   {
     t: "Catálogo",
@@ -116,7 +116,7 @@ export function HomePage() {
           <div>
             <p className="text-sm font-medium text-primary">Refaccionarias, talleres y oficios</p>
             <h1 className="mt-2 text-[1.85rem] font-semibold leading-[1.18] tracking-tight sm:text-4xl lg:text-[2.75rem]">
-              La lista a mano
+              La cotización del mostrador
               <br />
               se vuelve PDF con tu logo.
             </h1>
@@ -181,12 +181,12 @@ export function HomePage() {
 
         <section className="bg-white px-4 py-12 text-center sm:py-16">
           <h2 className="mx-auto max-w-lg text-2xl font-semibold tracking-tight sm:text-3xl">
-            La siguiente lista,
+            La siguiente cotización,
             <br />
             en PDF con tu logo.
           </h2>
           <p className="mx-auto mt-3 max-w-md text-sm text-muted-foreground">
-            Lista a mano. Catálogo. IVA. WhatsApp. Historial por cliente.
+            Recado a mano. Catálogo. IVA. WhatsApp. Historial por cliente.
           </p>
           <div className="mt-7 flex flex-col items-stretch justify-center gap-2 sm:flex-row sm:items-center">
             <CtaLink />

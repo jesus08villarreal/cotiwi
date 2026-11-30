@@ -45,6 +45,12 @@ export function matchClients(clients: Client[], query: string, limit = 8): Clien
     .slice(0, limit)
 }
 
+export function findClientByName(clients: Client[], name: string): Client | null {
+  const n = name.trim().toLowerCase()
+  if (!n) return null
+  return clients.find((client) => client.name.trim().toLowerCase() === n) ?? null
+}
+
 function cleanDraft(input: ClientDraft): { name: string; company_name: string | null; email: string | null; phone: string | null } {
   const name = input.name.trim()
   if (!name) throw new Error("Escribe el nombre del cliente")

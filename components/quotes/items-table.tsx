@@ -23,6 +23,8 @@ type Props = {
   onProductsChange: (products: Product[]) => void
   onChange: (items: QuoteItem[]) => void
   suggestSlot?: ReactNode
+  variant?: "full" | "simple"
+  hideTitle?: boolean
 }
 
 function reindex(items: QuoteItem[]): QuoteItem[] {
@@ -38,7 +40,10 @@ export function ItemsTable({
   onProductsChange,
   onChange,
   suggestSlot,
+  variant = "full",
+  hideTitle = false,
 }: Props) {
+  const simple = variant === "simple"
   const supabase = useMemo(() => createClient(), [])
   const sorted = [...items].sort((a, b) => a.position - b.position)
   const [savingId, setSavingId] = useState<string | null>(null)
@@ -122,41 +127,53 @@ export function ItemsTable({
   }
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
+      {hideTitle ? null : (
         <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="flex items-center gap-2 text-sm font-medium">
-            Ítems
-            {loadingProducts ? <Spinner className="size-3.5 text-muted-foreground" /> : null}
-          </h2>
-          <p className="hidden text-xs text-muted-foreground lg:block">
-            Escribe y sale tu catálogo. Tab y Enter agregan. Alt+↑/↓ reordena.
-          </p>
+          <div>
+            <h2 className="flex items-center gap-2 text-sm font-medium">
+              Ítems
+              {loadingProducts ? <Spinner className="size-3.5 text-muted-foreground" /> : null}
+            </h2>
+            {simple ? null : (
+              <p className="hidden text-xs text-muted-foreground lg:block">
+                Escribe y sale tu catálogo. Tab y Enter agregan. Alt+↑/↓ reordena.
+              </p>
+            )}
+          </div>
+          {simple ? null : (
+            <div className="flex flex-wrap gap-2">
+              {suggestSlot}
+              <Button type="button" variant="outline" onClick={addRow}>
+                <PlusIcon />
+                Ítem
+              </Button>
+            </div>
+          )}
         </div>
-        <div className="flex flex-wrap gap-2">
-          {suggestSlot}
-          <Button type="button" variant="outline" onClick={addRow}>
-            <PlusIcon />
-            Ítem
-          </Button>
-        </div>
-      </div>
+      )}
 
       {sorted.length === 0 ? (
         <div className="rounded-2xl bg-white px-4 py-8 text-center ring-1 ring-foreground/10">
-          <p className="text-sm text-muted-foreground">
-            Balatas, aceite, mano de obra. Agrégalos, arma la lista o toma foto de la tuya a mano.
+          <p className="text-base text-muted-foreground">
+            {simple ? "Pieza, cantidad, precio." : "Balatas, aceite, mano de obra."}
           </p>
+          <Button type="button" className="mt-4 min-h-11" onClick={addRow}>
+            <PlusIcon />
+            Agregar ítem
+          </Button>
+          {simple && suggestSlot ? <div className="mt-3 flex justify-center gap-2">{suggestSlot}</div> : null}
         </div>
       ) : null}
 
       <div className={sorted.length === 0 ? "hidden" : "space-y-3 lg:hidden"}>
         {sorted.map((item, index) => (
-          <article key={item.id} className="space-y-2 rounded-2xl bg-white p-3 ring-1 ring-foreground/10">
+          <article key={item.id} className="space-y-3 rounded-2xl bg-white p-3 ring-1 ring-foreground/10">
             <ConceptField
               value={item.concept}
               products={products}
               saving={savingId === item.id}
+              inputClassName={simple ? "h-14 text-lg" : undefined}
               onChange={(concept) => patch(item.id, { concept })}
               onPick={(product) =>
                 patch(item.id, {
@@ -168,17 +185,20 @@ export function ItemsTable({
               onSave={() => void saveItemProduct(item)}
               onKeyDown={(event) => onKeyDown(event, index)}
             />
-            <Input
-              value={item.description ?? ""}
-              onChange={(event) => patch(item.id, { description: event.target.value || null })}
-              onKeyDown={(event) => onKeyDown(event, index)}
-              placeholder="Detalle"
-            />
+            {simple ? null : (
+              <Input
+                value={item.description ?? ""}
+                onChange={(event) => patch(item.id, { description: event.target.value || null })}
+                onKeyDown={(event) => onKeyDown(event, index)}
+                placeholder="Detalle"
+              />
+            )}
             <div className="grid grid-cols-2 gap-2">
               <div className="space-y-1">
-                <p className="text-xs text-muted-foreground">Cant.</p>
+                <p className="text-sm text-muted-foreground">Cant.</p>
                 <DecimalInput
                   min={0}
+                  className={simple ? "h-14 text-lg" : undefined}
                   value={item.quantity}
                   onCommit={(quantity) => patch(item.id, { quantity })}
                   onKeyDown={(event) => onKeyDown(event, index)}
@@ -186,10 +206,11 @@ export function ItemsTable({
                 />
               </div>
               <div className="space-y-1">
-                <p className="text-xs text-muted-foreground">P. unitario</p>
+                <p className="text-sm text-muted-foreground">Precio</p>
                 <DecimalInput
                   min={0}
                   blankWhenZero
+                  className={simple ? "h-14 text-lg" : undefined}
                   value={item.unit_price}
                   onCommit={(unit_price) => patch(item.id, { unit_price })}
                   onKeyDown={(event) => onKeyDown(event, index)}
@@ -198,32 +219,36 @@ export function ItemsTable({
               </div>
             </div>
             <div className="flex items-center justify-between gap-2">
-              <p className="text-sm font-medium tabular-nums">{formatMxn(item.line_total)}</p>
+              <p className="text-lg font-semibold tabular-nums">{formatMxn(item.line_total)}</p>
               <div className="flex gap-1">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="size-11"
-                  onClick={() => move(index, -1)}
-                  disabled={index === 0}
-                  aria-label="Subir"
-                  aria-keyshortcuts="Alt+ArrowUp"
-                >
-                  <ArrowUpIcon />
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="size-11"
-                  onClick={() => move(index, 1)}
-                  disabled={index === sorted.length - 1}
-                  aria-label="Bajar"
-                  aria-keyshortcuts="Alt+ArrowDown"
-                >
-                  <ArrowDownIcon />
-                </Button>
+                {simple && sorted.length < 2 ? null : (
+                  <>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="size-11"
+                      onClick={() => move(index, -1)}
+                      disabled={index === 0}
+                      aria-label="Subir"
+                      aria-keyshortcuts="Alt+ArrowUp"
+                    >
+                      <ArrowUpIcon />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="size-11"
+                      onClick={() => move(index, 1)}
+                      disabled={index === sorted.length - 1}
+                      aria-label="Bajar"
+                      aria-keyshortcuts="Alt+ArrowDown"
+                    >
+                      <ArrowDownIcon />
+                    </Button>
+                  </>
+                )}
                 <Button
                   type="button"
                   variant="ghost"
@@ -352,6 +377,16 @@ export function ItemsTable({
           </tbody>
         </table>
       </div>
+
+      {simple && sorted.length > 0 ? (
+        <div className="space-y-2">
+          <Button type="button" variant="outline" className="min-h-11 w-full" onClick={addRow}>
+            <PlusIcon />
+            Agregar ítem
+          </Button>
+          {suggestSlot ? <div className="flex gap-2">{suggestSlot}</div> : null}
+        </div>
+      ) : null}
     </div>
   )
 }

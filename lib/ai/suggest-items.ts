@@ -16,7 +16,7 @@ export async function suggestItems(
   })
 
   if (response.status === 401) {
-    throw new Error("Inicia sesión para armar la lista")
+    throw new Error("Inicia sesión para armar el pedido")
   }
   if (response.status === 400) {
     throw new Error("Escribe lo que te pidieron (1 a 4000 caracteres)")
@@ -25,10 +25,10 @@ export async function suggestItems(
     throw new Error("Demasiadas solicitudes. Intenta de nuevo en unos minutos")
   }
   if (response.status === 502) {
-    throw new Error("No se pudo armar la lista ahora")
+    throw new Error("No se pudo armar el pedido ahora")
   }
   if (!response.ok) {
-    throw new Error("No se pudo armar la lista")
+    throw new Error("No se pudo armar el pedido")
   }
 
   return (await response.json()) as SuggestItemsResponse

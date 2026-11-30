@@ -78,7 +78,7 @@ async function fromApi(path: string, quoteId: string, companyId: string): Promis
   })
 
   if (response.status === 401) {
-    throw new Error("Inicia sesión para leer la lista")
+    throw new Error("Inicia sesión para leer el recado")
   }
   if (response.status === 400) {
     throw new Error("Esa foto no se pudo usar. Prueba JPG o PNG.")
@@ -87,10 +87,10 @@ async function fromApi(path: string, quoteId: string, companyId: string): Promis
     throw new Error("Demasiadas fotos. Intenta de nuevo en unos minutos")
   }
   if (response.status === 502) {
-    throw new Error("No se pudo leer la lista ahora")
+    throw new Error("No se pudo leer el recado ahora")
   }
   if (!response.ok) {
-    throw new Error("No se pudo leer la lista")
+    throw new Error("No se pudo leer el recado")
   }
 
   const parsed = asResponse(await response.json())

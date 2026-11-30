@@ -27,6 +27,9 @@ type Props = {
   products: Product[]
   onProductsChange: (products: Product[]) => void
   onItems: (items: AcceptedSuggestItem[]) => void
+  variant?: "outline" | "ghost"
+  className?: string
+  label?: string
 }
 
 export function PhotoListButton({
@@ -36,6 +39,9 @@ export function PhotoListButton({
   products,
   onProductsChange,
   onItems,
+  variant = "outline",
+  className,
+  label = "Foto del recado",
 }: Props) {
   const inputRef = useRef<HTMLInputElement>(null)
   const supabase = createClient()
@@ -60,18 +66,18 @@ export function PhotoListButton({
         products,
       })
       if (result.provider === "stub" && result.items.length === 0) {
-        toast.error("Todavía no se puede leer la foto. Escríbela o usa Armar lista.")
+        toast.error("Todavía no se puede leer la foto. Escríbela o usa Armar pedido.")
         setOpen(false)
         return
       }
       if (result.items.length === 0) {
-        toast.error("No pude leer la lista. Toma otra foto o escríbela.")
+        toast.error("No pude leer el recado. Toma otra foto o escríbelo.")
         setOpen(false)
         return
       }
       setLines(result.items.map((item) => ({ ...item, included: true })))
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "No se pudo leer la lista")
+      toast.error(error instanceof Error ? error.message : "No se pudo leer el recado")
       setOpen(false)
     } finally {
       setLoading(false)
@@ -101,9 +107,9 @@ export function PhotoListButton({
       toast.success(
         result.created > 0
           ? result.created === 1
-            ? "Lista lista. Se guardó 1 producto nuevo."
-            : `Lista lista. Se guardaron ${result.created} productos nuevos.`
-          : "Lista lista. Precios de tu catálogo."
+            ? "Pedido listo. Se guardó 1 producto nuevo."
+            : `Pedido listo. Se guardaron ${result.created} productos nuevos.`
+          : "Pedido listo. Precios de tu catálogo."
       )
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "No se pudo guardar en productos")
@@ -129,13 +135,13 @@ export function PhotoListButton({
       />
       <Button
         type="button"
-        variant="outline"
-        className="min-h-11"
+        variant={variant}
+        className={className ?? "min-h-11"}
         pending={loading}
         onClick={() => inputRef.current?.click()}
       >
         <CameraIcon />
-        Foto de lista
+        {label}
       </Button>
       <Sheet
         open={open}
@@ -147,7 +153,7 @@ export function PhotoListButton({
         <SheetContent>
           <SheetHeader>
             <SheetTitle>
-              {loading ? "Leyendo la lista…" : "Revisa antes de meterla"}
+              {loading ? "Leyendo el recado…" : "Revisa antes de meterlo"}
             </SheetTitle>
             <SheetDescription>
               {loading
@@ -156,7 +162,7 @@ export function PhotoListButton({
             </SheetDescription>
           </SheetHeader>
           {loading ? (
-            <PagePending label="Leyendo la lista…" />
+            <PagePending label="Leyendo el recado…" />
           ) : lines ? (
             <SuggestLines lines={lines} onPatch={patchLine} />
           ) : null}

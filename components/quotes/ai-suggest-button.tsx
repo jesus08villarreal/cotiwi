@@ -40,6 +40,9 @@ type Props = {
   onBriefChange: (brief: string) => void
   onProductsChange: (products: Product[]) => void
   onItems: (items: AcceptedSuggestItem[]) => void
+  variant?: "outline" | "ghost"
+  className?: string
+  label?: string
 }
 
 export function AiSuggestButton({
@@ -51,6 +54,9 @@ export function AiSuggestButton({
   onBriefChange,
   onProductsChange,
   onItems,
+  variant = "outline",
+  className,
+  label = "Armar pedido",
 }: Props) {
   const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -72,7 +78,7 @@ export function AiSuggestButton({
       }
       setLines(result.items.map((item) => ({ ...item, included: true })))
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "No se pudo armar la lista")
+      toast.error(error instanceof Error ? error.message : "No se pudo armar el pedido")
     } finally {
       setLoading(false)
     }
@@ -130,8 +136,8 @@ export function AiSuggestButton({
       ).length
       toast.success(
         created > 0
-          ? `Lista lista. ${created === 1 ? "Se guardó 1 producto nuevo." : `Se guardaron ${created} productos nuevos.`}`
-          : "Lista lista. Precios de tu catálogo."
+          ? `Pedido listo. ${created === 1 ? "Se guardó 1 producto nuevo." : `Se guardaron ${created} productos nuevos.`}`
+          : "Pedido listo. Precios de tu catálogo."
       )
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "No se pudo guardar en productos")
@@ -148,9 +154,9 @@ export function AiSuggestButton({
 
   return (
     <>
-      <Button type="button" variant="outline" className="min-h-11" onClick={() => setOpen(true)}>
+      <Button type="button" variant={variant} className={className ?? "min-h-11"} onClick={() => setOpen(true)}>
         <ListPlusIcon />
-        Armar lista
+        {label}
       </Button>
       <Sheet
         open={open}
@@ -255,7 +261,7 @@ export function AiSuggestButton({
                   Cancelar
                 </Button>
                 <Button type="button" pending={loading} onClick={() => void onSuggest()}>
-                  Armar lista
+                  Armar pedido
                 </Button>
               </>
             )}

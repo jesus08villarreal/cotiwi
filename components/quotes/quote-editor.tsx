@@ -3,12 +3,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { ArchiveIcon, CheckIcon, CopyIcon, MoreHorizontalIcon, PaletteIcon, SaveIcon, Share2Icon } from "lucide-react"
+import { ArchiveIcon, CheckIcon, CopyIcon, MoreHorizontalIcon, PaletteIcon, SaveIcon, Share2Icon, Trash2Icon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import {
   Select,
   SelectContent,
@@ -33,12 +32,12 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { ClientFields } from "@/components/quotes/client-fields"
+import { ClientFields, type ClientFieldsHandle } from "@/components/quotes/client-fields"
+import { QuoteFlowStepper } from "@/components/quotes/quote-flow-stepper"
 import { ItemsTable } from "@/components/quotes/items-table"
 import { TotalsPanel } from "@/components/quotes/totals-panel"
 import { AiSuggestButton, type AcceptedSuggestItem } from "@/components/quotes/ai-suggest-button"
 import { PhotoListButton } from "@/components/quotes/photo-list-button"
-import { ConfirmDelete } from "@/components/ui/confirm-delete"
 import { formatMxn } from "@/lib/money"
 import { listProducts, type Product } from "@/lib/products"
 import { APP_REFRESH_EVENT, refreshApp } from "@/lib/refresh-app"
@@ -54,11 +53,20 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { createClient } from "@/lib/supabase/client"
-import { calculateTotals, canMarkFinal, lineTotal } from "@/lib/quotes/calculations"
+import { calculateTotals, canMarkFinal, lineTotal, printableItems } from "@/lib/quotes/calculations"
 import { duplicateQuote } from "@/lib/quotes/duplicate"
 import { cancelDiscardEmptyQuote, isAbandonedDraft, scheduleDiscardEmptyQuote } from "@/lib/quotes/empty-draft"
 import { useRegisterEmptyDraftEditor } from "@/components/quotes/empty-draft-editor"
 import { DEFAULT_QUOTE_NOTES } from "@/lib/onboarding"
+import {
+  blankQuoteItem,
+  canOpenQuoteFlowStep,
+  hasClientName,
+  hasFlowItems,
+  initialQuoteFlowStep,
+  quoteNeedsBlankItem,
+  type QuoteFlowStep,
+} from "@/lib/quotes/flow"
 import { STATUS_LABEL } from "@/lib/quotes/status"
 import { PendingLabel, Spinner } from "@/components/ui/spinner"
 import type {
@@ -97,8 +105,15 @@ export function QuoteEditor({
   const [quote, setQuote] = useState(initialQuote)
   const [items, setItems] = useState(initialItems)
   const [saveState, setSaveState] = useState<SaveState>("saved")
-  const [tab, setTab] = useState(initialShareOpen ? "preview" : "edit")
   const [shareOpen, setShareOpen] = useState(initialShareOpen)
+  const [step, setStep] = useState<QuoteFlowStep>(() =>
+    initialQuoteFlowStep({
+      clientName: initialQuote.client_name,
+      items: initialItems,
+      openPdf: initialShareOpen,
+    })
+  )
+  const clientFieldsRef = useRef<ClientFieldsHandle>(null)
   const [template, setTemplate] = useState<QuoteTemplateId>(initialTemplate)
   const [seenTemplate, setSeenTemplate] = useState(initialTemplate)
   const [seenQuote, setSeenQuote] = useState(initialQuote)
@@ -111,6 +126,8 @@ export function QuoteEditor({
   const [styleOpen, setStyleOpen] = useState(false)
   const [savingTemplate, setSavingTemplate] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [advancing, setAdvancing] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const saving = useRef(false)
   const quoteRef = useRef(quote)
@@ -268,6 +285,7 @@ export function QuoteEditor({
       saving.current = false
       saveStateRef.current = "saved"
       setSaveState("saved")
+      void refreshApp(() => router.refresh())
       return true
     }
 
@@ -277,7 +295,7 @@ export function QuoteEditor({
       () => undefined
     )
     return queued
-  }, [supabase])
+  }, [router, supabase])
 
   useEffect(() => {
     persistRef.current = persist
@@ -314,6 +332,60 @@ export function QuoteEditor({
     itemsRef.current = withQuoteId
     setItems(withQuoteId)
     scheduleSave()
+  }
+
+  function ensureItems() {
+    if (quoteNeedsBlankItem(itemsRef.current)) {
+      replaceItems([blankQuoteItem(quote.id)])
+    }
+  }
+
+  function requestStep(next: QuoteFlowStep) {
+    if (!canOpenQuoteFlowStep(next, quoteRef.current.client_name, itemsRef.current)) return
+    if (next === "items") ensureItems()
+    setStep(next)
+  }
+
+  async function goNext() {
+    if (advancing) return
+    setAdvancing(true)
+    try {
+      if (step === "client") {
+        const ok =
+          (await clientFieldsRef.current?.commit()) ?? hasClientName(quoteRef.current.client_name)
+        if (!ok) return
+        await flushSave()
+        ensureItems()
+        setStep("items")
+        return
+      }
+      if (step === "items") {
+        if (!hasFlowItems(itemsRef.current)) {
+          toast.error("Agrega al menos un concepto")
+          return
+        }
+        await flushSave()
+        setStep("pdf")
+        return
+      }
+      setShareOpen(true)
+    } finally {
+      setAdvancing(false)
+    }
+  }
+
+  function afterClientCommitted() {
+    ensureItems()
+    setStep("items")
+    void flushSave()
+  }
+
+  function cycleTax() {
+    const order = [16, 8, 0]
+    const current = quoteRef.current.tax_rate
+    const index = order.indexOf(current)
+    const next = order[(index + 1) % order.length] ?? 16
+    patchQuote({ tax_rate: next })
   }
 
   function applySuggestions(suggested: AcceptedSuggestItem[]) {
@@ -473,6 +545,8 @@ export function QuoteEditor({
     }
   }, [initialQuote.id, supabase])
 
+  const billedItems = useMemo(() => printableItems(items), [items])
+
   const saveLabel =
     saveState === "error"
       ? "No se guardó"
@@ -484,166 +558,145 @@ export function QuoteEditor({
             ? "Borrador guardado"
             : "Guardado"
 
-  const editor = (
-    <div className="space-y-6">
-      <ClientFields quote={quote} onChange={patchQuote} />
-
-      <ItemsTable
-        items={items}
+  const suggestSlot = (
+    <>
+      <AiSuggestButton
+        brief={quote.ai_brief ?? ""}
+        quoteId={quote.id}
         companyId={quote.company_id}
         userId={quote.user_id}
         products={products}
-        loadingProducts={loadingProducts}
+        onBriefChange={(ai_brief) => patchQuote({ ai_brief })}
         onProductsChange={setProducts}
-        onChange={replaceItems}
-        suggestSlot={
-          <div className="flex flex-wrap gap-2">
-            <PhotoListButton
-              quoteId={quote.id}
-              companyId={quote.company_id}
-              userId={quote.user_id}
-              products={products}
-              onProductsChange={setProducts}
-              onItems={applySuggestions}
-            />
-            <AiSuggestButton
-              brief={quote.ai_brief ?? ""}
-              quoteId={quote.id}
-              companyId={quote.company_id}
-              userId={quote.user_id}
-              products={products}
-              onBriefChange={(ai_brief) => patchQuote({ ai_brief })}
-              onProductsChange={setProducts}
-              onItems={applySuggestions}
-            />
-          </div>
-        }
+        onItems={applySuggestions}
+        variant="outline"
+        className="min-h-11 flex-1 whitespace-normal text-center"
       />
+      <PhotoListButton
+        quoteId={quote.id}
+        companyId={quote.company_id}
+        userId={quote.user_id}
+        products={products}
+        onProductsChange={setProducts}
+        onItems={applySuggestions}
+        variant="outline"
+        className="min-h-11 flex-1 whitespace-normal text-center"
+      />
+    </>
+  )
 
-      <div className="space-y-1.5">
-        <Label>IVA</Label>
-        <div className="flex flex-wrap items-center gap-2">
-          {TAX_PRESETS.map((rate) => (
+  const extras = (
+    <div className="rounded-2xl bg-white ring-1 ring-foreground/10">
+      <button
+        type="button"
+        className="flex min-h-11 w-full items-center justify-between gap-2 px-4 py-3 text-left text-sm font-medium"
+        onClick={() => setExtrasOpen((open) => !open)}
+        aria-expanded={extrasOpen}
+      >
+        IVA, descuento y notas
+        <span className="text-xs font-normal text-muted-foreground">{extrasOpen ? "Cerrar" : "Opcional"}</span>
+      </button>
+      {extrasOpen ? (
+        <div className="space-y-4 border-t px-4 py-3">
+          <div className="space-y-1.5">
+            <Label>IVA</Label>
+            <div className="flex flex-wrap items-center gap-2">
+              {TAX_PRESETS.map((rate) => (
+                <Button
+                  key={rate}
+                  type="button"
+                  variant={quote.tax_rate === rate ? "default" : "outline"}
+                  className="min-h-11"
+                  onClick={() => patchQuote({ tax_rate: rate })}
+                >
+                  {rate}%
+                </Button>
+              ))}
+              <DecimalInput
+                className="w-24"
+                value={quote.tax_rate}
+                onCommit={(tax_rate) => patchQuote({ tax_rate: Math.min(100, Math.max(0, tax_rate)) })}
+                aria-label="IVA %"
+              />
+            </div>
+            <p className="text-xs text-muted-foreground">México: 16 % por defecto.</p>
+          </div>
+          {quote.discount_type === "none" ? (
             <Button
-              key={rate}
               type="button"
-              variant={quote.tax_rate === rate ? "default" : "outline"}
-              className="min-h-11"
-              onClick={() => patchQuote({ tax_rate: rate })}
+              variant="ghost"
+              className="px-0 text-primary"
+              onClick={() => patchQuote({ discount_type: "percent", discount_value: 0 })}
             >
-              {rate}%
+              Aplicar descuento
             </Button>
-          ))}
-          <DecimalInput
-            className="w-24"
-            value={quote.tax_rate}
-            onCommit={(tax_rate) => patchQuote({ tax_rate: Math.min(100, Math.max(0, tax_rate)) })}
-            aria-label="IVA %"
-          />
-        </div>
-        <p className="text-xs text-muted-foreground">México: 16 % por defecto.</p>
-      </div>
-
-      <TotalsPanel quote={liveQuote} />
-
-      <div className="rounded-2xl bg-white ring-1 ring-foreground/10">
-        <button
-          type="button"
-          className="flex min-h-11 w-full items-center justify-between gap-2 px-4 py-3 text-left text-sm font-medium"
-          onClick={() => setExtrasOpen((open) => !open)}
-          aria-expanded={extrasOpen}
-        >
-          Descuento, vigencia y notas
-          <span className="text-xs font-normal text-muted-foreground">{extrasOpen ? "Cerrar" : "Opcional"}</span>
-        </button>
-        {extrasOpen ? (
-          <div className="space-y-4 border-t px-4 py-3">
-            {quote.discount_type === "none" ? (
-              <Button
-                type="button"
-                variant="ghost"
-                className="px-0 text-primary"
-                onClick={() => patchQuote({ discount_type: "percent", discount_value: 0 })}
-              >
-                Aplicar descuento
-              </Button>
-            ) : (
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <Label>Descuento</Label>
-                  <Select
-                    value={quote.discount_type}
-                    onValueChange={(value) => {
-                      if (!value) return
-                      const next = value as DiscountType
-                      if (next === "none") {
-                        patchQuote({ discount_type: "none", discount_value: 0 })
-                        return
-                      }
-                      patchQuote({ discount_type: next })
-                    }}
-                  >
-                    <SelectTrigger className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="percent">Porcentaje (%)</SelectItem>
-                      <SelectItem value="amount">Monto (MXN)</SelectItem>
-                      <SelectItem value="none">Quitar descuento</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="discount_value">
-                    {quote.discount_type === "amount" ? "Monto (MXN)" : "Porcentaje (%)"}
-                  </Label>
-                  <DecimalInput
-                    id="discount_value"
-                    blankWhenZero
-                    value={quote.discount_value}
-                    onCommit={(discount_value) => patchQuote({ discount_value })}
-                  />
-                </div>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label>Descuento</Label>
+                <Select
+                  value={quote.discount_type}
+                  onValueChange={(value) => {
+                    if (!value) return
+                    const next = value as DiscountType
+                    if (next === "none") {
+                      patchQuote({ discount_type: "none", discount_value: 0 })
+                      return
+                    }
+                    patchQuote({ discount_type: next })
+                  }}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="percent">Porcentaje (%)</SelectItem>
+                    <SelectItem value="amount">Monto (MXN)</SelectItem>
+                    <SelectItem value="none">Quitar descuento</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
-            )}
-            <div className="space-y-1.5">
-              <Label htmlFor="valid_until">Vigencia</Label>
-              <Input
-                id="valid_until"
-                type="date"
-                value={quote.valid_until ?? ""}
-                onChange={(event) => patchQuote({ valid_until: event.target.value || null })}
-              />
+              <div className="space-y-1.5">
+                <Label htmlFor="discount_value">
+                  {quote.discount_type === "amount" ? "Monto (MXN)" : "Porcentaje (%)"}
+                </Label>
+                <DecimalInput
+                  id="discount_value"
+                  blankWhenZero
+                  value={quote.discount_value}
+                  onCommit={(discount_value) => patchQuote({ discount_value })}
+                />
+              </div>
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="notes">Notas y condiciones</Label>
-              <Textarea
-                id="notes"
-                value={quote.notes ?? ""}
-                onChange={(event) => patchQuote({ notes: event.target.value })}
-                placeholder="Anticipo, garantía, vigencia…"
-                rows={4}
-              />
-            </div>
+          )}
+          <div className="space-y-1.5">
+            <Label htmlFor="valid_until">Vigencia</Label>
+            <Input
+              id="valid_until"
+              type="date"
+              value={quote.valid_until ?? ""}
+              onChange={(event) => patchQuote({ valid_until: event.target.value || null })}
+            />
           </div>
-        ) : null}
-      </div>
-
-      <ConfirmDelete
-        className="mt-2"
-        label="Eliminar cotización"
-        title={`¿Eliminar ${quote.number}?`}
-        description="Se borran los ítems. El número no se reutilizará."
-        pending={deleting}
-        onConfirm={onDeleteQuote}
-      />
+          <div className="space-y-1.5">
+            <Label htmlFor="notes">Notas y condiciones</Label>
+            <Textarea
+              id="notes"
+              value={quote.notes ?? ""}
+              onChange={(event) => patchQuote({ notes: event.target.value })}
+              placeholder="Anticipo, garantía, vigencia…"
+              rows={4}
+            />
+          </div>
+        </div>
+      ) : null}
     </div>
   )
 
   const preview = (
     <QuotePdfPreview
       quote={liveQuote}
-      items={items}
+      items={billedItems}
       businessName={businessName}
       primaryColor={primaryColor}
       logoUrl={logoUrl}
@@ -654,8 +707,49 @@ export function QuoteEditor({
   const badgeVariant =
     quote.status === "final" ? "default" : quote.status === "archived" ? "outline" : "secondary"
 
+  const nextLabel = step === "client" ? "Siguiente" : step === "items" ? "Ver PDF" : "Compartir"
+
+  const moreMenu = (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={<Button variant="outline" size="icon" className="size-11" aria-label="Más acciones" />}
+      >
+        <MoreHorizontalIcon />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {quote.status !== "final" ? (
+          <DropdownMenuItem onClick={() => void markFinal()}>
+            <CheckIcon />
+            Marcar como final
+          </DropdownMenuItem>
+        ) : null}
+        <DropdownMenuItem onClick={() => requestStatus("draft")}>Borrador</DropdownMenuItem>
+        <DropdownMenuItem onClick={() => requestStatus("archived")}>
+          <ArchiveIcon />
+          Archivar
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => setConfirmDuplicate(true)}>
+          <CopyIcon />
+          Duplicar
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => void flushSave()}>
+          <SaveIcon />
+          Guardar ahora
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => setStyleOpen(true)}>
+          <PaletteIcon />
+          Cambiar estilo
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => setConfirmDelete(true)}>
+          <Trash2Icon />
+          Eliminar
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+
   return (
-    <div className="space-y-4 pb-32 lg:pb-0">
+    <div className="space-y-4 pb-32">
       <div className="space-y-3">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -674,159 +768,93 @@ export function QuoteEditor({
               {saveLabel}
             </span>
           </div>
-
-          <div className="hidden flex-wrap items-center gap-2 lg:flex">
-            <Select
-              value={quote.status}
-              onValueChange={(value) => {
-                if (value) requestStatus(value as QuoteStatus)
-              }}
-            >
-              <SelectTrigger className="h-11 w-36">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {(["draft", "final", "archived"] as QuoteStatus[]).map((status) => (
-                  <SelectItem key={status} value={status}>
-                    {STATUS_LABEL[status]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {quote.status !== "final" ? (
-              <Button type="button" variant="secondary" pending={markingFinal} onClick={() => void markFinal()}>
-                Marcar como final
+          <div className="flex items-center gap-1">
+            <Badge variant={badgeVariant} className="h-7 px-2.5">
+              {STATUS_LABEL[quote.status]}
+            </Badge>
+            <div className="hidden lg:flex lg:items-center lg:gap-2">
+              {quote.status !== "final" ? (
+                <Button type="button" variant="secondary" pending={markingFinal} onClick={() => void markFinal()}>
+                  Marcar como final
+                </Button>
+              ) : null}
+              <Button type="button" variant="outline" onClick={() => setShareOpen(true)}>
+                <Share2Icon />
+                Compartir
               </Button>
-            ) : null}
-            <Button type="button" variant="outline" pending={duplicating} onClick={() => setConfirmDuplicate(true)}>
-              <CopyIcon />
-              Duplicar
-            </Button>
-            <Button type="button" variant="outline" onClick={() => setShareOpen(true)}>
-              <Share2Icon />
-              Compartir
-            </Button>
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={<Button variant="outline" size="icon" className="size-11" aria-label="Más acciones" />}
-              >
-                <MoreHorizontalIcon />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={() => setStyleOpen(true)}>
-                  <PaletteIcon />
-                  Cambiar estilo
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => void flushSave()}>
-                  <SaveIcon />
-                  Guardar ahora
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            </div>
+            {moreMenu}
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-1 lg:hidden">
-          <Badge variant={badgeVariant} className="h-7 px-2.5">
-            {STATUS_LABEL[quote.status]}
-          </Badge>
-          {quote.status !== "final" ? (
-            <Button
-              type="button"
-              variant="secondary"
-              size="icon"
-              className="size-11"
-              pending={markingFinal}
-              onClick={() => void markFinal()}
-              aria-label="Marcar como final"
-            >
-              <CheckIcon />
-            </Button>
-          ) : null}
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            className="size-11"
-            pending={duplicating}
-            onClick={() => setConfirmDuplicate(true)}
-            aria-label="Duplicar"
-          >
-            <CopyIcon />
-          </Button>
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={<Button variant="outline" size="icon" className="size-11" aria-label="Más acciones" />}
-            >
-              <MoreHorizontalIcon />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              {quote.status !== "final" ? (
-                <DropdownMenuItem onClick={() => void markFinal()}>
-                  <CheckIcon />
-                  Marcar como final
-                </DropdownMenuItem>
-              ) : null}
-              <DropdownMenuItem onClick={() => requestStatus("draft")}>Borrador</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => requestStatus("archived")}>
-                <ArchiveIcon />
-                Archivar
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => void flushSave()}>
-                <SaveIcon />
-                Guardar ahora
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setStyleOpen(true)}>
-                <PaletteIcon />
-                Cambiar estilo
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
+        <QuoteFlowStepper
+          step={step}
+          canOpen={(next) => canOpenQuoteFlowStep(next, quote.client_name, items)}
+          onChange={requestStep}
+        />
       </div>
 
-      <div className="hidden gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(320px,420px)]">
-        {editor}
-        <div className="sticky top-20 max-h-[calc(100dvh-5.5rem)] overflow-x-hidden overflow-y-auto">
-          {preview}
+      {step === "client" ? (
+        <div className="mx-auto w-full max-w-lg space-y-3">
+          <h2 className="text-[1.65rem] font-semibold leading-tight tracking-tight">¿A quién se la mandas?</h2>
+          <ClientFields
+            ref={clientFieldsRef}
+            quote={quote}
+            onChange={patchQuote}
+            onCommitted={afterClientCommitted}
+          />
         </div>
-      </div>
+      ) : null}
 
-      <div className="lg:hidden">
-        <Tabs
-          value={tab}
-          onValueChange={(value) => {
-            if (typeof value === "string") setTab(value)
-          }}
-        >
-          <TabsList className="h-11 min-h-11 w-full">
-            <TabsTrigger value="edit">Editar</TabsTrigger>
-            <TabsTrigger value="preview">Vista previa</TabsTrigger>
-          </TabsList>
-          <TabsContent value="edit" className="pt-4">
-            {editor}
-          </TabsContent>
-          <TabsContent value="preview" className="pt-4">
+      {step === "items" ? (
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,420px)]">
+          <div className="space-y-4">
+            {quote.client_name.trim() ? (
+              <p className="truncate text-base text-muted-foreground">Para {quote.client_name}</p>
+            ) : null}
+            <ItemsTable
+              items={items}
+              companyId={quote.company_id}
+              userId={quote.user_id}
+              products={products}
+              loadingProducts={loadingProducts}
+              onProductsChange={setProducts}
+              onChange={replaceItems}
+              variant="simple"
+              hideTitle
+              suggestSlot={suggestSlot}
+            />
+            {extras}
+            <TotalsPanel quote={liveQuote} />
+          </div>
+          <div className="sticky top-20 hidden max-h-[calc(100dvh-5.5rem)] overflow-x-hidden overflow-y-auto lg:block">
             {preview}
-          </TabsContent>
-        </Tabs>
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-white p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
+          </div>
+        </div>
+      ) : null}
+
+      {step === "pdf" ? preview : null}
+
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-white p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        {step !== "client" ? (
           <div className="mb-2 flex items-baseline justify-between gap-2 px-0.5">
-            <span className="text-sm text-muted-foreground">Total</span>
+            <button type="button" className="text-sm text-muted-foreground" onClick={cycleTax}>
+              IVA {quote.tax_rate}%
+            </button>
             <span className="text-lg font-semibold tabular-nums">{formatMxn(liveQuote.total)}</span>
           </div>
-          <Button type="button" className="w-full" onClick={() => setShareOpen(true)}>
-            <Share2Icon />
-            Compartir
-          </Button>
-        </div>
+        ) : null}
+        <Button type="button" className="w-full min-h-11" pending={advancing} onClick={() => void goNext()}>
+          {step === "pdf" ? <Share2Icon /> : null}
+          {nextLabel}
+        </Button>
       </div>
 
       <QuotePdfShareSheet
         open={shareOpen}
         onOpenChange={setShareOpen}
         quote={liveQuote}
-        items={items}
+        items={billedItems}
         businessName={businessName}
         primaryColor={primaryColor}
         logoUrl={logoUrl}
@@ -866,6 +894,30 @@ export function QuoteEditor({
               }}
             >
               Duplicar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>¿Eliminar {quote.number}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Se borran los ítems. El número no se reutilizará.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              pending={deleting}
+              onClick={() => {
+                setConfirmDelete(false)
+                void onDeleteQuote()
+              }}
+            >
+              Sí, borrar
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
