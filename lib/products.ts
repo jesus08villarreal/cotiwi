@@ -1,5 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import type { Database } from "@/types/database"
+import { calculateTotals, lineTotal } from "@/lib/quotes/calculations"
+import { createDraftQuote } from "@/lib/quotes/create-draft"
+import type { Quote } from "@/lib/quotes/types"
 
 export type Product = {
   id: string
@@ -99,4 +102,78 @@ export async function saveProduct(
     .single()
   if (error || !data) throw new Error(error?.message ?? "No se pudo guardar el producto")
   return mapProduct(data)
+}
+
+export async function getProduct(
+  supabase: SupabaseClient<Database>,
+  id: string
+): Promise<Product | null> {
+  const { data, error } = await supabase.from("products").select("*").eq("id", id).maybeSingle()
+  if (error) throw new Error(error.message)
+  return data ? mapProduct(data) : null
+}
+
+export async function updateProduct(
+  supabase: SupabaseClient<Database>,
+  id: string,
+  input: { name: string; description?: string | null; unit_price: number }
+): Promise<Product> {
+  const name = input.name.trim()
+  if (!name) throw new Error("Escribe el nombre del producto")
+  const { data, error } = await supabase
+    .from("products")
+    .update({
+      name,
+      description: input.description?.trim() || null,
+      unit_price: Number.isFinite(input.unit_price) ? Math.max(0, input.unit_price) : 0,
+    })
+    .eq("id", id)
+    .select()
+    .single()
+  if (error || !data) throw new Error(error?.message ?? "No se pudo actualizar el producto")
+  return mapProduct(data)
+}
+
+export async function deleteProduct(supabase: SupabaseClient<Database>, id: string): Promise<void> {
+  const { error } = await supabase.from("products").delete().eq("id", id)
+  if (error) throw new Error(error.message)
+}
+
+export async function useProductInQuote(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+  product: Product
+): Promise<Quote> {
+  const quote = await createDraftQuote(supabase, userId, product.company_id)
+  const unitPrice = product.unit_price
+  const { error } = await supabase.from("quote_items").insert({
+    quote_id: quote.id,
+    position: 0,
+    concept: product.name,
+    description: product.description,
+    quantity: 1,
+    unit_price: unitPrice,
+    line_total: lineTotal(1, unitPrice),
+  })
+  if (error) {
+    await supabase.from("quotes").delete().eq("id", quote.id)
+    throw new Error(error.message)
+  }
+  const totals = calculateTotals(
+    [{ quantity: 1, unit_price: unitPrice }],
+    "none",
+    0,
+    quote.tax_rate
+  )
+  const { error: totalsError } = await supabase
+    .from("quotes")
+    .update({
+      subtotal: totals.subtotal,
+      discount_amount: totals.discount_amount,
+      tax_amount: totals.tax_amount,
+      total: totals.total,
+    })
+    .eq("id", quote.id)
+  if (totalsError) throw new Error(totalsError.message)
+  return { ...quote, ...totals }
 }

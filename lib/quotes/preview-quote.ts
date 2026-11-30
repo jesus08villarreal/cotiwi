@@ -31,6 +31,7 @@ export function buildDemoPreview(input?: {
     company_id: "preview",
     number: "Q-0001",
     status: input?.status ?? "draft",
+    client_id: null,
     client_name: input?.clientName ?? DEMO_CLIENT.name,
     client_email: input?.clientEmail ?? DEMO_CLIENT.email,
     client_company: input?.clientCompany ?? DEMO_CLIENT.company,

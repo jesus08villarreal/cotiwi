@@ -3,7 +3,16 @@
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import { Building2Icon, FileTextIcon, LogOutIcon, MenuIcon, UserIcon, XIcon } from "lucide-react"
+import {
+  Building2Icon,
+  FileTextIcon,
+  LogOutIcon,
+  MenuIcon,
+  PackageIcon,
+  UserIcon,
+  UsersIcon,
+  XIcon,
+} from "lucide-react"
 import { cn } from "cn"
 import { Button } from "@/components/ui/button"
 import { LogoutButton, signOutAndRedirect, UserMenu } from "@/components/layout/user-menu"
@@ -13,6 +22,8 @@ import { APP_LOGO_SRC, APP_NAME } from "@/lib/product"
 
 const links = [
   { href: "/app", label: "Cotizaciones", icon: FileTextIcon },
+  { href: "/app/clients", label: "Clientes", icon: UsersIcon },
+  { href: "/app/products", label: "Productos", icon: PackageIcon },
   { href: "/app/companies", label: "Negocios", icon: Building2Icon },
   { href: "/app/profile", label: "Mi perfil", icon: UserIcon },
 ]
@@ -78,15 +89,16 @@ export function AppNav({
                 <Link
                   key={link.href}
                   href={link.href}
+                  aria-label={link.label}
                   className={cn(
-                    "inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
+                    "inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-sm transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 xl:px-3",
                     active
                       ? "bg-primary/10 font-medium text-primary"
                       : "text-muted-foreground hover:bg-muted hover:text-foreground"
                   )}
                 >
                   <link.icon className="size-4" />
-                  {link.label}
+                  <span className="hidden xl:inline">{link.label}</span>
                 </Link>
               )
             })}

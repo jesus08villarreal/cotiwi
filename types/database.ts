@@ -121,6 +121,7 @@ export type Database = {
           company_id: string
           number: string
           status: string
+          client_id: string | null
           client_name: string
           client_email: string
           client_company: string | null
@@ -146,6 +147,7 @@ export type Database = {
           company_id: string
           number: string
           status?: string
+          client_id?: string | null
           client_name?: string
           client_email?: string
           client_company?: string | null
@@ -171,6 +173,7 @@ export type Database = {
           company_id?: string
           number?: string
           status?: string
+          client_id?: string | null
           client_name?: string
           client_email?: string
           client_company?: string | null
@@ -226,6 +229,42 @@ export type Database = {
           quantity?: number
           unit_price?: number
           line_total?: number
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      clients: {
+        Row: {
+          id: string
+          company_id: string
+          user_id: string
+          name: string
+          company_name: string | null
+          email: string | null
+          phone: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          company_id: string
+          user_id: string
+          name: string
+          company_name?: string | null
+          email?: string | null
+          phone?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          company_id?: string
+          user_id?: string
+          name?: string
+          company_name?: string | null
+          email?: string | null
+          phone?: string | null
           created_at?: string
           updated_at?: string
         }

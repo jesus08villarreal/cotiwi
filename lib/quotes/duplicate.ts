@@ -33,6 +33,7 @@ export async function duplicateQuote(
       company_id: quote.company_id,
       number,
       status: "draft",
+      client_id: quote.client_id,
       client_name: quote.client_name,
       client_email: quote.client_email,
       client_company: quote.client_company,
@@ -81,6 +82,7 @@ export async function duplicateQuote(
 export function mapQuote(row: Database["public"]["Tables"]["quotes"]["Row"]): Quote {
   return {
     ...row,
+    client_id: row.client_id ?? null,
     tax_rate: asNumber(row.tax_rate),
     discount_value: asNumber(row.discount_value),
     subtotal: asNumber(row.subtotal),

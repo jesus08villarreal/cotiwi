@@ -137,6 +137,7 @@ export function QuoteEditor({
       const { error: quoteError } = await supabase
         .from("quotes")
         .update({
+          client_id: currentQuote.client_id,
           client_name: currentQuote.client_name,
           client_email: currentQuote.client_email,
           client_company: currentQuote.client_company,

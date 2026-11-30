@@ -54,8 +54,8 @@ export function GettingStarted({ hasBrand, hasClient, hasItems }: Props) {
       id: "client",
       label: "Cliente",
       done: hasClient,
-      hint: "Nombre en la cotización",
-      href: "/app/quotes/new",
+      hint: "Elige o crea uno en Clientes",
+      href: "/app/clients",
     },
     {
       id: "items",

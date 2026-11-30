@@ -9,6 +9,7 @@ export type Quote = {
   company_id: string
   number: string
   status: QuoteStatus
+  client_id: string | null
   client_name: string
   client_email: string
   client_company: string | null
