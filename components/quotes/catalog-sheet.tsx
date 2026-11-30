@@ -14,6 +14,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet"
+import { isSheetReopenLocked } from "@/lib/quotes/motion"
 import { cn } from "cn"
 
 export const CATALOG_PICK_LIMIT = 40
@@ -37,10 +38,14 @@ export function CatalogTrigger({
   return (
     <button
       type="button"
+      data-slot="catalog-trigger"
       aria-haspopup="dialog"
       aria-expanded={open}
       aria-busy={loading || undefined}
-      onClick={onOpen}
+      onClick={() => {
+        if (isSheetReopenLocked()) return
+        onOpen()
+      }}
       className={cn(
         "relative flex h-14 w-full min-w-0 touch-manipulation items-center rounded-lg border border-input bg-transparent pl-3 pr-10 text-left text-lg outline-none",
         "focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",

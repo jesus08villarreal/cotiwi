@@ -6,7 +6,7 @@ import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
 import { overlayBackdropClassName } from "@/components/ui/overlay"
-import { shouldIgnoreSheetDismiss } from "@/lib/quotes/motion"
+import { isSheetReopenLocked, lockSheetReopen, shouldIgnoreSheetDismiss } from "@/lib/quotes/motion"
 
 function Sheet({
   swipeDirection = "down",
@@ -20,6 +20,10 @@ function Sheet({
       swipeDirection={swipeDirection}
       onOpenChange={(open, details) => {
         if (open) {
+          if (isSheetReopenLocked()) {
+            details.cancel()
+            return
+          }
           openedAt.current = typeof performance !== "undefined" ? performance.now() : Date.now()
           onOpenChange?.(open, details)
           return
@@ -29,6 +33,7 @@ function Sheet({
           details.cancel()
           return
         }
+        lockSheetReopen()
         onOpenChange?.(open, details)
       }}
       {...props}

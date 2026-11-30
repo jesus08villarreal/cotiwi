@@ -10,6 +10,8 @@ import {
   revealQuoteItem,
   scrollQuoteToTop,
   shouldIgnoreSheetDismiss,
+  isSheetReopenLocked,
+  lockSheetReopen,
 } from "./motion"
 
 describe("quote motion", () => {
@@ -72,5 +74,10 @@ describe("quote motion", () => {
     assert.equal(shouldIgnoreSheetDismiss(0, 120, "escapeKey"), false)
     assert.equal(shouldIgnoreSheetDismiss(0, SHEET_OPEN_GUARD_MS, "outsidePress"), false)
     assert.equal(shouldIgnoreSheetDismiss(0, 500, "swipe"), false)
+  })
+
+  it("bloquea reabrir la hoja justo después de elegir", () => {
+    lockSheetReopen(80)
+    assert.equal(isSheetReopenLocked(), true)
   })
 })

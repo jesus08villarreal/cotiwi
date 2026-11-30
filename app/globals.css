@@ -198,6 +198,11 @@
   animation: quote-tick 420ms ease-out;
 }
 
+html[data-sheet-reopen-lock] [data-slot="catalog-trigger"],
+html[data-sheet-reopen-lock] [data-add-quote-item] {
+  pointer-events: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .quote-step-in,
   .quote-row-in,

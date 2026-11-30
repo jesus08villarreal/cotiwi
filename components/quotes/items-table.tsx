@@ -13,7 +13,7 @@ import { formatMxn } from "@/lib/money"
 import { lineTotal } from "@/lib/quotes/calculations"
 import { saveProduct, shouldSaveNewProduct, upsertProductList, type Product } from "@/lib/products"
 import { parseDecimalInput } from "@/lib/quotes/decimal"
-import { quoteRowDelay, revealQuoteItem } from "@/lib/quotes/motion"
+import { isSheetReopenLocked, quoteRowDelay, revealQuoteItem } from "@/lib/quotes/motion"
 import type { QuoteItem } from "@/lib/quotes/types"
 import { cn } from "cn"
 
@@ -148,6 +148,11 @@ export function ItemsTable({
     )
   }
 
+  function requestAddRow() {
+    if (isSheetReopenLocked()) return
+    addRow()
+  }
+
   function addRow(focus = true) {
     const now = new Date().toISOString()
     const id = crypto.randomUUID()
@@ -255,7 +260,7 @@ export function ItemsTable({
           {simple ? null : (
             <div className="flex flex-wrap gap-2">
               {suggestSlot}
-              <Button type="button" variant="outline" onClick={() => addRow()}>
+              <Button type="button" variant="outline" data-add-quote-item onClick={requestAddRow}>
                 <PlusIcon />
                 Concepto
               </Button>
@@ -269,7 +274,7 @@ export function ItemsTable({
           <p className="text-base text-muted-foreground">
             {simple ? "Concepto, cantidad, precio." : "Balatas, aceite, mano de obra."}
           </p>
-          <Button type="button" className="mt-4 min-h-11" onClick={() => addRow()}>
+          <Button type="button" className="mt-4 min-h-11" data-add-quote-item onClick={requestAddRow}>
             <PlusIcon />
             Agregar concepto
           </Button>
@@ -510,7 +515,7 @@ export function ItemsTable({
 
       {simple && sorted.length > 0 ? (
         <div className="space-y-2">
-          <Button type="button" variant="outline" className="min-h-11 w-full" onClick={() => addRow()}>
+          <Button type="button" variant="outline" className="min-h-11 w-full" data-add-quote-item onClick={requestAddRow}>
             <PlusIcon />
             Agregar concepto
           </Button>

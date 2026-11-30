@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { SearchIcon } from "lucide-react"
 import { CatalogSkeleton, CatalogTrigger } from "@/components/quotes/catalog-sheet"
 import { Button } from "@/components/ui/button"
@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/sheet"
 import { formatMxn } from "@/lib/money"
 import { findProductByName, isNewProductName, matchProducts, shouldSaveNewProduct, type Product } from "@/lib/products"
+import { isSheetReopenLocked, lockSheetReopen } from "@/lib/quotes/motion"
 import { cn } from "cn"
 
 export function ProductPicker({
@@ -47,6 +48,7 @@ export function ProductPicker({
   const [open, setOpen] = useState(false)
   const [searching, setSearching] = useState(false)
   const [query, setQuery] = useState("")
+  const closingRef = useRef(false)
   const matches = loading ? [] : matchProducts(products, query, Math.max(products.length, 1))
   const typed = query.trim()
   const exact = findProductByName(products, typed)
@@ -72,12 +74,15 @@ export function ProductPicker({
   }, [open, searching])
 
   function close() {
+    closingRef.current = true
+    lockSheetReopen()
     setOpen(false)
     setSearching(false)
     setQuery("")
   }
 
   function apply(product: Product) {
+    if (closingRef.current) return
     onPick(product)
     close()
   }
@@ -108,6 +113,8 @@ export function ProductPicker({
         open={open}
         loading={loading}
         onOpen={() => {
+          if (isSheetReopenLocked()) return
+          closingRef.current = false
           setQuery("")
           setSearching(false)
           setOpen(true)
@@ -116,7 +123,18 @@ export function ProductPicker({
         data-item-field={fieldKey}
         aria-label={placeholder}
       />
-      <Sheet open={open} onOpenChange={(next) => (next ? setOpen(true) : close())}>
+      <Sheet
+        open={open}
+        onOpenChange={(next) => {
+          if (next) {
+            if (isSheetReopenLocked()) return
+            closingRef.current = false
+            setOpen(true)
+            return
+          }
+          close()
+        }}
+      >
         <SheetContent
           className="min-h-[20rem] max-h-[min(36rem,calc(100dvh-var(--keyboard-inset,0px)-env(safe-area-inset-top,0px)-0.5rem))]"
         >
@@ -176,7 +194,18 @@ export function ProductPicker({
                           "flex min-h-14 w-full touch-manipulation items-center gap-3 px-4 py-2.5 text-left",
                           selected && "bg-accent"
                         )}
-                        onClick={() => apply(product)}
+                        onPointerUp={(event) => {
+                          if (event.pointerType !== "touch" && event.pointerType !== "pen") return
+                          event.preventDefault()
+                          apply(product)
+                        }}
+                        onClick={(event) => {
+                          event.preventDefault()
+                          if (event.nativeEvent instanceof PointerEvent && event.nativeEvent.pointerType === "touch") {
+                            return
+                          }
+                          apply(product)
+                        }}
                       >
                         <span className="min-w-0 flex-1">
                           <span className="block text-base font-medium leading-snug break-words">{product.name}</span>
