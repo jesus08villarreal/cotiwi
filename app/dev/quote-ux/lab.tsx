@@ -28,7 +28,13 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet"
-import { CATALOG_PICK_LIMIT, CatalogSheet, CatalogTrigger } from "@/components/quotes/catalog-sheet"
+import {
+  CATALOG_PICK_LIMIT,
+  CatalogSheet,
+  CatalogTrigger,
+  ChoiceRow,
+  ChoiceSheet,
+} from "@/components/quotes/catalog-sheet"
 import { ItemsTable } from "@/components/quotes/items-table"
 import { QuoteFlowStepper } from "@/components/quotes/quote-flow-stepper"
 import { TaxRateBar } from "@/components/quotes/tax-rate-bar"
@@ -123,6 +129,10 @@ export function QuoteUxLab() {
   const [sheetOpen, setSheetOpen] = useState(false)
   const [dialogOpen, setDialogOpen] = useState(false)
   const [alertOpen, setAlertOpen] = useState(false)
+  const [confirmFinal, setConfirmFinal] = useState(false)
+  const [markedFinal, setMarkedFinal] = useState(false)
+  const [discountOpen, setDiscountOpen] = useState(false)
+  const [discountType, setDiscountType] = useState<"percent" | "amount" | "none">("none")
   const matches = matchClients(clients, query, CATALOG_PICK_LIMIT)
   const customName = query.trim()
   const customLabel =
@@ -139,9 +149,15 @@ export function QuoteUxLab() {
 
   return (
     <div className="mx-auto min-h-svh max-w-[390px] space-y-4 bg-background px-3 py-4 pb-36">
-      <div>
-        <p className="text-xs text-muted-foreground">Cotización</p>
-        <h1 className="text-2xl font-semibold tracking-tight">Q-0001</h1>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-xs text-muted-foreground">Cotización</p>
+          <h1 className="text-2xl font-semibold tracking-tight">Q-0001</h1>
+          {markedFinal ? <p className="mt-1 text-sm font-medium">Final</p> : null}
+        </div>
+        <Button type="button" variant="secondary" className="min-h-11 shrink-0" onClick={() => setConfirmFinal(true)}>
+          Marcar como final
+        </Button>
       </div>
 
       <QuoteFlowStepper
@@ -231,6 +247,47 @@ export function QuoteUxLab() {
             hideTitle
           />
           {totals.subtotal > 0 ? <TotalsPanel quote={quote} /> : null}
+          <div className="space-y-1.5">
+            <p className="text-sm font-medium">Descuento</p>
+            <CatalogTrigger
+              label={
+                discountType === "amount" ? "Monto (MXN)" : discountType === "percent" ? "Porcentaje (%)" : ""
+              }
+              empty="Tipo de descuento"
+              open={discountOpen}
+              onOpen={() => setDiscountOpen(true)}
+              className="h-11 text-base"
+              aria-label="Tipo de descuento"
+            />
+            <ChoiceSheet open={discountOpen} onOpenChange={setDiscountOpen} title="Descuento">
+              <ChoiceRow
+                selected={discountType === "percent"}
+                onClick={() => {
+                  setDiscountType("percent")
+                  setDiscountOpen(false)
+                }}
+              >
+                Porcentaje (%)
+              </ChoiceRow>
+              <ChoiceRow
+                selected={discountType === "amount"}
+                onClick={() => {
+                  setDiscountType("amount")
+                  setDiscountOpen(false)
+                }}
+              >
+                Monto (MXN)
+              </ChoiceRow>
+              <ChoiceRow
+                onClick={() => {
+                  setDiscountType("none")
+                  setDiscountOpen(false)
+                }}
+              >
+                Quitar descuento
+              </ChoiceRow>
+            </ChoiceSheet>
+          </div>
           <div className="flex flex-wrap gap-2">
             <Button type="button" variant="outline" className="min-h-11" onClick={() => setSheetOpen(true)}>
               Sheet
@@ -301,6 +358,28 @@ export function QuoteUxLab() {
           <p className="text-sm text-muted-foreground">Clásico, Minimal, Bold o Editorial.</p>
         </DialogContent>
       </Dialog>
+
+      <AlertDialog open={confirmFinal} onOpenChange={setConfirmFinal}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>¿Marcar Q-0001 como final?</AlertDialogTitle>
+            <AlertDialogDescription>
+              La cotización deja de ser borrador. Puedes duplicarla o volverla a borrador después.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                setConfirmFinal(false)
+                setMarkedFinal(true)
+              }}
+            >
+              Sí, marcar final
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog open={alertOpen} onOpenChange={setAlertOpen}>
         <AlertDialogContent>

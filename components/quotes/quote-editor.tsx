@@ -8,20 +8,8 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import { Badge } from "@/components/ui/badge"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+import { CatalogTrigger, ChoiceRow, ChoiceSheet } from "@/components/quotes/catalog-sheet"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -70,7 +58,6 @@ import {
 import { STATUS_LABEL } from "@/lib/quotes/status"
 import { PendingLabel, Spinner } from "@/components/ui/spinner"
 import type {
-  DiscountType,
   Quote,
   QuoteItem,
   QuoteStatus,
@@ -126,6 +113,9 @@ export function QuoteEditor({
   const [deleting, setDeleting] = useState(false)
   const [advancing, setAdvancing] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [confirmFinal, setConfirmFinal] = useState(false)
+  const [moreOpen, setMoreOpen] = useState(false)
+  const [discountOpen, setDiscountOpen] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const saving = useRef(false)
   const quoteRef = useRef(quote)
@@ -404,10 +394,19 @@ export function QuoteEditor({
 
   function requestStatus(status: QuoteStatus) {
     if (status === "final") {
-      void markFinal()
+      askMarkFinal()
       return
     }
     patchQuote({ status })
+  }
+
+  function askMarkFinal() {
+    setMoreOpen(false)
+    if (!canMarkFinal(quoteRef.current.client_name, itemsRef.current)) {
+      toast.error("Para marcar como final, agrega el cliente y al menos un concepto con importe.")
+      return
+    }
+    setConfirmFinal(true)
   }
 
   async function markFinal() {
@@ -616,27 +615,48 @@ export function QuoteEditor({
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label>Descuento</Label>
-                <Select
-                  value={quote.discount_type}
-                  onValueChange={(value) => {
-                    if (!value) return
-                    const next = value as DiscountType
-                    if (next === "none") {
+                <CatalogTrigger
+                  label={
+                    quote.discount_type === "amount"
+                      ? "Monto (MXN)"
+                      : quote.discount_type === "percent"
+                        ? "Porcentaje (%)"
+                        : "Quitar descuento"
+                  }
+                  empty="Tipo de descuento"
+                  open={discountOpen}
+                  onOpen={() => setDiscountOpen(true)}
+                  className="h-11 text-base"
+                  aria-label="Tipo de descuento"
+                />
+                <ChoiceSheet open={discountOpen} onOpenChange={setDiscountOpen} title="Descuento">
+                  <ChoiceRow
+                    selected={quote.discount_type === "percent"}
+                    onClick={() => {
+                      patchQuote({ discount_type: "percent" })
+                      setDiscountOpen(false)
+                    }}
+                  >
+                    Porcentaje (%)
+                  </ChoiceRow>
+                  <ChoiceRow
+                    selected={quote.discount_type === "amount"}
+                    onClick={() => {
+                      patchQuote({ discount_type: "amount" })
+                      setDiscountOpen(false)
+                    }}
+                  >
+                    Monto (MXN)
+                  </ChoiceRow>
+                  <ChoiceRow
+                    onClick={() => {
                       patchQuote({ discount_type: "none", discount_value: 0 })
-                      return
-                    }
-                    patchQuote({ discount_type: next })
-                  }}
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="percent">Porcentaje (%)</SelectItem>
-                    <SelectItem value="amount">Monto (MXN)</SelectItem>
-                    <SelectItem value="none">Quitar descuento</SelectItem>
-                  </SelectContent>
-                </Select>
+                      setDiscountOpen(false)
+                    }}
+                  >
+                    Quitar descuento
+                  </ChoiceRow>
+                </ChoiceSheet>
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="discount_value">
@@ -692,42 +712,90 @@ export function QuoteEditor({
   const nextLabel = step === "client" ? "Siguiente" : step === "items" ? "Ver PDF" : "Compartir"
 
   const moreMenu = (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={<Button variant="outline" size="icon" className="size-11" aria-label="Más acciones" />}
+    <>
+      <Button
+        type="button"
+        variant="outline"
+        size="icon"
+        className="size-11"
+        aria-label="Más acciones"
+        aria-haspopup="dialog"
+        aria-expanded={moreOpen}
+        onClick={() => setMoreOpen(true)}
       >
         <MoreHorizontalIcon />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
+      </Button>
+      <ChoiceSheet open={moreOpen} onOpenChange={setMoreOpen} title="Acciones">
         {quote.status !== "final" ? (
-          <DropdownMenuItem onClick={() => void markFinal()}>
-            <CheckIcon />
-            Marcar como final
-          </DropdownMenuItem>
+          <ChoiceRow onClick={askMarkFinal}>
+            <span className="flex items-center gap-2">
+              <CheckIcon className="size-4" />
+              Marcar como final
+            </span>
+          </ChoiceRow>
         ) : null}
-        <DropdownMenuItem onClick={() => requestStatus("draft")}>Borrador</DropdownMenuItem>
-        <DropdownMenuItem onClick={() => requestStatus("archived")}>
-          <ArchiveIcon />
-          Archivar
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => setConfirmDuplicate(true)}>
-          <CopyIcon />
-          Duplicar
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => void flushSave()}>
-          <SaveIcon />
-          Guardar ahora
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => setStyleOpen(true)}>
-          <PaletteIcon />
-          Cambiar estilo
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => setConfirmDelete(true)}>
-          <Trash2Icon />
-          Eliminar
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+        <ChoiceRow selected={quote.status === "draft"} onClick={() => { requestStatus("draft"); setMoreOpen(false) }}>
+          Borrador
+        </ChoiceRow>
+        <ChoiceRow
+          selected={quote.status === "archived"}
+          onClick={() => {
+            requestStatus("archived")
+            setMoreOpen(false)
+          }}
+        >
+          <span className="flex items-center gap-2">
+            <ArchiveIcon className="size-4" />
+            Archivar
+          </span>
+        </ChoiceRow>
+        <ChoiceRow
+          onClick={() => {
+            setMoreOpen(false)
+            setConfirmDuplicate(true)
+          }}
+        >
+          <span className="flex items-center gap-2">
+            <CopyIcon className="size-4" />
+            Duplicar
+          </span>
+        </ChoiceRow>
+        <ChoiceRow
+          onClick={() => {
+            setMoreOpen(false)
+            void flushSave()
+          }}
+        >
+          <span className="flex items-center gap-2">
+            <SaveIcon className="size-4" />
+            Guardar ahora
+          </span>
+        </ChoiceRow>
+        <ChoiceRow
+          onClick={() => {
+            setMoreOpen(false)
+            setStyleOpen(true)
+          }}
+        >
+          <span className="flex items-center gap-2">
+            <PaletteIcon className="size-4" />
+            Cambiar estilo
+          </span>
+        </ChoiceRow>
+        <ChoiceRow
+          destructive
+          onClick={() => {
+            setMoreOpen(false)
+            setConfirmDelete(true)
+          }}
+        >
+          <span className="flex items-center gap-2">
+            <Trash2Icon className="size-4" />
+            Eliminar
+          </span>
+        </ChoiceRow>
+      </ChoiceSheet>
+    </>
   )
 
   return (
@@ -756,7 +824,7 @@ export function QuoteEditor({
             </Badge>
             <div className="hidden lg:flex lg:items-center lg:gap-2">
               {quote.status !== "final" ? (
-                <Button type="button" variant="secondary" pending={markingFinal} onClick={() => void markFinal()}>
+                <Button type="button" variant="secondary" pending={markingFinal} onClick={askMarkFinal}>
                   Marcar como final
                 </Button>
               ) : null}
@@ -859,6 +927,29 @@ export function QuoteEditor({
           <TemplatePicker value={template} color={primaryColor} onChange={(id) => void onTemplate(id)} />
         </DialogContent>
       </Dialog>
+
+      <AlertDialog open={confirmFinal} onOpenChange={setConfirmFinal}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>¿Marcar {quote.number} como final?</AlertDialogTitle>
+            <AlertDialogDescription>
+              La cotización deja de ser borrador. Puedes duplicarla o volverla a borrador después.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              pending={markingFinal}
+              onClick={() => {
+                setConfirmFinal(false)
+                void markFinal()
+              }}
+            >
+              Sí, marcar final
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog open={confirmDuplicate} onOpenChange={setConfirmDuplicate}>
         <AlertDialogContent>

@@ -1,6 +1,7 @@
 "use client"
 
 import type { ButtonHTMLAttributes, ReactNode } from "react"
+import { CheckIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -109,5 +110,58 @@ export function CatalogSheet({
         ) : null}
       </SheetContent>
     </Sheet>
+  )
+}
+
+export function ChoiceSheet({
+  open,
+  onOpenChange,
+  title,
+  children,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  title: string
+  children: ReactNode
+}) {
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent
+        className="max-h-[min(32rem,calc(100dvh-var(--keyboard-inset,0px)-env(safe-area-inset-top,0px)))]"
+        initialFocus={false}
+      >
+        <SheetHeader>
+          <SheetTitle>{title}</SheetTitle>
+        </SheetHeader>
+        <SheetBody className="flex flex-col gap-0.5">{children}</SheetBody>
+      </SheetContent>
+    </Sheet>
+  )
+}
+
+export function ChoiceRow({
+  selected,
+  onClick,
+  children,
+  destructive,
+}: {
+  selected?: boolean
+  onClick: () => void
+  children: ReactNode
+  destructive?: boolean
+}) {
+  return (
+    <button
+      type="button"
+      className={cn(
+        "flex min-h-12 w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-base hover:bg-accent",
+        selected && "bg-accent",
+        destructive && "text-destructive hover:bg-destructive/10"
+      )}
+      onClick={onClick}
+    >
+      <span className="min-w-0 flex-1">{children}</span>
+      {selected ? <CheckIcon className="size-4 shrink-0" /> : null}
+    </button>
   )
 }

@@ -5,7 +5,7 @@ export type QuoteFlowStep = (typeof QUOTE_FLOW_STEPS)[number]
 
 export const QUOTE_FLOW_LABELS: Record<QuoteFlowStep, string> = {
   client: "Cliente",
-  items: "Ítems",
+  items: "Conceptos",
   pdf: "PDF",
 }
 
