@@ -42,20 +42,20 @@ export function HomePage() {
           <div>
             <p className="text-sm font-medium text-primary">Refaccionarias, talleres y oficios</p>
             <h1 className="mt-2 text-[1.85rem] font-semibold leading-[1.18] tracking-tight sm:text-4xl lg:text-[2.75rem]">
-              Tus clientes te van
+              La lista a mano
               <br />
-              a ver más profesional.
+              se vuelve PDF con tu logo.
             </h1>
             <p className="mt-4 max-w-md text-base leading-relaxed text-muted-foreground">
-              Un PDF serio, con tu nombre.
+              El precio sale de tus productos. IVA 16 %.
               <br />
-              Lo armas en el celular y se lo mandas por WhatsApp.
+              La mandas por WhatsApp y queda por cliente.
             </p>
             <ul className="mt-5 space-y-2 text-sm font-medium">
               {[
-                "PDF que se ve de negocio, no un recado",
-                "Cliente, piezas y precio. En minutos.",
-                "Se lo mandas por WhatsApp",
+                "Foto de la lista → PDF con tu logo e IVA",
+                "Precio de tus productos, no de un chat",
+                "Guardada por cliente. Se manda por WhatsApp.",
               ].map((item) => (
                 <li
                   key={item}
@@ -104,23 +104,23 @@ export function HomePage() {
         </section>
 
         <section className="mx-auto w-full max-w-5xl px-4 py-12 sm:py-16">
-          <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Del mostrador al WhatsApp</h2>
+          <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Del papel al WhatsApp</h2>
           <ol className="mt-8 grid gap-4 sm:grid-cols-3">
             {[
               {
                 n: "1",
-                t: "Anota lo que cobras",
-                d: "Cliente, piezas, mano de obra y precio. Como en el mostrador, pero queda por escrito.",
+                t: "Foto de la lista",
+                d: "La del mostrador, a mano. O la escribes. Se cruza con tus productos; tú confirmas.",
               },
               {
                 n: "2",
-                t: "Sale un PDF serio",
-                d: "Tu nombre, la lista y el total con IVA. Se ve de negocio, no de recado.",
+                t: "Tus precios e IVA 16 %",
+                d: "Si ya está en catálogo, sale con tu precio. Lo nuevo se guarda en productos si aceptas.",
               },
               {
                 n: "3",
-                t: "Mándala por WhatsApp",
-                d: "Desde el mismo celular, como ya le hablas al cliente.",
+                t: "PDF y WhatsApp",
+                d: "Con tu logo. Queda en el historial de ese cliente, no en un chat que se pierde.",
               },
             ].map((step) => (
               <li key={step.n} className="rounded-2xl bg-card p-5 ring-1 ring-border">
@@ -132,14 +132,50 @@ export function HomePage() {
           </ol>
         </section>
 
+        <section className="border-t border-border bg-card">
+          <div className="mx-auto w-full max-w-5xl px-4 py-12 sm:py-16">
+            <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+              Pegar la lista en ChatGPT no te hace la cotización.
+            </h2>
+            <p className="mt-3 max-w-lg text-sm leading-relaxed text-muted-foreground">
+              Ahí te queda un texto. Aquí no somos un chat: sale el PDF, con tus números.
+            </p>
+            <ul className="mt-8 grid gap-3 sm:grid-cols-2">
+              {[
+                {
+                  t: "PDF con tu logo e IVA",
+                  d: "La lista a mano termina en una hoja con tu marca y el 16 % ya sumado.",
+                },
+                {
+                  t: "Precio de TUS productos",
+                  d: "No inventa importes. Si el aceite ya lo tienes, sale el precio que tú pusiste.",
+                },
+                {
+                  t: "Guardada por cliente",
+                  d: "La vuelves a abrir mañana. No se pierde en un hilo de ChatGPT.",
+                },
+                {
+                  t: "WhatsApp",
+                  d: "Se la mandas como ya le hablas. El archivo queda en Cotiwi.",
+                },
+              ].map((item) => (
+                <li key={item.t} className="rounded-2xl bg-background p-5 ring-1 ring-border">
+                  <h3 className="text-base font-semibold">{item.t}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{item.d}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
         <section className="border-t border-border bg-background px-4 py-12 text-center sm:py-16">
           <h2 className="mx-auto max-w-lg text-2xl font-semibold tracking-tight sm:text-3xl">
-            La siguiente que mandes,
+            La siguiente lista,
             <br />
-            que se vea profesional.
+            en PDF con tu logo.
           </h2>
           <p className="mx-auto mt-3 max-w-md text-sm text-muted-foreground">
-            PDF serio, en el celular, por WhatsApp. Para el mostrador y la calle.
+            Precios de tu catálogo. IVA 16 %. WhatsApp. Historial por cliente.
           </p>
           <div className="mt-7 flex flex-col items-stretch justify-center gap-2 sm:flex-row sm:items-center">
             <Link

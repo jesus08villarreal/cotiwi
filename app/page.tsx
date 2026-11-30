@@ -4,7 +4,7 @@ import { APP_NAME } from "@/lib/product"
 export const metadata = {
   title: APP_NAME,
   description:
-    "Tus clientes te van a ver más profesional. Un PDF serio, en el celular, por WhatsApp. Para refaccionarias, talleres y oficios.",
+    "La lista a mano se vuelve PDF con tu logo e IVA. El precio sale de tus productos. Queda por cliente y la mandas por WhatsApp.",
 }
 
 export default function Page() {

@@ -2,7 +2,7 @@ export const APP_NAME = "Cotiwi"
 /** Lista B Total. Tinta #0E4A43 fija; no recolorear con el hex del cliente. */
 export const APP_LOGO_SRC = "/logo-cotiwi.svg"
 export const APP_LOGO_PNG = "/logo-cotiwi.png"
-export const APP_TAGLINE = "Cotizaciones profesionales en minutos"
+export const APP_TAGLINE = "Lista a mano → PDF con tu logo e IVA"
 
 /** Chrome de Cotiwi. El color del PDF del cliente vive en brand_settings. */
 export const COTIWI_TINTA = "#0E4A43"

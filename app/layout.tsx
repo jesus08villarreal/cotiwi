@@ -30,7 +30,7 @@ export const metadata: Metadata = {
     default: APP_NAME,
     template: `%s · ${APP_NAME}`,
   },
-  description: `${APP_TAGLINE}. Logo, marca, totales e IVA — un PDF que se ve caro.`,
+  description: `${APP_TAGLINE}. Precio de tus productos, historial por cliente, WhatsApp.`,
   icons: {
     icon: [
       { url: "/favicon.svg", type: "image/svg+xml" },

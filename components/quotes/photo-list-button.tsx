@@ -14,9 +14,9 @@ import {
 } from "@/components/ui/sheet"
 import { SuggestLines } from "@/components/quotes/suggest-lines"
 import { PagePending } from "@/components/ui/spinner"
-import { jpegDataUrlFromFile } from "@/lib/ai/jpeg-from-file"
+import { jpegBlobFromFile } from "@/lib/ai/jpeg-from-file"
 import { commitSuggestLines, type AcceptedSuggestItem, type DraftSuggestLine } from "@/lib/ai/commit-suggest"
-import { readListFromImage } from "@/lib/ai/read-list"
+import { readListFromPath, uploadListPhoto } from "@/lib/ai/read-list"
 import { createClient } from "@/lib/supabase/client"
 import type { Product } from "@/lib/products"
 
@@ -50,10 +50,17 @@ export function PhotoListButton({
     setLines(null)
     setLoading(true)
     try {
-      const { dataUrl, mime } = await jpegDataUrlFromFile(file)
-      const result = await readListFromImage(dataUrl, mime, quoteId)
+      const { blob } = await jpegBlobFromFile(file)
+      const path = await uploadListPhoto(supabase, userId, companyId, blob)
+      const result = await readListFromPath(supabase, {
+        path,
+        quoteId,
+        companyId,
+        userId,
+        products,
+      })
       if (result.provider === "stub" && result.items.length === 0) {
-        toast.error("No hay modelo de visión. Escribe la lista o usa Armar lista.")
+        toast.error("Todavía no se puede leer la foto. Escríbela o usa Armar lista.")
         setOpen(false)
         return
       }
@@ -144,8 +151,8 @@ export function PhotoListButton({
             </SheetTitle>
             <SheetDescription>
               {loading
-                ? "Cámara o galería. Sacamos los renglones y los cruzamos con tus productos."
-                : "Lo que ya tienes sale con precio. Lo nuevo se guarda en productos si aceptas."}
+                ? "Subiendo la foto y cruzándola con tus productos."
+                : "Lo que ya tienes sale con tu precio. Lo nuevo se guarda en productos si aceptas."}
             </SheetDescription>
           </SheetHeader>
           {loading ? (

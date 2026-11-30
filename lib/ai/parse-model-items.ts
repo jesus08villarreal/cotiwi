@@ -14,3 +14,12 @@ export function parseModelItems(raw: string | undefined): ModelSuggestLine[] {
   const parsed = JSON.parse(raw) as { items?: unknown }
   return z.array(modelItemSchema).min(1).max(8).parse(parsed.items)
 }
+
+export function parseVisionPayload(
+  raw: string | undefined
+): { lines: ModelSuggestLine[]; transcript: string } {
+  if (!raw) throw new Error("provider_unavailable")
+  const parsed = JSON.parse(raw) as { items?: unknown; transcript?: unknown }
+  const transcript = typeof parsed.transcript === "string" ? parsed.transcript.slice(0, 2000) : ""
+  return { lines: parseModelItems(raw), transcript }
+}

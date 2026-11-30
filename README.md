@@ -33,7 +33,7 @@ En macOS/Linux usa `cp .env.example .env.local`.
    - SQL Editor → pega el contenido de `supabase/schema.sql`
    - o, si usas CLI: `supabase db push` (aplica `supabase/migrations/`)
 
-   El SQL crea tablas, RLS, el RPC `next_quote_number`, el trigger de signup y el bucket `brand-assets`.
+   El SQL crea tablas, RLS, el RPC `next_quote_number`, el trigger de signup y los buckets `brand-assets` y `list-photos`.
 
 5. Auth (email):
    - Authentication → Providers → Email: activo
@@ -52,6 +52,18 @@ npm run dev
 
 Abre [http://localhost:3000](http://localhost:3000).
 
+## Foto de lista a mano
+
+1. El celular sube un JPEG al bucket privado `list-photos` (`{user_id}/{company_id}/{uuid}.jpg`).
+2. La Edge Function `read-list` (JWT) descarga la foto, llama visión por **OpenRouter** (`openai/gpt-4o-mini`), cruza el catálogo y devuelve renglones.
+3. El usuario confirma. Lo que no estaba se crea en productos; lo que sí, sale con el precio del catálogo.
+
+Secret: `OPENROUTER_API_KEY` en Vercel → Environment Variables y/o Supabase → Project Settings → Edge Functions → Secrets. Nunca `NEXT_PUBLIC_`, nunca en el chat. Sin esa key el flujo queda: la foto sube, no se lee la letra, se puede escribir o usar Armar lista.
+
+```bash
+npx supabase functions deploy read-list --project-ref axtczpmrgbjkpqpmowbd
+```
+
 ## Scripts
 
 ```bash
@@ -64,4 +76,4 @@ npm test
 
 ## SQL
 
-Fuente de verdad: `supabase/schema.sql` (copia de `supabase/migrations/20241129120000_init.sql`).
+Fuente de verdad: `supabase/schema.sql` más `supabase/migrations/`.

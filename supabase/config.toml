@@ -1,0 +1,5 @@
+# Linked to Cotiwi.
+project_id = "axtczpmrgbjkpqpmowbd"
+
+[functions.read-list]
+verify_jwt = true
