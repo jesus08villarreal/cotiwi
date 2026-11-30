@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { usePathname, useRouter } from "next/navigation"
 import { PlusIcon } from "lucide-react"
 import { toast } from "sonner"
@@ -23,23 +23,29 @@ export function NewQuoteButton({
   const { emptyDraftId } = useEmptyDraftEditor()
   const [loading, setLoading] = useState(false)
 
+  useEffect(() => {
+    setLoading(false)
+  }, [pathname])
+
   async function onClick() {
+    if (loading) return
     if (shouldReuseEmptyDraft(pathname, emptyDraftId)) return
     setLoading(true)
-    const supabase = createClient()
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
-    if (!user) {
-      router.replace("/login")
-      return
-    }
     try {
+      const supabase = createClient()
+      const {
+        data: { user },
+      } = await supabase.auth.getUser()
+      if (!user) {
+        router.replace("/login")
+        return
+      }
       const quote = await createDraftQuote(supabase, user.id)
       router.push(`/app/quotes/${quote.id}`)
     } catch (error) {
-      setLoading(false)
       toast.error(error instanceof Error ? error.message : "No se pudo crear la cotización")
+    } finally {
+      setLoading(false)
     }
   }
 

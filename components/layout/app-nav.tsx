@@ -120,16 +120,12 @@ export function AppNav({
             aria-label="Cerrar menú"
             onClick={() => setOpen(false)}
           />
-          <div className="absolute inset-x-0 top-0 flex max-h-[calc(100dvh-3.5rem)] flex-col overflow-y-auto bg-white shadow-lg">
+          <div className="absolute inset-x-0 top-0 flex max-h-[calc(100dvh-3.5rem)] min-h-[min(28rem,calc(100dvh-3.5rem))] flex-col overflow-y-auto bg-white shadow-lg">
             <div className="border-b px-4 py-3">
-              <div className="mb-3 flex items-center gap-2">
-                <img src={APP_LOGO_SRC} alt="" className="size-8 rounded-[10px] shadow-sm" />
-                <span className="text-sm font-medium">{APP_NAME}</span>
-              </div>
               <p className="truncate text-sm font-medium">{name?.trim() || email}</p>
               <p className="truncate text-xs text-muted-foreground">{email}</p>
             </div>
-            <nav className="flex flex-col p-2">
+            <nav className="flex flex-1 flex-col p-2">
               {links.map((link) => {
                 const active =
                   link.href === "/app"
@@ -160,6 +156,10 @@ export function AppNav({
                 Salir
               </button>
             </nav>
+            <div className="mt-auto flex items-center gap-2 border-t px-4 py-3">
+              <img src={APP_LOGO_SRC} alt="" className="size-8 rounded-[10px] shadow-sm" />
+              <span className="text-sm font-medium">{APP_NAME}</span>
+            </div>
           </div>
         </div>
       ) : null}

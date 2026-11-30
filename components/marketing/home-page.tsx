@@ -1,118 +1,174 @@
 import Link from "next/link"
-import { CheckIcon, FileTextIcon, PaletteIcon, ShieldCheckIcon, SparklesIcon } from "lucide-react"
 import { buttonVariants } from "@/components/ui/button"
 import { APP_LOGO_SRC, APP_NAME } from "@/lib/product"
 import { cn } from "cn"
 
-const TRUST = ["Hecho para México", "IVA 16 % desglosado", "PDF listo para enviar", "Sin Word ni Excel"]
-
-export function HomePage() {
+export function HomePage({ displayClass }: { displayClass: string }) {
   return (
-    <div className="flex min-h-svh flex-col bg-background">
-      <header className="sticky top-0 z-40 border-b bg-white/90 backdrop-blur">
-        <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between gap-2 px-4">
-          <Link href="/" className="flex size-11 shrink-0 items-center justify-center">
-            <img src={APP_LOGO_SRC} alt={APP_NAME} className="size-8 rounded-[10px] shadow-sm" />
+    <div className="flex min-h-svh flex-col bg-[#0B1220] text-white">
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0B1220]/90 backdrop-blur">
+        <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-3 px-4">
+          <Link href="/" className="flex min-h-11 items-center gap-2">
+            <img src={APP_LOGO_SRC} alt="" className="size-8 rounded-[10px]" />
+            <span className="text-sm font-medium tracking-wide">{APP_NAME}</span>
           </Link>
           <nav className="flex items-center gap-1">
-            <Link href="/login" className={cn(buttonVariants({ variant: "ghost" }), "min-h-11")}>
+            <Link
+              href="/login"
+              className={cn(
+                buttonVariants({ variant: "ghost" }),
+                "min-h-11 text-white/80 hover:bg-white/10 hover:text-white"
+              )}
+            >
               Entrar
             </Link>
-            <Link href="/signup" className={cn(buttonVariants(), "min-h-11")}>
+            <Link
+              href="/signup"
+              className={cn(buttonVariants(), "min-h-11 bg-white text-[#0B1220] hover:bg-white/90")}
+            >
               Crear cuenta
             </Link>
           </nav>
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 pb-16 pt-8 sm:pt-14">
-        <section className="grid items-center gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
+      <main className="flex-1">
+        <section className="mx-auto grid w-full max-w-6xl gap-10 px-4 pb-16 pt-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:items-center lg:gap-16 lg:pb-24 lg:pt-20">
           <div>
-            <p className="mb-3 text-sm font-medium text-primary">
-              Cotizaciones para freelancers y estudios en México
+            <p className="text-xs font-medium uppercase tracking-[0.22em] text-white/55">
+              Cotizaciones · México · MXN
             </p>
-            <h1 className="font-heading text-[2rem] font-semibold leading-[1.15] tracking-tight text-foreground sm:text-5xl">
-              Una cotización que se ve cara, en minutos.
+            <h1
+              className={cn(
+                displayClass,
+                "mt-4 text-[2.15rem] font-medium leading-[1.12] tracking-tight text-white sm:text-5xl lg:text-[3.35rem]"
+              )}
+            >
+              El documento que mandas al cliente, con tu marca.
             </h1>
-            <p className="mt-4 max-w-md text-base text-muted-foreground sm:text-lg">
-              Logo, color de tu negocio, tabla clara, IVA 16 % y un PDF limpio. Tú cotizas; {APP_NAME}{" "}
-              pone el formato.
+            <p className="mt-5 max-w-md text-[0.95rem] leading-relaxed text-white/70 sm:text-base">
+              Tabla, IVA 16 %, vigencia y PDF A4. Sin Word, sin Excel, sin plantilla genérica.
+              Lo que ves es lo que descargas.
             </p>
-            <div className="mt-7 flex flex-col gap-2 sm:flex-row sm:gap-3">
-              <Link href="/signup" className={cn(buttonVariants({ size: "lg" }), "min-h-12 justify-center")}>
+            <div className="mt-8 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+              <Link
+                href="/signup"
+                className={cn(
+                  buttonVariants({ size: "lg" }),
+                  "min-h-12 justify-center bg-white text-[#0B1220] hover:bg-white/90"
+                )}
+              >
                 Crear cuenta
               </Link>
               <Link
                 href="/login"
-                className={cn(buttonVariants({ variant: "outline", size: "lg" }), "min-h-12 justify-center")}
+                className={cn(
+                  buttonVariants({ variant: "outline", size: "lg" }),
+                  "min-h-12 justify-center border-white/25 bg-transparent text-white hover:bg-white/10"
+                )}
               >
                 Entrar
               </Link>
             </div>
-            <ul className="mt-8 grid gap-2 text-sm text-foreground/80 sm:grid-cols-2">
-              {TRUST.map((item) => (
-                <li key={item} className="flex items-center gap-2">
-                  <CheckIcon className="size-4 shrink-0 text-primary" />
-                  {item}
+            <p className="mt-6 text-xs leading-relaxed text-white/45">
+              Gratis para empezar. Correo y contraseña. Sin tarjeta.
+            </p>
+          </div>
+          <QuoteSheet />
+        </section>
+
+        <section className="border-t border-white/10 bg-[#0E1730]">
+          <div className="mx-auto grid w-full max-w-6xl gap-6 px-4 py-8 sm:grid-cols-3 sm:gap-8 sm:py-10">
+            {[
+              { k: "MXN + IVA 16 %", v: "Totales en pesos, desglose fiscal claro. No es un CFDI." },
+              { k: "Tu marca, no la nuestra", v: "Logo, color y nombre de cada negocio en el PDF." },
+              { k: "Listo para enviar", v: "Vista previa fiel y descarga A4 el mismo día." },
+            ].map((item) => (
+              <div key={item.k}>
+                <p className="text-sm font-medium text-white">{item.k}</p>
+                <p className="mt-1 text-sm leading-relaxed text-white/55">{item.v}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="bg-[#F4F1EA] text-[#0B1220]">
+          <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:py-20">
+            <p className="text-xs font-medium uppercase tracking-[0.22em] text-[#253A6B]">
+              Cómo se usa
+            </p>
+            <h2 className={cn(displayClass, "mt-3 max-w-xl text-3xl font-medium tracking-tight sm:text-4xl")}>
+              De la marca al PDF, sin pelearte con el archivo.
+            </h2>
+            <ol className="mt-10 grid gap-8 sm:grid-cols-3">
+              {[
+                {
+                  n: "01",
+                  t: "Tu negocio",
+                  d: "Nombre, logo, color y estilo. Quedan en el negocio, no en cada cotización.",
+                },
+                {
+                  n: "02",
+                  t: "Ítems y totales",
+                  d: "Conceptos, cantidad, precio. El IVA y el descuento se calculan solos.",
+                },
+                {
+                  n: "03",
+                  t: "Enviar",
+                  d: "Revisas la hoja A4, marcas final y descargas el mismo PDF que viste.",
+                },
+              ].map((step) => (
+                <li key={step.n} className="border-t border-[#0B1220]/10 pt-5">
+                  <p className="text-xs tabular-nums tracking-widest text-[#253A6B]">{step.n}</p>
+                  <h3 className="mt-2 text-base font-medium">{step.t}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-[#0B1220]/65">{step.d}</p>
                 </li>
               ))}
-            </ul>
+            </ol>
           </div>
-
-          <QuoteDemo />
         </section>
 
-        <section className="mt-16 grid gap-3 sm:mt-20 sm:grid-cols-3 sm:gap-4">
-          {[
-            {
-              icon: FileTextIcon,
-              title: "Tabla y totales",
-              body: "Ítems con teclado, descuento e IVA. El total en MXN se calcula solo.",
-            },
-            {
-              icon: PaletteIcon,
-              title: "La marca es tuya",
-              body: "Logo, color y nombre de cada negocio en la vista previa y en el PDF.",
-            },
-            {
-              icon: SparklesIcon,
-              title: "Desglose con IA",
-              body: "Describe el trabajo y obtén ítems. Los precios los pones tú.",
-            },
-          ].map((feature) => (
-            <div key={feature.title} className="rounded-2xl bg-white p-5 ring-1 ring-foreground/10">
-              <feature.icon className="mb-3 size-5 text-primary" />
-              <h2 className="font-medium">{feature.title}</h2>
-              <p className="mt-1 text-sm text-muted-foreground">{feature.body}</p>
-            </div>
-          ))}
-        </section>
-
-        <section className="mt-16 rounded-3xl bg-white p-6 ring-1 ring-foreground/10 sm:p-8">
-          <div className="flex items-start gap-3">
-            <ShieldCheckIcon className="mt-0.5 size-5 shrink-0 text-primary" />
-            <div>
-              <h2 className="font-medium">Hecho para cotizar en México</h2>
-              <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-                MXN, IVA desglosado, vigencia y notas claras. La cotización es tuya: no es un CFDI
-                ni una factura. {APP_NAME} solo te da el documento para enviárselo al cliente.
+        <section className="bg-[#F4F1EA] text-[#0B1220]">
+          <div className="mx-auto w-full max-w-6xl border-t border-[#0B1220]/10 px-4 py-16 sm:py-20">
+            <div className="max-w-2xl">
+              <p className="text-xs font-medium uppercase tracking-[0.22em] text-[#253A6B]">
+                Para quién
+              </p>
+              <h2 className={cn(displayClass, "mt-3 text-3xl font-medium tracking-tight sm:text-4xl")}>
+                Estudios, consultoras y freelancers que cotizan en México.
+              </h2>
+              <p className="mt-4 text-sm leading-relaxed text-[#0B1220]/65 sm:text-base">
+                Si vives de propuestas con precio, alcance e IVA, {APP_NAME} es el documento — no
+                un CRM, no un inventario, no una factura. Varios negocios en la misma cuenta.
               </p>
             </div>
+            <ul className="mt-10 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+              {["Diseño e identidad", "Desarrollo y producto", "Consultoría", "Producción y contenido"].map(
+                (item) => (
+                  <li
+                    key={item}
+                    className="min-h-11 border border-[#0B1220]/10 bg-white px-4 py-3 text-[#0B1220]"
+                  >
+                    {item}
+                  </li>
+                )
+              )}
+            </ul>
           </div>
         </section>
 
-        <section className="mt-16 rounded-3xl bg-primary px-5 py-10 text-center text-primary-foreground sm:px-10">
-          <h2 className="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">
-            Empieza con tu marca, no con una plantilla genérica.
+        <section className="border-t border-white/10 bg-[#0B1220] px-4 py-16 text-center sm:py-20">
+          <h2 className={cn(displayClass, "mx-auto max-w-xl text-3xl font-medium tracking-tight sm:text-4xl")}>
+            La siguiente cotización ya no sale de una plantilla prestada.
           </h2>
-          <p className="mx-auto mt-3 max-w-md text-sm text-primary-foreground/80">
-            Crea la cuenta, elige el estilo y descarga un PDF en el mismo día.
+          <p className="mx-auto mt-4 max-w-md text-sm text-white/60">
+            Crea la cuenta, arma tu marca y descarga un PDF con tu color.
           </p>
           <Link
             href="/signup"
             className={cn(
-              buttonVariants({ variant: "secondary", size: "lg" }),
-              "mt-6 min-h-12 justify-center"
+              buttonVariants({ size: "lg" }),
+              "mt-8 min-h-12 justify-center bg-white text-[#0B1220] hover:bg-white/90"
             )}
           >
             Crear cuenta
@@ -120,12 +176,12 @@ export function HomePage() {
         </section>
       </main>
 
-      <footer className="border-t py-6">
-        <div className="mx-auto flex w-full max-w-5xl flex-col items-center justify-between gap-3 px-4 text-xs text-muted-foreground sm:flex-row">
+      <footer className="border-t border-white/10">
+        <div className="mx-auto flex w-full max-w-6xl flex-col items-start justify-between gap-3 px-4 py-6 text-xs text-white/45 sm:flex-row sm:items-center">
           <p>
             {APP_NAME} · cotizaciones en MXN para México
           </p>
-          <Link href="/terminos" className="min-h-11 inline-flex items-center hover:text-foreground hover:underline">
+          <Link href="/terminos" className="inline-flex min-h-11 items-center hover:text-white hover:underline">
             Términos y condiciones
           </Link>
         </div>
@@ -134,42 +190,100 @@ export function HomePage() {
   )
 }
 
-function QuoteDemo() {
+function QuoteSheet() {
+  const color = "#0F766E"
+  const rows = [
+    { concept: "Identidad visual", detail: "Logo, paleta y tipografías. 3 revisiones.", qty: "1", price: "$12,000.00", total: "$12,000.00" },
+    { concept: "Landing page", detail: "Una página, copy base y handoff.", qty: "1", price: "$18,500.00", total: "$18,500.00" },
+    { concept: "Acompañamiento", detail: "Dos sesiones de revisión.", qty: "1", price: "$4,500.00", total: "$4,500.00" },
+  ]
+
   return (
-    <div className="rounded-2xl bg-white p-3 shadow-sm ring-1 ring-foreground/10 sm:p-5">
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
-        <div className="h-1.5" style={{ backgroundColor: "#0F766E" }} />
-        <div className="space-y-4 p-4 sm:p-5">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="text-xs text-muted-foreground">Estudio Norte</p>
-              <p className="font-medium" style={{ color: "#0F766E" }}>
-                Q-0001
+    <div className="relative">
+      <div className="pointer-events-none absolute -inset-4 rounded-[2rem] bg-white/5 blur-2xl sm:-inset-8" />
+      <article className="relative overflow-hidden rounded-sm bg-[#FBFBFA] text-[#1A1A1A] shadow-[0_24px_80px_-24px_rgba(0,0,0,0.55)] ring-1 ring-black/10">
+        <div className="h-1.5" style={{ backgroundColor: color }} />
+        <div className="space-y-5 px-4 py-5 sm:px-7 sm:py-7">
+          <header className="flex items-start justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span
+                className="flex size-9 shrink-0 items-center justify-center text-[11px] font-semibold text-white sm:size-10"
+                style={{ backgroundColor: color }}
+              >
+                EN
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold tracking-tight">Estudio Norte</p>
+                <p className="text-[11px] text-slate-500">Ciudad de México</p>
+              </div>
+            </div>
+            <div className="text-right">
+              <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-slate-400">
+                Cotización
               </p>
+              <p className="text-sm font-semibold tabular-nums" style={{ color }}>
+                Q-0042
+              </p>
+              <p className="text-[11px] text-slate-500">29 nov 2026</p>
             </div>
-            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-800">
-              BORRADOR
-            </span>
+          </header>
+
+          <div className="grid gap-1 border-y border-slate-200 py-3 text-[12px] sm:grid-cols-2">
+            <div>
+              <p className="text-[10px] uppercase tracking-wider text-slate-400">Cliente</p>
+              <p className="font-medium">Café Aurora</p>
+              <p className="text-slate-500">hola@cafeaurora.mx</p>
+            </div>
+            <div className="sm:text-right">
+              <p className="text-[10px] uppercase tracking-wider text-slate-400">Vigencia</p>
+              <p>29 dic 2026</p>
+              <p className="text-slate-500">Borrador</p>
+            </div>
           </div>
-          <div className="rounded-lg bg-white p-3 text-sm ring-1 ring-slate-200">
-            <div className="flex justify-between gap-3 text-muted-foreground">
-              <span>Identidad visual</span>
-              <span className="tabular-nums">$12,000.00</span>
+
+          <table className="w-full table-fixed text-left text-[12px]">
+            <thead>
+              <tr className="text-[10px] uppercase tracking-wider text-slate-400">
+                <th className="pb-2 font-medium">Concepto</th>
+                <th className="hidden w-10 pb-2 font-medium sm:table-cell">Cant.</th>
+                <th className="w-[5.5rem] pb-2 text-right font-medium">Importe</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.concept} className="border-t border-slate-100">
+                  <td className="py-2.5 pr-2">
+                    <p className="font-medium">{row.concept}</p>
+                    <p className="text-[11px] leading-snug text-slate-500">{row.detail}</p>
+                  </td>
+                  <td className="hidden py-2.5 tabular-nums text-slate-500 sm:table-cell">{row.qty}</td>
+                  <td className="py-2.5 text-right tabular-nums">{row.total}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          <div className="ml-auto w-full max-w-[14rem] space-y-1 text-[12px]">
+            <div className="flex justify-between text-slate-500">
+              <span>Subtotal</span>
+              <span className="tabular-nums">$35,000.00</span>
             </div>
-            <div className="mt-2 flex justify-between gap-3 text-muted-foreground">
-              <span>Landing page</span>
-              <span className="tabular-nums">$18,500.00</span>
+            <div className="flex justify-between text-slate-500">
+              <span>IVA 16 %</span>
+              <span className="tabular-nums">$5,600.00</span>
             </div>
-            <div className="mt-3 flex justify-between gap-3 border-t pt-3 font-medium">
-              <span>Total (IVA 16 %)</span>
-              <span className="tabular-nums">$35,380.00</span>
+            <div className="flex justify-between border-t border-slate-200 pt-2 text-sm font-semibold">
+              <span>Total MXN</span>
+              <span className="tabular-nums">$40,600.00</span>
             </div>
           </div>
-          <p className="text-xs text-muted-foreground">
-            El color y el logo son del negocio que cotiza, no de {APP_NAME}.
+
+          <p className="text-[11px] leading-relaxed text-slate-500">
+            Vigencia de 30 días. Precios en MXN. 50 % al aceptar, el resto contra entrega.
           </p>
+          <p className="text-[10px] text-slate-400">Generado con {APP_NAME}</p>
         </div>
-      </div>
+      </article>
     </div>
   )
 }
