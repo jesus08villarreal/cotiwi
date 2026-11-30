@@ -61,10 +61,15 @@ export function ItemsTable({ items, onChange }: Props) {
     onChange(reindex(next))
   }
 
-  function onKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
+  function onKeyDown(event: React.KeyboardEvent<HTMLInputElement>, index: number) {
     if (event.key === "Enter") {
       event.preventDefault()
       addRow()
+      return
+    }
+    if ((event.altKey || event.metaKey) && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
+      event.preventDefault()
+      move(index, event.key === "ArrowUp" ? -1 : 1)
     }
   }
 
@@ -75,7 +80,12 @@ export function ItemsTable({ items, onChange }: Props) {
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <h2 className="text-sm font-medium">Ítems</h2>
+        <div>
+          <h2 className="text-sm font-medium">Ítems</h2>
+          <p className="hidden text-xs text-muted-foreground lg:block">
+            Tab y Enter agregan. Alt+↑/↓ reordena.
+          </p>
+        </div>
         <Button type="button" variant="outline" onClick={addRow}>
           <PlusIcon />
           Ítem
@@ -98,13 +108,13 @@ export function ItemsTable({ items, onChange }: Props) {
             <Input
               value={item.concept}
               onChange={(event) => patch(item.id, { concept: event.target.value })}
-              onKeyDown={onKeyDown}
+              onKeyDown={(event) => onKeyDown(event, index)}
               placeholder="Concepto"
             />
             <Input
               value={item.description ?? ""}
               onChange={(event) => patch(item.id, { description: event.target.value || null })}
-              onKeyDown={onKeyDown}
+              onKeyDown={(event) => onKeyDown(event, index)}
               placeholder="Detalle"
             />
             <div className="grid grid-cols-2 gap-2">
@@ -114,7 +124,7 @@ export function ItemsTable({ items, onChange }: Props) {
                   min={0}
                   value={item.quantity}
                   onCommit={(quantity) => patch(item.id, { quantity })}
-                  onKeyDown={onKeyDown}
+                  onKeyDown={(event) => onKeyDown(event, index)}
                   aria-label="Cantidad"
                 />
               </div>
@@ -125,7 +135,7 @@ export function ItemsTable({ items, onChange }: Props) {
                   blankWhenZero
                   value={item.unit_price}
                   onCommit={(unit_price) => patch(item.id, { unit_price })}
-                  onKeyDown={onKeyDown}
+                  onKeyDown={(event) => onKeyDown(event, index)}
                   aria-label="Precio unitario"
                 />
               </div>
@@ -141,6 +151,7 @@ export function ItemsTable({ items, onChange }: Props) {
                   onClick={() => move(index, -1)}
                   disabled={index === 0}
                   aria-label="Subir"
+                  aria-keyshortcuts="Alt+ArrowUp"
                 >
                   <ArrowUpIcon />
                 </Button>
@@ -152,6 +163,7 @@ export function ItemsTable({ items, onChange }: Props) {
                   onClick={() => move(index, 1)}
                   disabled={index === sorted.length - 1}
                   aria-label="Bajar"
+                  aria-keyshortcuts="Alt+ArrowDown"
                 >
                   <ArrowDownIcon />
                 </Button>
@@ -201,6 +213,7 @@ export function ItemsTable({ items, onChange }: Props) {
                       onClick={() => move(index, -1)}
                       disabled={index === 0}
                       aria-label="Subir"
+                      aria-keyshortcuts="Alt+ArrowUp"
                     >
                       <ArrowUpIcon />
                     </Button>
@@ -212,6 +225,7 @@ export function ItemsTable({ items, onChange }: Props) {
                       onClick={() => move(index, 1)}
                       disabled={index === sorted.length - 1}
                       aria-label="Bajar"
+                      aria-keyshortcuts="Alt+ArrowDown"
                     >
                       <ArrowDownIcon />
                     </Button>
@@ -221,7 +235,7 @@ export function ItemsTable({ items, onChange }: Props) {
                   <Input
                     value={item.concept}
                     onChange={(event) => patch(item.id, { concept: event.target.value })}
-                    onKeyDown={onKeyDown}
+                    onKeyDown={(event) => onKeyDown(event, index)}
                     placeholder="Concepto"
                   />
                 </td>
@@ -231,7 +245,7 @@ export function ItemsTable({ items, onChange }: Props) {
                     onChange={(event) =>
                       patch(item.id, { description: event.target.value || null })
                     }
-                    onKeyDown={onKeyDown}
+                    onKeyDown={(event) => onKeyDown(event, index)}
                     placeholder="Detalle"
                   />
                 </td>
@@ -240,7 +254,7 @@ export function ItemsTable({ items, onChange }: Props) {
                     min={0}
                     value={item.quantity}
                     onCommit={(quantity) => patch(item.id, { quantity })}
-                    onKeyDown={onKeyDown}
+                    onKeyDown={(event) => onKeyDown(event, index)}
                     aria-label="Cantidad"
                   />
                 </td>
@@ -250,7 +264,7 @@ export function ItemsTable({ items, onChange }: Props) {
                     blankWhenZero
                     value={item.unit_price}
                     onCommit={(unit_price) => patch(item.id, { unit_price })}
-                    onKeyDown={onKeyDown}
+                    onKeyDown={(event) => onKeyDown(event, index)}
                     aria-label="Precio unitario"
                   />
                 </td>

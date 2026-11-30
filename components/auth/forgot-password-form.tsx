@@ -62,7 +62,7 @@ export function ForgotPasswordForm() {
           placeholder="tu@negocio.mx"
         />
       </div>
-      <Button type="submit" className="w-full" disabled={loading}>
+      <Button type="submit" className="w-full" pending={loading}>
         Enviar enlace
       </Button>
       <p className="text-center text-sm text-muted-foreground">

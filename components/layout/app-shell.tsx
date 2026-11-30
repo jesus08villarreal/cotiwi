@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server"
 import { AppNav } from "@/components/layout/app-nav"
 import { AppFrame } from "@/components/layout/app-frame"
 import { GettingStarted } from "@/components/onboarding/getting-started"
-import { DEFAULT_PRIMARY_COLOR, logoPublicUrl } from "@/lib/brand"
+import { DEFAULT_PRIMARY_COLOR, companyDisplayName, logoPublicUrl } from "@/lib/brand"
 import { getActiveCompanyId, listCompaniesWithBrand } from "@/lib/companies"
 
 export async function AppShell({ children }: { children: ReactNode }) {
@@ -31,7 +31,7 @@ export async function AppShell({ children }: { children: ReactNode }) {
 
   const companies = rows.map(({ company, brand }) => ({
     id: company.id,
-    name: company.name.trim() || brand?.business_name.trim() || "Sin nombre",
+    name: companyDisplayName(company.name, brand?.business_name),
     logoUrl: logoPublicUrl(supabase, brand?.logo_path),
     color: brand?.primary_color || DEFAULT_PRIMARY_COLOR,
   }))

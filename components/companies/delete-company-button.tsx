@@ -59,7 +59,7 @@ export function DeleteCompanyButton({
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={busy}>Cancelar</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" disabled={busy} onClick={() => void confirm()}>
+            <AlertDialogAction variant="destructive" pending={busy} onClick={() => void confirm()}>
               Eliminar
             </AlertDialogAction>
           </AlertDialogFooter>

@@ -2,7 +2,6 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { Loader2Icon } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -77,8 +76,7 @@ export function NewCompanyForm({ userId }: { userId: string }) {
           />
         </div>
       </div>
-      <Button type="submit" disabled={busy}>
-        {busy ? <Loader2Icon className="animate-spin" /> : null}
+      <Button type="submit" pending={busy}>
         Agregar negocio
       </Button>
     </form>

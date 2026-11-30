@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { SparklesIcon, Loader2Icon } from "lucide-react"
+import { SparklesIcon } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { suggestItems } from "@/lib/ai/suggest-items"
@@ -34,8 +34,8 @@ export function AiSuggestButton({ brief, quoteId, onItems }: Props) {
   }
 
   return (
-    <Button type="button" variant="outline" onClick={onClick} disabled={loading}>
-      {loading ? <Loader2Icon className="animate-spin" /> : <SparklesIcon />}
+    <Button type="button" variant="outline" onClick={onClick} pending={loading}>
+      <SparklesIcon />
       Sugerir desglose
     </Button>
   )

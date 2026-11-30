@@ -1,18 +1,15 @@
 "use client"
 
+import { useEffect, useId, useRef, useState } from "react"
+import { createPortal } from "react-dom"
 import { usePathname, useRouter } from "next/navigation"
 import { CheckIcon, ChevronDownIcon } from "lucide-react"
 import { toast } from "sonner"
-import { Button } from "@/components/ui/button"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+import { LogoSquare } from "@/components/brand/logo-square"
+import { Spinner } from "@/components/ui/spinner"
 import { createClient } from "@/lib/supabase/client"
 import { setActiveCompany } from "@/lib/companies"
-import { initials } from "@/lib/brand"
+import { companyDisplayName } from "@/lib/brand"
 import { cn } from "cn"
 
 export type SwitcherCompany = {
@@ -20,35 +17,6 @@ export type SwitcherCompany = {
   name: string
   logoUrl: string | null
   color: string
-}
-
-function CompanyMark({
-  name,
-  logoUrl,
-  color,
-}: {
-  name: string
-  logoUrl: string | null
-  color: string
-}) {
-  if (logoUrl) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
-        src={logoUrl}
-        alt=""
-        className="size-7 shrink-0 rounded-md object-contain ring-1 ring-foreground/10"
-      />
-    )
-  }
-  return (
-    <span
-      className="flex size-7 shrink-0 items-center justify-center rounded-md text-[10px] font-semibold text-white"
-      style={{ backgroundColor: color }}
-    >
-      {initials(name)}
-    </span>
-  )
 }
 
 export function CompanySwitcher({
@@ -63,70 +31,148 @@ export function CompanySwitcher({
   const router = useRouter()
   const pathname = usePathname()
   const supabase = createClient()
+  const listId = useId()
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
+  const [open, setOpen] = useState(false)
+  const [pending, setPending] = useState(false)
+  const [optimisticId, setOptimisticId] = useState<string | null>(null)
+  const [menuPos, setMenuPos] = useState({ top: 0, left: 0, width: 0 })
+  const selectedId = optimisticId && optimisticId !== activeId ? optimisticId : activeId
+
+  function placeMenu() {
+    const box = triggerRef.current?.getBoundingClientRect()
+    if (!box) return
+    const width = Math.min(Math.max(box.width, 16 * 16), window.innerWidth - 24)
+    const left = Math.min(Math.max(12, box.left), window.innerWidth - width - 12)
+    setMenuPos({ top: box.bottom + 6, left, width })
+  }
+
+  useEffect(() => {
+    if (!open) return
+    function onPointer(event: MouseEvent) {
+      const target = event.target as Node
+      if (triggerRef.current?.contains(target) || menuRef.current?.contains(target)) return
+      setOpen(false)
+    }
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") setOpen(false)
+    }
+    window.addEventListener("resize", placeMenu)
+    window.addEventListener("scroll", placeMenu, true)
+    document.addEventListener("mousedown", onPointer)
+    document.addEventListener("keydown", onKey)
+    return () => {
+      window.removeEventListener("resize", placeMenu)
+      window.removeEventListener("scroll", placeMenu, true)
+      document.removeEventListener("mousedown", onPointer)
+      document.removeEventListener("keydown", onKey)
+    }
+  }, [open])
 
   if (companies.length === 0) return null
 
-  const active = companies.find((company) => company.id === activeId) ?? companies[0]
+  const selected =
+    companies.find((company) => company.id === selectedId) ??
+    companies.find((company) => company.id === activeId) ??
+    companies[0]
+  const selectedName = companyDisplayName(selected.name)
+
+  async function onSelect(id: string) {
+    if (id === selected.id || pending) return
+    setOpen(false)
+    setOptimisticId(id)
+    setPending(true)
+    try {
+      await setActiveCompany(supabase, userId, id)
+      if (pathname.startsWith("/app/quotes")) {
+        router.push("/app")
+      }
+      router.refresh()
+    } catch (error: unknown) {
+      setOptimisticId(null)
+      toast.error(error instanceof Error ? error.message : "No se pudo cambiar de negocio")
+    } finally {
+      setPending(false)
+    }
+  }
 
   if (companies.length === 1) {
     return (
       <div className="flex min-h-11 min-w-0 max-w-full items-center gap-2 px-1">
-        <CompanyMark name={active.name} logoUrl={active.logoUrl} color={active.color} />
-        <span className="truncate text-sm font-medium">{active.name}</span>
+        <LogoSquare src={selected.logoUrl} name={selectedName} color={selected.color} />
+        <span className="min-w-0 truncate text-sm font-medium" title={selectedName}>
+          {selectedName}
+        </span>
       </div>
     )
   }
 
-  function onSelect(id: string) {
-    if (id === active.id) return
-    const leaveQuote = pathname.startsWith("/app/quotes")
-    void setActiveCompany(supabase, userId, id)
-      .then(() => {
-        if (leaveQuote) router.push("/app")
-        else router.refresh()
-      })
-      .catch((error: unknown) => {
-        toast.error(error instanceof Error ? error.message : "No se pudo cambiar de negocio")
-      })
-  }
-
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            type="button"
-            variant="ghost"
-            className="h-11 w-full min-w-0 max-w-full justify-start gap-2 px-2"
-            aria-label={`Negocio activo: ${active.name}`}
-          />
-        }
+    <div className="relative min-w-0">
+      <button
+        ref={triggerRef}
+        type="button"
+        disabled={pending}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={listId}
+        aria-label={`Negocio activo: ${selectedName}`}
+        className="grid h-11 w-full min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-lg px-2 text-left hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60"
+        onClick={() => {
+          if (open) {
+            setOpen(false)
+            return
+          }
+          placeMenu()
+          setOpen(true)
+        }}
       >
-        <CompanyMark name={active.name} logoUrl={active.logoUrl} color={active.color} />
-        <span className="min-w-0 flex-1 truncate text-left text-sm font-medium">{active.name}</span>
-        <ChevronDownIcon className="size-4 shrink-0 text-muted-foreground" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align="start"
-        side="bottom"
-        sideOffset={6}
-        className="z-[60] w-[min(18rem,calc(100vw-1.5rem))] min-w-[min(18rem,calc(100vw-1.5rem))] max-w-[calc(100vw-1.5rem)] overflow-x-visible"
-      >
-        {companies.map((company) => {
-          const selected = company.id === active.id
-          return (
-            <DropdownMenuItem
-              key={company.id}
-              className="min-h-11 gap-2"
-              onClick={() => onSelect(company.id)}
+        <LogoSquare src={selected.logoUrl} name={selectedName} color={selected.color} />
+        <span className="min-w-0 truncate text-sm font-medium" title={selectedName}>
+          {selectedName}
+        </span>
+        {pending ? (
+          <Spinner className="size-4 text-muted-foreground" />
+        ) : (
+          <ChevronDownIcon className="size-4 shrink-0 text-muted-foreground" />
+        )}
+      </button>
+      {open && typeof document !== "undefined"
+        ? createPortal(
+            <div
+              ref={menuRef}
+              id={listId}
+              role="listbox"
+              aria-label="Negocios"
+              className="fixed z-[80] max-h-[min(20rem,70dvh)] overflow-y-auto rounded-xl bg-popover p-1 shadow-md ring-1 ring-foreground/10"
+              style={{ top: menuPos.top, left: menuPos.left, width: menuPos.width }}
             >
-              <CompanyMark name={company.name} logoUrl={company.logoUrl} color={company.color} />
-              <span className="min-w-0 flex-1 truncate">{company.name}</span>
-              <CheckIcon className={cn("size-4 shrink-0", selected ? "opacity-100" : "opacity-0")} />
-            </DropdownMenuItem>
+              {companies.map((company) => {
+                const name = companyDisplayName(company.name)
+                const isActive = company.id === selected.id
+                return (
+                  <button
+                    key={company.id}
+                    type="button"
+                    role="option"
+                    aria-selected={isActive}
+                    className={cn(
+                      "flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-left text-sm hover:bg-accent",
+                      isActive && "bg-teal-50"
+                    )}
+                    onClick={() => void onSelect(company.id)}
+                  >
+                    <LogoSquare src={company.logoUrl} name={name} color={company.color} />
+                    <span className="min-w-0 flex-1 whitespace-normal break-words">{name}</span>
+                    <CheckIcon className={cn("size-4 shrink-0", isActive ? "opacity-100" : "opacity-0")} />
+                  </button>
+                )
+              })}
+            </div>,
+            document.body
           )
-        })}
-      </DropdownMenuContent>
-    </DropdownMenu>
+        : null}
+    </div>
   )
 }

@@ -95,7 +95,7 @@ export function ResetPasswordForm() {
           onChange={(event) => setPassword(event.target.value)}
         />
       </div>
-      <Button type="submit" className="w-full" disabled={loading}>
+      <Button type="submit" className="w-full" pending={loading}>
         Guardar contraseña
       </Button>
     </form>

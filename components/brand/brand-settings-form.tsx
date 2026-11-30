@@ -9,6 +9,7 @@ import { LogoUploader } from "@/components/brand/logo-uploader"
 import { createClient } from "@/lib/supabase/client"
 import { isHexColor } from "@/lib/brand"
 import { saveCompanyBrand } from "@/lib/companies"
+import { PendingLabel } from "@/components/ui/spinner"
 import { TemplatePicker } from "@/components/onboarding/template-picker"
 import { parseQuoteTemplate } from "@/lib/quotes/templates"
 import type { BrandSettings } from "@/lib/quotes/types"
@@ -62,7 +63,9 @@ export function BrandSettingsForm({ userId, companyId, initial, initialLogoUrl }
 
   return (
     <div className="max-w-2xl space-y-6 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-foreground/10">
-      <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{saveLabel}</p>
+      <PendingLabel pending={saveLabel === "Guardando…" || saveLabel === "Cambios pendientes"}>
+        {saveLabel}
+      </PendingLabel>
       <div className="space-y-1.5">
         <Label htmlFor="business_name">Nombre del negocio</Label>
         <Input
@@ -106,6 +109,8 @@ export function BrandSettingsForm({ userId, companyId, initial, initialLogoUrl }
         companyId={companyId}
         logoPath={brand.logo_path}
         logoUrl={logoUrl}
+        businessName={brand.business_name}
+        color={isHexColor(brand.primary_color) ? brand.primary_color : "#0F766E"}
         onUploaded={(path, url) => {
           setBrand((current) => ({ ...current, logo_path: path }))
           setLogoUrl(url)

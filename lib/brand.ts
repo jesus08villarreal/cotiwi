@@ -26,6 +26,19 @@ export function logoPublicUrl(
   return data.publicUrl || null
 }
 
+export function companyDisplayName(
+  companyName: string | null | undefined,
+  brandName?: string | null
+): string {
+  const fromCompany = companyName?.trim() ?? ""
+  const looksLikeId =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+      fromCompany
+    )
+  if (fromCompany && !looksLikeId) return fromCompany
+  return brandName?.trim() || "Sin nombre"
+}
+
 export function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean).slice(0, 2)
   const letters = parts.map((part) => part[0]?.toUpperCase() ?? "").join("")

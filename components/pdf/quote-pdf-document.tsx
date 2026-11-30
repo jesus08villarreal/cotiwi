@@ -59,7 +59,21 @@ const base = StyleSheet.create({
   },
   brandRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   logo: { height: 48, width: 48, objectFit: "contain" },
+  logoBox: {
+    height: 48,
+    width: 48,
+    overflow: "hidden",
+    alignItems: "center",
+    justifyContent: "center",
+  },
   logoSm: { height: 32, width: 32, objectFit: "contain" },
+  logoBoxSm: {
+    height: 32,
+    width: 32,
+    overflow: "hidden",
+    alignItems: "center",
+    justifyContent: "center",
+  },
   monogram: {
     height: 48,
     width: 48,
@@ -182,8 +196,13 @@ function LogoBlock({
   small?: boolean
 }) {
   if (logoSrc) {
-    // eslint-disable-next-line jsx-a11y/alt-text -- @react-pdf/renderer Image has no alt
-    return <Image src={logoSrc} style={small ? base.logoSm : base.logo} />
+    return (
+      <View style={small ? base.logoBoxSm : base.logoBox}>
+        {/* @react-pdf/renderer Image has no alt */}
+        {/* eslint-disable-next-line jsx-a11y/alt-text */}
+        <Image src={logoSrc} style={small ? base.logoSm : base.logo} />
+      </View>
+    )
   }
   return (
     <Text

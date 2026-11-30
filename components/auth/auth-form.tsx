@@ -152,7 +152,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
         {notice ? (
           <p className="rounded-lg bg-teal-50 px-3 py-2 text-sm text-teal-900">{notice}</p>
         ) : null}
-        <Button type="submit" className="w-full" disabled={loading}>
+        <Button type="submit" className="w-full" pending={loading}>
           {mode === "login" ? "Entrar" : "Crear cuenta"}
         </Button>
       </form>

@@ -54,6 +54,7 @@ export function QuoteList({
   const [pendingDuplicate, setPendingDuplicate] = useState<Quote | null>(null)
   const [shareTarget, setShareTarget] = useState<{ quote: Quote; items: QuoteItem[] } | null>(null)
   const [rows, setRows] = useState(quotes)
+  const [busy, setBusy] = useState<{ id: string; kind: "duplicate" | "share" | "delete" } | null>(null)
 
   const visible = rows.filter((quote) => {
     const inFilter =
@@ -63,16 +64,21 @@ export function QuoteList({
   })
 
   async function onDuplicate(quote: Quote) {
+    setBusy({ id: quote.id, kind: "duplicate" })
     const {
       data: { user },
     } = await supabase.auth.getUser()
-    if (!user) return
+    if (!user) {
+      setBusy(null)
+      return
+    }
     const { data: itemRows, error } = await supabase
       .from("quote_items")
       .select("*")
       .eq("quote_id", quote.id)
       .order("position")
     if (error) {
+      setBusy(null)
       toast.error(error.message)
       return
     }
@@ -86,32 +92,39 @@ export function QuoteList({
       toast.success(`Duplicada como ${copy.number}. La copia es borrador.`)
       router.push(`/app/quotes/${copy.id}`)
     } catch (err) {
+      setBusy(null)
       toast.error(err instanceof Error ? err.message : "No se pudo duplicar")
     }
   }
 
   async function onShare(quote: Quote) {
+    setBusy({ id: quote.id, kind: "share" })
     const { data: itemRows, error } = await supabase
       .from("quote_items")
       .select("*")
       .eq("quote_id", quote.id)
       .order("position")
     if (error) {
+      setBusy(null)
       toast.error(error.message)
       return
     }
+    setBusy(null)
     setShareTarget({ quote, items: (itemRows ?? []).map(mapQuoteItem) })
   }
 
   async function confirmDelete() {
     if (!pendingDelete) return
+    setBusy({ id: pendingDelete.id, kind: "delete" })
     const { error } = await supabase.from("quotes").delete().eq("id", pendingDelete.id)
     if (error) {
+      setBusy(null)
       toast.error(error.message)
       return
     }
     setRows((current) => current.filter((row) => row.id !== pendingDelete.id))
     setPendingDelete(null)
+    setBusy(null)
     toast.success("Cotización eliminada")
   }
 
@@ -196,6 +209,7 @@ export function QuoteList({
                     type="button"
                     variant="outline"
                     className="min-h-11"
+                    pending={busy?.id === quote.id && busy.kind === "share"}
                     onClick={() => void onShare(quote)}
                   >
                     Compartir
@@ -204,6 +218,7 @@ export function QuoteList({
                     type="button"
                     variant="outline"
                     className="min-h-11"
+                    pending={busy?.id === quote.id && busy.kind === "duplicate"}
                     onClick={() => setPendingDuplicate(quote)}
                   >
                     Duplicar
@@ -214,6 +229,7 @@ export function QuoteList({
                     type="button"
                     variant="ghost"
                     className="min-h-11 text-destructive"
+                    pending={busy?.id === quote.id && busy.kind === "delete"}
                     onClick={() => setPendingDelete(quote)}
                   >
                     <Trash2Icon />
@@ -303,8 +319,9 @@ export function QuoteList({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogCancel disabled={Boolean(busy)}>Cancelar</AlertDialogCancel>
             <AlertDialogAction
+              pending={busy?.kind === "duplicate"}
               onClick={() => {
                 const target = pendingDuplicate
                 setPendingDuplicate(null)
@@ -331,8 +348,12 @@ export function QuoteList({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" onClick={() => void confirmDelete()}>
+            <AlertDialogCancel disabled={Boolean(busy)}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              pending={busy?.kind === "delete"}
+              onClick={() => void confirmDelete()}
+            >
               Eliminar
             </AlertDialogAction>
           </AlertDialogFooter>

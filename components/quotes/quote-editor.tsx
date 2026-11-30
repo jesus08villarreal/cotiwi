@@ -44,7 +44,10 @@ import { TemplateStrip } from "@/components/onboarding/template-picker"
 import { createClient } from "@/lib/supabase/client"
 import { calculateTotals, canMarkFinal, lineTotal } from "@/lib/quotes/calculations"
 import { duplicateQuote } from "@/lib/quotes/duplicate"
+import { cancelDiscardEmptyQuote, isAbandonedDraft, scheduleDiscardEmptyQuote } from "@/lib/quotes/empty-draft"
+import { DEFAULT_QUOTE_NOTES } from "@/lib/onboarding"
 import { STATUS_LABEL } from "@/lib/quotes/status"
+import { PendingLabel } from "@/components/ui/spinner"
 import type {
   DiscountType,
   Quote,
@@ -84,6 +87,8 @@ export function QuoteEditor({
   const [template, setTemplate] = useState<QuoteTemplateId>(initialTemplate)
   const [aiOpen, setAiOpen] = useState(() => Boolean(initialQuote.ai_brief?.trim()))
   const [confirmDuplicate, setConfirmDuplicate] = useState(false)
+  const [duplicating, setDuplicating] = useState(false)
+  const [markingFinal, setMarkingFinal] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const saving = useRef(false)
   const quoteRef = useRef(quote)
@@ -263,27 +268,37 @@ export function QuoteEditor({
       toast.error("Para marcar como final, agrega el cliente y al menos un ítem con importe.")
       return
     }
+    setMarkingFinal(true)
     setQuote((current) => {
       const next = { ...current, status: "final" as const }
       quoteRef.current = next
       return next
     })
     const ok = await flushSave()
+    setMarkingFinal(false)
     if (ok) toast.success("Cotización marcada como final")
   }
 
   async function onDuplicate() {
+    setDuplicating(true)
     const ok = await flushSave()
-    if (!ok) return
+    if (!ok) {
+      setDuplicating(false)
+      return
+    }
     const {
       data: { user },
     } = await supabase.auth.getUser()
-    if (!user) return
+    if (!user) {
+      setDuplicating(false)
+      return
+    }
     try {
       const copy = await duplicateQuote(supabase, quoteRef.current, itemsRef.current, user.id)
       toast.success(`Duplicada como ${copy.number}. La copia es borrador.`)
       router.push(`/app/quotes/${copy.id}`)
     } catch (error) {
+      setDuplicating(false)
       toast.error(error instanceof Error ? error.message : "No se pudo duplicar")
     }
   }
@@ -336,6 +351,17 @@ export function QuoteEditor({
       flush()
     }
   }, [flushSave])
+
+  useEffect(() => {
+    cancelDiscardEmptyQuote(initialQuote.id)
+    return () => {
+      if (isAbandonedDraft(quoteRef.current, itemsRef.current, DEFAULT_QUOTE_NOTES)) {
+        scheduleDiscardEmptyQuote(initialQuote.id, () => {
+          void supabase.from("quotes").delete().eq("id", initialQuote.id)
+        })
+      }
+    }
+  }, [initialQuote.id, supabase])
 
   const saveLabel =
     saveState === "error" ? "Error al guardar" : saveState === "saved" ? "Guardado" : "Guardando…"
@@ -497,7 +523,7 @@ export function QuoteEditor({
           <div className="min-w-0">
             <p className="text-xs text-muted-foreground">Cotización</p>
             <h1 className="truncate text-2xl font-semibold tracking-tight">{quote.number}</h1>
-            <p className="text-xs text-muted-foreground">{saveLabel}</p>
+            <PendingLabel pending={saveState === "saving" || saveState === "idle"}>{saveLabel}</PendingLabel>
           </div>
 
           <div className="hidden flex-wrap items-center gap-2 lg:flex">
@@ -519,11 +545,11 @@ export function QuoteEditor({
               </SelectContent>
             </Select>
             {quote.status !== "final" ? (
-              <Button type="button" variant="secondary" onClick={() => void markFinal()}>
+              <Button type="button" variant="secondary" pending={markingFinal} onClick={() => void markFinal()}>
                 Marcar como final
               </Button>
             ) : null}
-            <Button type="button" variant="outline" onClick={() => setConfirmDuplicate(true)}>
+            <Button type="button" variant="outline" pending={duplicating} onClick={() => setConfirmDuplicate(true)}>
               <CopyIcon />
               Duplicar
             </Button>
@@ -548,6 +574,7 @@ export function QuoteEditor({
               variant="secondary"
               size="icon"
               className="size-11"
+              pending={markingFinal}
               onClick={() => void markFinal()}
               aria-label="Marcar como final"
             >
@@ -559,6 +586,7 @@ export function QuoteEditor({
             variant="outline"
             size="icon"
             className="size-11"
+            pending={duplicating}
             onClick={() => setConfirmDuplicate(true)}
             aria-label="Duplicar"
           >
@@ -646,6 +674,7 @@ export function QuoteEditor({
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction
+              pending={duplicating}
               onClick={() => {
                 setConfirmDuplicate(false)
                 void onDuplicate()

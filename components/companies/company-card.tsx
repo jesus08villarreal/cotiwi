@@ -1,12 +1,15 @@
 "use client"
 
+import { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { Building2Icon, CheckIcon } from "lucide-react"
+import { CheckIcon } from "lucide-react"
 import { Button, buttonVariants } from "@/components/ui/button"
+import { LogoSquare } from "@/components/brand/logo-square"
 import { createClient } from "@/lib/supabase/client"
 import { setActiveCompany } from "@/lib/companies"
+import { companyDisplayName } from "@/lib/brand"
 import { parseQuoteTemplate, templateMeta } from "@/lib/quotes/templates"
 import type { BrandSettings, Company } from "@/lib/quotes/types"
 import { cn } from "cn"
@@ -26,9 +29,10 @@ export function CompanyCard({
 }) {
   const router = useRouter()
   const supabase = createClient()
+  const [switching, setSwitching] = useState(false)
   const color = brand?.primary_color || "#0F766E"
   const template = parseQuoteTemplate(brand?.quote_template)
-  const name = company.name.trim() || brand?.business_name.trim() || "Sin nombre"
+  const name = companyDisplayName(company.name, brand?.business_name)
 
   return (
     <article
@@ -39,17 +43,7 @@ export function CompanyCard({
     >
       <div className="h-1.5 rounded-full" style={{ backgroundColor: color }} />
       <div className="mt-4 flex items-start gap-3">
-        {logoUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={logoUrl} alt="" className="size-12 rounded-xl object-contain ring-1 ring-foreground/10" />
-        ) : (
-          <span
-            className="flex size-12 items-center justify-center rounded-xl text-white"
-            style={{ backgroundColor: color }}
-          >
-            <Building2Icon className="size-5" />
-          </span>
-        )}
+        <LogoSquare src={logoUrl} name={name} color={color} size="md" />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <h2 className="truncate font-medium tracking-tight">{name}</h2>
@@ -72,13 +66,17 @@ export function CompanyCard({
             type="button"
             size="sm"
             variant="outline"
+            pending={switching}
             onClick={() => {
+              setSwitching(true)
               void setActiveCompany(supabase, userId, company.id)
                 .then(() => {
                   toast.success(`Ahora cotizas con ${name}`)
+                  router.push("/app")
                   router.refresh()
                 })
                 .catch((error: unknown) => {
+                  setSwitching(false)
                   toast.error(error instanceof Error ? error.message : "No se pudo cambiar")
                 })
             }}

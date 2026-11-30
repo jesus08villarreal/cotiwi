@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { DownloadIcon, Loader2Icon, Share2Icon, SendIcon } from "lucide-react"
+import { DownloadIcon, Share2Icon, SendIcon } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import {
@@ -101,19 +101,21 @@ export function QuotePdfShareSheet({
             type="button"
             variant="outline"
             className="min-h-11 w-full"
+            pending={busy === "save"}
             disabled={Boolean(busy)}
             onClick={() => void onSave()}
           >
-            {busy === "save" ? <Loader2Icon className="animate-spin" /> : <DownloadIcon />}
+            <DownloadIcon />
             Guardar
           </Button>
           <Button
             type="button"
             className="min-h-11 w-full"
+            pending={busy === "send"}
             disabled={Boolean(busy)}
             onClick={() => void onSend()}
           >
-            {busy === "send" ? <Loader2Icon className="animate-spin" /> : <SendIcon />}
+            <SendIcon />
             Enviar
           </Button>
         </div>

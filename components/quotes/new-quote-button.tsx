@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { PlusIcon, Loader2Icon } from "lucide-react"
+import { PlusIcon } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { createClient } from "@/lib/supabase/client"
@@ -32,8 +32,8 @@ export function NewQuoteButton({ label = "Crear cotización" }: { label?: string
   }
 
   return (
-    <Button type="button" onClick={() => void onClick()} disabled={loading}>
-      {loading ? <Loader2Icon className="animate-spin" /> : <PlusIcon />}
+    <Button type="button" onClick={() => void onClick()} pending={loading}>
+      <PlusIcon />
       {label}
     </Button>
   )

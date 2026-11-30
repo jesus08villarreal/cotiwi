@@ -29,10 +29,13 @@ function BrandMark({
   size?: "sm" | "md" | "lg"
   rounded?: boolean
 }) {
-  const box = size === "lg" ? "h-14 w-14 text-base" : size === "sm" ? "h-8 w-8 text-[10px]" : "h-12 w-12 text-sm"
-  const img = size === "lg" ? "h-14 max-w-[8rem]" : size === "sm" ? "h-8 max-w-[5rem]" : "h-12 max-w-[7rem]"
+  const box = size === "lg" ? "size-14 text-base" : size === "sm" ? "size-8 text-[10px]" : "size-12 text-sm"
   if (logoUrl) {
-    return <img src={logoUrl} alt="" className={cn("object-contain", img)} />
+    return (
+      <span className={cn("inline-flex overflow-hidden bg-white", box, rounded ? "rounded-md" : "")}>
+        <img src={logoUrl} alt="" className="size-full object-contain" />
+      </span>
+    )
   }
   return (
     <div

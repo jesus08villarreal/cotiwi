@@ -2,7 +2,6 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { Loader2Icon } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -76,8 +75,7 @@ export function ProfileForm({
           <Input id="email" value={email} readOnly className="bg-slate-50" />
           <p className="text-xs text-muted-foreground">El correo es el de tu cuenta. No se cambia aquí.</p>
         </div>
-        <Button type="button" disabled={busy} onClick={() => void saveName()}>
-          {busy ? <Loader2Icon className="animate-spin" /> : null}
+        <Button type="button" pending={busy} onClick={() => void saveName()}>
           Guardar nombre
         </Button>
       </section>
@@ -98,8 +96,7 @@ export function ProfileForm({
             minLength={6}
           />
         </div>
-        <Button type="button" variant="outline" disabled={busy} onClick={() => void savePassword()}>
-          {busy ? <Loader2Icon className="animate-spin" /> : null}
+        <Button type="button" variant="outline" pending={busy} onClick={() => void savePassword()}>
           Cambiar contraseña
         </Button>
       </section>

@@ -1,7 +1,6 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import { Loader2Icon } from "lucide-react"
 import { toast } from "sonner"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -212,6 +211,8 @@ export function OnboardingWizard({ userId, profileName, initialBrand, initialLog
                   companyId={companyId}
                   logoPath={logoPath}
                   logoUrl={logoUrl}
+                  businessName={savedName}
+                  color={color}
                   ensureCompany={persistCompany}
                   onUploaded={(path, url) => {
                     setLogoPath(path)
@@ -315,14 +316,13 @@ export function OnboardingWizard({ userId, profileName, initialBrand, initialLog
             <Button
               type="button"
               className="min-h-12 flex-[2]"
-              disabled={busy}
+              pending={busy}
               onClick={() => {
                 if (step === 1) void finishStep1()
                 else if (step === 2) void finishStep2()
                 else void completeOnboarding()
               }}
             >
-              {busy ? <Loader2Icon className="animate-spin" /> : null}
               {step === 3 ? "Crear mi demo" : "Continuar"}
             </Button>
           </div>
