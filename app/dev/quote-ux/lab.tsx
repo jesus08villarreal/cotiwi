@@ -1,9 +1,7 @@
 "use client"
 
-import { useId, useRef, useState } from "react"
+import { useState } from "react"
 import { Button } from "@/components/ui/button"
-import { ComboboxPopup } from "@/components/ui/combobox-popup"
-import { Input } from "@/components/ui/input"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -30,17 +28,16 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet"
+import { CATALOG_PICK_LIMIT, CatalogSheet, CatalogTrigger } from "@/components/quotes/catalog-sheet"
 import { ItemsTable } from "@/components/quotes/items-table"
 import { QuoteFlowStepper } from "@/components/quotes/quote-flow-stepper"
 import { TaxRateBar } from "@/components/quotes/tax-rate-bar"
 import { TotalsPanel } from "@/components/quotes/totals-panel"
-import { matchClients, type Client } from "@/lib/clients"
-import { revealField } from "@/lib/combobox-popup"
+import { findClientByName, matchClients, type Client } from "@/lib/clients"
 import { calculateTotals } from "@/lib/quotes/calculations"
 import { canOpenQuoteFlowStep, type QuoteFlowStep } from "@/lib/quotes/flow"
 import type { Product } from "@/lib/products"
 import type { Quote, QuoteItem } from "@/lib/quotes/types"
-import { cn } from "cn"
 
 const now = "2026-11-30T00:00:00.000Z"
 
@@ -116,21 +113,20 @@ const starterItem: QuoteItem = {
 }
 
 export function QuoteUxLab() {
-  const listId = useId()
-  const clientRef = useRef<HTMLDivElement>(null)
   const [step, setStep] = useState<QuoteFlowStep>("client")
   const [query, setQuery] = useState("")
   const [clientName, setClientName] = useState("")
   const [openClients, setOpenClients] = useState(false)
-  const [active, setActive] = useState(0)
   const [products, setProducts] = useState(catalog)
   const [items, setItems] = useState<QuoteItem[]>([starterItem])
   const [taxRate, setTaxRate] = useState(16)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [dialogOpen, setDialogOpen] = useState(false)
   const [alertOpen, setAlertOpen] = useState(false)
-  const matches = matchClients(clients, query)
-  const showList = openClients && matches.length > 0
+  const matches = matchClients(clients, query, CATALOG_PICK_LIMIT)
+  const customName = query.trim()
+  const customLabel =
+    customName && !findClientByName(clients, customName) ? `Usar «${customName}»` : null
   const totals = calculateTotals(items, "none", 0, taxRate)
   const quote = {
     id: "q1",
@@ -157,60 +153,52 @@ export function QuoteUxLab() {
       {step === "client" ? (
         <div className="space-y-3">
           <h2 className="text-[1.65rem] font-semibold leading-tight tracking-tight">¿A quién se la mandas?</h2>
-          <div ref={clientRef} className="relative">
-            <Input
-              value={query}
-              role="combobox"
-              aria-expanded={showList}
-              aria-controls={listId}
-              aria-autocomplete="list"
-              aria-label="Nombre del cliente"
-              placeholder="Nombre"
-              autoComplete="off"
-              className="h-14 text-lg"
-              onFocus={(event) => {
-                setOpenClients(true)
-                revealField(event.currentTarget)
-              }}
-              onChange={(event) => {
-                setQuery(event.target.value)
-                setClientName(event.target.value)
-                setOpenClients(true)
-                setActive(0)
-              }}
-            />
-            <ComboboxPopup
-              open={showList}
-              anchorRef={clientRef}
-              id={listId}
-              onClose={() => setOpenClients(false)}
-            >
-              {matches.map((client, index) => (
-                <button
-                  key={client.id}
-                  type="button"
-                  role="option"
-                  aria-selected={index === active}
-                  className={cn(
-                    "flex min-h-12 w-full flex-col items-start justify-center rounded-xl px-3 py-2 text-left hover:bg-accent",
-                    index === active && "bg-accent"
-                  )}
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => {
-                    setQuery(client.name)
-                    setClientName(client.name)
-                    setOpenClients(false)
-                    setStep("items")
-                  }}
-                >
-                  <span className="text-base font-medium">{client.name}</span>
-                  {client.company_name ? (
-                    <span className="text-sm text-muted-foreground">{client.company_name}</span>
-                  ) : null}
-                </button>
-              ))}
-            </ComboboxPopup>
-          </div>
+          <CatalogTrigger
+            label=""
+            empty="Nombre"
+            open={openClients}
+            onOpen={() => {
+              setQuery("")
+              setOpenClients(true)
+            }}
+            aria-label="Elegir cliente"
+          />
+          <CatalogSheet
+            open={openClients}
+            onOpenChange={setOpenClients}
+            title="Cliente"
+            searchPlaceholder="Buscar o escribir nombre"
+            query={query}
+            onQueryChange={setQuery}
+            hasItems={matches.length > 0}
+            empty="No hay coincidencias. Escribe un nombre."
+            customLabel={customLabel}
+            onCustom={() => {
+              setClientName(customName)
+              setOpenClients(false)
+              setQuery("")
+              setStep("items")
+            }}
+          >
+            {matches.map((client) => (
+              <button
+                key={client.id}
+                type="button"
+                className="flex min-h-12 w-full flex-col items-start justify-center rounded-xl px-3 py-2 text-left hover:bg-accent"
+                onClick={() => {
+                  setClientName(client.name)
+                  setOpenClients(false)
+                  setQuery("")
+                  setStep("items")
+                }}
+              >
+                <span className="text-base font-medium">{client.name}</span>
+                {client.company_name ? (
+                  <span className="text-sm text-muted-foreground">{client.company_name}</span>
+                ) : null}
+              </button>
+            ))}
+          </CatalogSheet>
         </div>
       ) : null}
 

@@ -55,13 +55,13 @@ function SheetContent({
       <SheetOverlay />
       <DrawerPrimitive.Viewport
         data-slot="sheet-viewport"
-        className="pointer-events-none fixed inset-0 z-[200] flex items-end justify-center"
+        className="pointer-events-none fixed inset-0 z-[200] flex items-end justify-center pb-[var(--keyboard-inset,0px)]"
       >
         <DrawerPrimitive.Popup
           data-slot="sheet-content"
           className={cn(
             "pointer-events-auto relative flex w-full max-w-[calc(100vw)] flex-col overflow-hidden rounded-t-2xl bg-popover text-sm text-popover-foreground shadow-lg ring-1 ring-foreground/10 outline-none",
-            "max-h-[min(32rem,calc(100dvh-var(--keyboard-inset,0px)-1rem-env(safe-area-inset-top,0px)))]",
+            "max-h-[min(32rem,calc(100dvh-var(--keyboard-inset,0px)-env(safe-area-inset-top,0px)-0.5rem))]",
             "translate-x-[var(--drawer-swipe-movement-x,0px)] translate-y-[var(--drawer-swipe-movement-y,0px)]",
             "duration-200 data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom-4 data-closed:animate-out data-closed:fade-out-0 data-closed:slide-out-to-bottom-4",
             className

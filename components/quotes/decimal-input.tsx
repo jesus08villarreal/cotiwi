@@ -2,7 +2,6 @@
 
 import { useEffect, useState, type ComponentProps } from "react"
 import { Input } from "@/components/ui/input"
-import { revealField } from "@/lib/combobox-popup"
 import { isDecimalTyping, parseDecimalInput } from "@/lib/quotes/decimal"
 
 type Props = Omit<ComponentProps<typeof Input>, "value" | "onChange" | "type" | "inputMode"> & {
@@ -39,7 +38,6 @@ export function DecimalInput({
       value={text}
       onFocus={(event) => {
         setFocused(true)
-        revealField(event.currentTarget)
         onFocus?.(event)
       }}
       onChange={(event) => {

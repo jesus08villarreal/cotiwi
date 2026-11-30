@@ -1,13 +1,9 @@
 "use client"
 
-import { useEffect, useId, useRef, useState } from "react"
-import { Input } from "@/components/ui/input"
-import { Button } from "@/components/ui/button"
-import { ComboboxPopup } from "@/components/ui/combobox-popup"
-import { revealField } from "@/lib/combobox-popup"
+import { useState } from "react"
+import { CATALOG_PICK_LIMIT, CatalogSheet, CatalogTrigger } from "@/components/quotes/catalog-sheet"
 import { formatMxn } from "@/lib/money"
 import { isNewProductName, matchProducts, shouldSaveNewProduct, type Product } from "@/lib/products"
-import { cn } from "cn"
 
 export function ConceptField({
   value,
@@ -19,7 +15,6 @@ export function ConceptField({
   onPick,
   onSave,
   onAdvance,
-  onKeyDown,
   placeholder = "Concepto",
   inputClassName,
   fieldKey,
@@ -31,147 +26,85 @@ export function ConceptField({
   loading?: boolean
   onChange: (value: string) => void
   onPick: (product: Product) => void
-  onSave: () => void
+  onSave: (name: string) => void
   onAdvance?: () => void
-  onKeyDown?: (event: React.KeyboardEvent<HTMLInputElement>) => void
   placeholder?: string
   inputClassName?: string
   fieldKey?: string
 }) {
-  const listId = useId()
-  const rootRef = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
-  const [active, setActive] = useState(0)
-  const matches = loading ? [] : matchProducts(products, value)
-  const canSave = !loading && isNewProductName(products, value)
-  const canPersist = canSave && shouldSaveNewProduct(products, value, unitPrice)
-  const optionCount = matches.length + (canSave ? 1 : 0)
-  const show = open && !loading && optionCount > 0
+  const [query, setQuery] = useState("")
+  const matches = loading ? [] : matchProducts(products, query, CATALOG_PICK_LIMIT)
+  const typed = query.trim()
+  const canSave = !loading && isNewProductName(products, typed)
+  const canPersist = canSave && shouldSaveNewProduct(products, typed, unitPrice)
+  const customLabel = canPersist
+    ? `Guardar «${typed}» en catálogo`
+    : canSave
+      ? `Usar «${typed}»`
+      : null
 
-  useEffect(() => {
-    setActive(0)
-  }, [value])
+  function openSheet() {
+    if (loading) return
+    setQuery(value)
+    setOpen(true)
+  }
 
   function apply(product: Product) {
     onPick(product)
     setOpen(false)
+    setQuery("")
     onAdvance?.()
   }
 
-  function persist() {
-    onSave()
+  function useTyped() {
+    if (!typed) return
+    if (canPersist) onSave(typed)
+    else onChange(typed)
     setOpen(false)
-  }
-
-  function advance() {
-    setOpen(false)
+    setQuery("")
     onAdvance?.()
   }
 
   return (
-    <div ref={rootRef} className="relative">
-      <Input
-        value={value}
-        role="combobox"
-        aria-expanded={show}
-        aria-controls={listId}
-        aria-autocomplete="list"
-        autoComplete="off"
-        enterKeyHint="next"
-        data-item-field={fieldKey}
-        placeholder={loading ? "Cargando catálogo…" : placeholder}
-        onFocus={(event) => {
-          setOpen(true)
-          revealField(event.currentTarget)
-        }}
+    <>
+      <CatalogTrigger
+        label={value}
+        empty={loading ? "Cargando catálogo…" : placeholder}
+        open={open}
+        onOpen={openSheet}
         className={inputClassName}
-        onChange={(event) => {
-          onChange(event.target.value)
-          setOpen(true)
-        }}
-        onKeyDown={(event) => {
-          if (event.key === "Enter") {
-            event.preventDefault()
-            if (show && matches[active]) {
-              apply(matches[active])
-              return
-            }
-            if (show && canPersist && active === matches.length) {
-              persist()
-              return
-            }
-            if (show && canSave && active === matches.length) {
-              advance()
-              return
-            }
-            advance()
-            return
-          }
-          if (!show) {
-            onKeyDown?.(event)
-            return
-          }
-          if (event.key === "ArrowDown") {
-            event.preventDefault()
-            setActive((current) => Math.min(current + 1, Math.max(optionCount - 1, 0)))
-            return
-          }
-          if (event.key === "ArrowUp") {
-            event.preventDefault()
-            setActive((current) => Math.max(current - 1, 0))
-            return
-          }
-          if (event.key === "Escape") {
-            event.preventDefault()
-            setOpen(false)
-            return
-          }
-          onKeyDown?.(event)
-        }}
+        data-item-field={fieldKey}
+        aria-label={placeholder}
       />
-      <ComboboxPopup open={show} anchorRef={rootRef} id={listId} onClose={() => setOpen(false)}>
-        {matches.map((product, index) => (
+      <CatalogSheet
+        open={open}
+        onOpenChange={setOpen}
+        title="Concepto"
+        searchPlaceholder="Buscar o escribir concepto"
+        query={query}
+        onQueryChange={setQuery}
+        hasItems={!loading && matches.length > 0}
+        empty={loading ? "Cargando catálogo…" : "No hay coincidencias. Escribe un concepto."}
+        customLabel={customLabel}
+        onCustom={useTyped}
+        customPending={saving}
+      >
+        {matches.map((product) => (
           <button
             key={product.id}
             type="button"
-            role="option"
-            aria-selected={index === active}
-            className={cn(
-              "flex min-h-11 w-full flex-col items-start justify-center rounded-lg px-3 py-1.5 text-left text-sm hover:bg-accent",
-              index === active && "bg-accent"
-            )}
-            onMouseEnter={() => setActive(index)}
-            onMouseDown={(event) => event.preventDefault()}
+            className="flex min-h-12 w-full flex-col items-start justify-center rounded-xl px-3 py-2 text-left hover:bg-accent"
             onClick={() => apply(product)}
           >
-            <span className="font-medium">{product.name}</span>
-            <span className="text-xs text-muted-foreground">
+            <span className="text-base font-medium">{product.name}</span>
+            <span className="text-sm text-muted-foreground">
               {product.description?.trim() ? `${product.description} · ` : ""}
               {formatMxn(product.unit_price)}
             </span>
           </button>
         ))}
-        {canSave ? (
-          <Button
-            type="button"
-            variant="ghost"
-            pending={saving}
-            className={cn(
-              "mt-0.5 h-11 w-full justify-start px-3 text-sm whitespace-normal",
-              active === matches.length && "bg-accent"
-            )}
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => {
-              if (canPersist) persist()
-              else advance()
-            }}
-          >
-            {canPersist
-              ? `Guardar «${value.trim()}» en catálogo`
-              : `Nuevo · pon el precio`}
-          </Button>
-        ) : null}
-      </ComboboxPopup>
-    </div>
+      </CatalogSheet>
+    </>
   )
 }

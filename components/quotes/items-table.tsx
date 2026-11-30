@@ -197,7 +197,10 @@ export function ItemsTable({
             unit_price: product.unit_price,
           })
         }
-        onSave={() => void saveItemProduct(item)}
+        onSave={(name) => {
+          patch(item.id, { concept: name })
+          void saveItemProduct({ ...item, concept: name })
+        }}
         onAdvance={() => setFocusTarget({ id: item.id, field: "qty" })}
       />
     )
@@ -221,7 +224,7 @@ export function ItemsTable({
             </h2>
             {simple ? null : (
               <p className="hidden text-xs text-muted-foreground lg:block">
-                Escribe y sale tu catálogo. Enter pasa al precio. Se guarda solo.
+                Elige de tu catálogo. El precio se rellena solo.
               </p>
             )}
           </div>

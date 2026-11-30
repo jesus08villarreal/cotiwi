@@ -1,12 +1,10 @@
 "use client"
 
-import { useEffect, useId, useImperativeHandle, useMemo, useRef, useState } from "react"
+import { useEffect, useImperativeHandle, useMemo, useState, type Ref } from "react"
 import { XIcon } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
-import { ComboboxPopup } from "@/components/ui/combobox-popup"
-import { Input } from "@/components/ui/input"
-import { revealField } from "@/lib/combobox-popup"
+import { CATALOG_PICK_LIMIT, CatalogSheet, CatalogTrigger } from "@/components/quotes/catalog-sheet"
 import { createClient as createBrowserClient } from "@/lib/supabase/client"
 import {
   clientToQuotePatch,
@@ -16,7 +14,6 @@ import {
   matchClients,
   type Client,
 } from "@/lib/clients"
-import { cn } from "cn"
 import type { Quote } from "@/lib/quotes/types"
 
 export type ClientFieldsHandle = {
@@ -27,7 +24,7 @@ type Props = {
   quote: Quote
   onChange: (patch: Partial<Quote>) => void
   onCommitted?: () => void
-  ref?: React.Ref<ClientFieldsHandle>
+  ref?: Ref<ClientFieldsHandle>
 }
 
 function secondaryLine(client: Pick<Client, "company_name" | "email" | "phone">): string {
@@ -36,13 +33,10 @@ function secondaryLine(client: Pick<Client, "company_name" | "email" | "phone">)
 
 export function ClientFields({ quote, onChange, onCommitted, ref }: Props) {
   const supabase = useMemo(() => createBrowserClient(), [])
-  const listId = useId()
-  const rootRef = useRef<HTMLDivElement>(null)
   const [clients, setClients] = useState<Client[]>([])
   const [loading, setLoading] = useState(true)
-  const [query, setQuery] = useState(quote.client_name)
-  const [open, setOpen] = useState(false)
-  const [active, setActive] = useState(0)
+  const [query, setQuery] = useState("")
+  const [sheetOpen, setSheetOpen] = useState(false)
   const [saving, setSaving] = useState(false)
   const [picking, setPicking] = useState(() => !quote.client_id && !quote.client_name.trim())
 
@@ -68,27 +62,34 @@ export function ClientFields({ quote, onChange, onCommitted, ref }: Props) {
 
   const selected = clients.find((client) => client.id === quote.client_id) ?? null
   const showingPicker = picking || (!selected && !quote.client_name.trim())
-  const matches = matchClients(clients, query)
-  const showList = open && !loading && matches.length > 0
+  const matches = matchClients(clients, query, CATALOG_PICK_LIMIT)
+  const customName = query.trim()
+  const customLabel =
+    customName && !findClientByName(clients, customName) ? `Usar «${customName}»` : null
 
   function apply(client: Client) {
     onChange(clientToQuotePatch(client))
-    setQuery(client.name)
     setPicking(false)
-    setOpen(false)
+    setSheetOpen(false)
+    setQuery("")
     onCommitted?.()
   }
 
-  function typeName(value: string) {
-    setQuery(value)
-    setOpen(true)
-    setActive(0)
+  function useTypedName(name: string) {
+    const existing = findClientByName(clients, name)
+    if (existing) {
+      apply(existing)
+      return
+    }
     onChange({
       client_id: null,
-      client_name: value,
+      client_name: name,
       client_email: "",
       client_company: null,
     })
+    setPicking(false)
+    setSheetOpen(false)
+    setQuery("")
   }
 
   function clear() {
@@ -100,13 +101,14 @@ export function ClientFields({ quote, onChange, onCommitted, ref }: Props) {
     })
     setQuery("")
     setPicking(true)
-    setOpen(true)
+    setSheetOpen(true)
   }
 
   async function commit(): Promise<boolean> {
-    const name = (query || quote.client_name).trim()
+    const name = quote.client_name.trim()
     if (!name) {
       toast.error("Escribe el nombre del cliente")
+      setSheetOpen(true)
       return false
     }
     const existing = findClientByName(clients, name)
@@ -162,66 +164,36 @@ export function ClientFields({ quote, onChange, onCommitted, ref }: Props) {
   }
 
   return (
-    <div ref={rootRef} className="relative">
-      <Input
-        id="client-search"
-        value={query}
-        role="combobox"
-        aria-expanded={showList}
-        aria-controls={listId}
-        aria-autocomplete="list"
-        aria-label="Nombre del cliente"
-        placeholder="Nombre"
+    <>
+      <CatalogTrigger
+        label=""
+        empty={loading ? "Cargando catálogo…" : "Nombre"}
+        open={sheetOpen}
+        onOpen={() => {
+          if (loading || saving) return
+          setQuery("")
+          setSheetOpen(true)
+        }}
         disabled={loading || saving}
-        autoComplete="off"
-        autoFocus
-        className="h-14 text-lg"
-        onFocus={(event) => {
-          setOpen(true)
-          revealField(event.currentTarget)
-        }}
-        onChange={(event) => typeName(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" && !matches[active]) {
-            event.preventDefault()
-            void commit()
-            return
-          }
-          if (!showList) return
-          if (event.key === "ArrowDown") {
-            event.preventDefault()
-            setActive((current) => Math.min(current + 1, Math.max(matches.length - 1, 0)))
-            return
-          }
-          if (event.key === "ArrowUp") {
-            event.preventDefault()
-            setActive((current) => Math.max(current - 1, 0))
-            return
-          }
-          if (event.key === "Escape") {
-            event.preventDefault()
-            setOpen(false)
-            return
-          }
-          if (event.key === "Enter" && matches[active]) {
-            event.preventDefault()
-            apply(matches[active])
-          }
-        }}
+        aria-label="Elegir cliente"
       />
-      <ComboboxPopup open={showList} anchorRef={rootRef} id={listId} onClose={() => setOpen(false)}>
-        {matches.map((client, index) => (
+      <CatalogSheet
+        open={sheetOpen}
+        onOpenChange={setSheetOpen}
+        title="Cliente"
+        searchPlaceholder="Buscar o escribir nombre"
+        query={query}
+        onQueryChange={setQuery}
+        hasItems={!loading && matches.length > 0}
+        empty={loading ? "Cargando catálogo…" : "No hay coincidencias. Escribe un nombre."}
+        customLabel={customLabel}
+        onCustom={() => useTypedName(customName)}
+      >
+        {matches.map((client) => (
           <button
             key={client.id}
             type="button"
-            role="option"
-            aria-selected={index === active}
-            className={cn(
-              "flex min-h-12 w-full flex-col items-start justify-center rounded-xl px-3 py-2 text-left hover:bg-accent",
-              index === active && "bg-accent"
-            )}
-            onMouseEnter={() => setActive(index)}
-            onMouseDown={(event) => event.preventDefault()}
+            className="flex min-h-12 w-full flex-col items-start justify-center rounded-xl px-3 py-2 text-left hover:bg-accent"
             onClick={() => apply(client)}
           >
             <span className="text-base font-medium">{client.name}</span>
@@ -230,7 +202,7 @@ export function ClientFields({ quote, onChange, onCommitted, ref }: Props) {
             ) : null}
           </button>
         ))}
-      </ComboboxPopup>
-    </div>
+      </CatalogSheet>
+    </>
   )
 }
