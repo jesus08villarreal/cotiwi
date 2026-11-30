@@ -165,8 +165,8 @@ export function QuoteEditor({
 
   useEffect(() => {
     let cancelled = false
-    async function loadCatalog() {
-      setLoadingProducts(true)
+    async function loadCatalog(silent = false) {
+      if (!silent) setLoadingProducts(true)
       try {
         const rows = await listProducts(supabase, initialQuote.company_id)
         if (!cancelled) setProducts(rows)
@@ -180,10 +180,10 @@ export function QuoteEditor({
     }
     void loadCatalog()
     function onRefresh() {
-      void loadCatalog()
+      void loadCatalog(true)
     }
     function onVisibility() {
-      if (document.visibilityState === "visible") void loadCatalog()
+      if (document.visibilityState === "visible") void loadCatalog(true)
     }
     window.addEventListener(APP_REFRESH_EVENT, onRefresh)
     document.addEventListener("visibilitychange", onVisibility)

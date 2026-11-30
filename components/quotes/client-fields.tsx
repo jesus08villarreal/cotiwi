@@ -167,14 +167,15 @@ export function ClientFields({ quote, onChange, onCommitted, ref }: Props) {
     <>
       <CatalogTrigger
         label=""
-        empty={loading ? "Cargando catálogo…" : "Nombre"}
+        empty="Nombre"
         open={sheetOpen}
+        loading={loading}
         onOpen={() => {
-          if (loading || saving) return
+          if (saving) return
           setQuery("")
           setSheetOpen(true)
         }}
-        disabled={loading || saving}
+        disabled={saving}
         aria-label="Elegir cliente"
       />
       <CatalogSheet
@@ -184,8 +185,9 @@ export function ClientFields({ quote, onChange, onCommitted, ref }: Props) {
         searchPlaceholder="Buscar o escribir nombre"
         query={query}
         onQueryChange={setQuery}
-        hasItems={!loading && matches.length > 0}
-        empty={loading ? "Cargando catálogo…" : "No hay coincidencias. Escribe un nombre."}
+        loading={loading}
+        hasItems={matches.length > 0}
+        empty="No hay coincidencias. Escribe un nombre."
         customLabel={customLabel}
         onCustom={() => useTypedName(customName)}
       >

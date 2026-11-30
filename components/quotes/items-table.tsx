@@ -239,14 +239,7 @@ export function ItemsTable({
 
   return (
     <div className="space-y-3">
-      {hideTitle ? (
-        loadingProducts ? (
-          <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Spinner className="size-3.5" />
-            Cargando catálogo…
-          </p>
-        ) : null
-      ) : (
+      {hideTitle ? null : (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="flex items-center gap-2 text-sm font-medium">

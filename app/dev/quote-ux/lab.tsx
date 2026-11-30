@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import {
@@ -135,7 +135,22 @@ export function QuoteUxLab() {
   const [markedFinal, setMarkedFinal] = useState(false)
   const [discountOpen, setDiscountOpen] = useState(false)
   const [discountType, setDiscountType] = useState<"percent" | "amount" | "none">("none")
+  const [loadingClients, setLoadingClients] = useState(true)
+  const [loadingProducts, setLoadingProducts] = useState(true)
   const stepTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setLoadingClients(false), 700)
+    return () => window.clearTimeout(timer)
+  }, [])
+
+  useEffect(() => {
+    if (step !== "items") return
+    setLoadingProducts(true)
+    const timer = window.setTimeout(() => setLoadingProducts(false), 700)
+    return () => window.clearTimeout(timer)
+  }, [step])
+
   const matches = matchClients(clients, query, CATALOG_PICK_LIMIT)
   const customName = query.trim()
   const customLabel =
@@ -196,6 +211,7 @@ export function QuoteUxLab() {
             label=""
             empty="Nombre"
             open={openClients}
+            loading={loadingClients}
             onOpen={() => {
               setQuery("")
               setOpenClients(true)
@@ -209,6 +225,7 @@ export function QuoteUxLab() {
             searchPlaceholder="Buscar o escribir nombre"
             query={query}
             onQueryChange={setQuery}
+            loading={loadingClients}
             hasItems={matches.length > 0}
             empty="No hay coincidencias. Escribe un nombre."
             customLabel={customLabel}
@@ -239,6 +256,7 @@ export function QuoteUxLab() {
             companyId="c1"
             userId="u1"
             products={products}
+            loadingProducts={loadingProducts}
             onProductsChange={setProducts}
             onChange={setItems}
             persistProduct={async (input) => {

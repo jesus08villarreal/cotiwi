@@ -4,6 +4,8 @@ import type { ButtonHTMLAttributes, ReactNode } from "react"
 import { CheckIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { Skeleton } from "@/components/ui/skeleton"
+import { Spinner } from "@/components/ui/spinner"
 import {
   Sheet,
   SheetBody,
@@ -21,6 +23,7 @@ export function CatalogTrigger({
   empty,
   open,
   onOpen,
+  loading,
   className,
   ...props
 }: {
@@ -28,6 +31,7 @@ export function CatalogTrigger({
   empty: string
   open?: boolean
   onOpen: () => void
+  loading?: boolean
   className?: string
 } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children">) {
   return (
@@ -35,17 +39,46 @@ export function CatalogTrigger({
       type="button"
       aria-haspopup="dialog"
       aria-expanded={open}
+      aria-busy={loading || undefined}
       onClick={onOpen}
       className={cn(
-        "flex h-14 w-full min-w-0 items-center rounded-lg border border-input bg-transparent px-3 text-left text-lg outline-none",
+        "relative flex h-14 w-full min-w-0 items-center rounded-lg border border-input bg-transparent pl-3 pr-10 text-left text-lg outline-none",
         "focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
         !label.trim() && "text-muted-foreground",
         className
       )}
       {...props}
     >
-      <span className="truncate">{label.trim() || empty}</span>
+      <span className="min-w-0 flex-1 truncate">{label.trim() || empty}</span>
+      {loading ? (
+        <Spinner className="pointer-events-none absolute right-3 size-4 text-muted-foreground" />
+      ) : null}
     </button>
+  )
+}
+
+export function CatalogSkeleton({
+  rows = 4,
+  tall = false,
+}: {
+  rows?: number
+  tall?: boolean
+}) {
+  return (
+    <div className="quote-step-in" aria-busy aria-label="Cargando catálogo">
+      {Array.from({ length: rows }, (_, index) => (
+        <div
+          key={index}
+          className={cn("flex items-center gap-3 px-1", tall ? "min-h-14 py-2.5" : "min-h-12 py-2")}
+        >
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <Skeleton className={tall ? "h-4 w-2/3" : "h-3.5 w-1/2"} />
+            <Skeleton className="h-3 w-1/3" />
+          </div>
+          {tall ? <Skeleton className="h-4 w-14 shrink-0" /> : null}
+        </div>
+      ))}
+    </div>
   )
 }
 
@@ -62,6 +95,7 @@ export function CatalogSheet({
   customLabel,
   onCustom,
   customPending,
+  loading,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -75,6 +109,7 @@ export function CatalogSheet({
   customLabel?: string | null
   onCustom?: () => void
   customPending?: boolean
+  loading?: boolean
 }) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -99,7 +134,13 @@ export function CatalogSheet({
           />
         </SheetHeader>
         <SheetBody className="flex flex-col gap-0.5">
-          {hasItems ? children : <p className="px-1 py-8 text-center text-sm text-muted-foreground">{empty}</p>}
+          {loading ? (
+            <CatalogSkeleton />
+          ) : hasItems ? (
+            <div className="quote-step-in">{children}</div>
+          ) : (
+            <p className="px-1 py-8 text-center text-sm text-muted-foreground">{empty}</p>
+          )}
         </SheetBody>
         {customLabel ? (
           <SheetFooter>

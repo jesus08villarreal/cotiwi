@@ -202,7 +202,8 @@
   .quote-step-in,
   .quote-row-in,
   .quote-row-out,
-  .quote-total-tick {
+  .quote-total-tick,
+  [data-slot="skeleton"] {
     animation: none;
   }
 }

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { SearchIcon } from "lucide-react"
-import { CatalogTrigger } from "@/components/quotes/catalog-sheet"
+import { CatalogSkeleton, CatalogTrigger } from "@/components/quotes/catalog-sheet"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -104,10 +104,10 @@ export function ProductPicker({
     <>
       <CatalogTrigger
         label={value}
-        empty={loading ? "Cargando catálogo…" : placeholder}
+        empty={placeholder}
         open={open}
+        loading={loading}
         onOpen={() => {
-          if (loading) return
           setQuery("")
           setSearching(false)
           setOpen(true)
@@ -153,13 +153,15 @@ export function ProductPicker({
           </SheetHeader>
           <SheetBody className="-mx-4 min-h-0">
             {loading ? (
-              <p className="px-4 py-8 text-center text-sm text-muted-foreground">Cargando catálogo…</p>
+              <div className="px-4">
+                <CatalogSkeleton tall rows={4} />
+              </div>
             ) : matches.length === 0 ? (
               <p className="px-4 py-8 text-center text-sm text-muted-foreground">
                 {typed ? "No hay coincidencias. Enter para usar este concepto." : "Aún no hay productos."}
               </p>
             ) : (
-              <ul>
+              <ul className="quote-step-in">
                 {matches.map((product) => {
                   const selected = product.name.trim().toLowerCase() === value.trim().toLowerCase()
                   return (
