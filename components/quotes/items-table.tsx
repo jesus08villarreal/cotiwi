@@ -60,8 +60,8 @@ export function ItemsTable({ items, onChange }: Props) {
     onChange(reindex(next))
   }
 
-  function onKeyDown(event: React.KeyboardEvent<HTMLInputElement>, index: number) {
-    if (event.key === "Enter" && index === sorted.length - 1) {
+  function onKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
+    if (event.key === "Enter") {
       event.preventDefault()
       addRow()
     }
@@ -81,19 +81,25 @@ export function ItemsTable({ items, onChange }: Props) {
         </Button>
       </div>
 
-      <div className="space-y-3 md:hidden">
+      {sorted.length === 0 ? (
+        <p className="rounded-2xl bg-white px-4 py-8 text-center text-sm text-muted-foreground ring-1 ring-foreground/10">
+          Aún no hay ítems. Pulsa Ítem para agregar el primero.
+        </p>
+      ) : null}
+
+      <div className={sorted.length === 0 ? "hidden" : "space-y-3 md:hidden"}>
         {sorted.map((item, index) => (
           <article key={item.id} className="space-y-2 rounded-2xl bg-white p-3 ring-1 ring-foreground/10">
             <Input
               value={item.concept}
               onChange={(event) => patch(item.id, { concept: event.target.value })}
-              onKeyDown={(event) => onKeyDown(event, index)}
+              onKeyDown={onKeyDown}
               placeholder="Concepto"
             />
             <Input
               value={item.description ?? ""}
               onChange={(event) => patch(item.id, { description: event.target.value || null })}
-              onKeyDown={(event) => onKeyDown(event, index)}
+              onKeyDown={onKeyDown}
               placeholder="Detalle"
             />
             <div className="grid grid-cols-2 gap-2">
@@ -103,6 +109,7 @@ export function ItemsTable({ items, onChange }: Props) {
                 step="0.01"
                 value={item.quantity}
                 onChange={(event) => patch(item.id, { quantity: Number(event.target.value) || 0 })}
+                onKeyDown={onKeyDown}
                 aria-label="Cantidad"
               />
               <Input
@@ -111,6 +118,7 @@ export function ItemsTable({ items, onChange }: Props) {
                 step="0.01"
                 value={item.unit_price}
                 onChange={(event) => patch(item.id, { unit_price: Number(event.target.value) || 0 })}
+                onKeyDown={onKeyDown}
                 aria-label="Precio unitario"
               />
             </div>
@@ -155,7 +163,7 @@ export function ItemsTable({ items, onChange }: Props) {
         ))}
       </div>
 
-      <div className="hidden overflow-x-auto rounded-xl ring-1 ring-foreground/10 md:block">
+      <div className={sorted.length === 0 ? "hidden" : "hidden overflow-x-auto rounded-xl ring-1 ring-foreground/10 md:block"}>
         <table className="w-full min-w-[720px] text-sm">
           <thead className="bg-slate-50 text-left text-xs text-muted-foreground">
             <tr>
@@ -199,7 +207,7 @@ export function ItemsTable({ items, onChange }: Props) {
                   <Input
                     value={item.concept}
                     onChange={(event) => patch(item.id, { concept: event.target.value })}
-                    onKeyDown={(event) => onKeyDown(event, index)}
+                    onKeyDown={onKeyDown}
                     placeholder="Concepto"
                   />
                 </td>
@@ -209,7 +217,7 @@ export function ItemsTable({ items, onChange }: Props) {
                     onChange={(event) =>
                       patch(item.id, { description: event.target.value || null })
                     }
-                    onKeyDown={(event) => onKeyDown(event, index)}
+                    onKeyDown={onKeyDown}
                     placeholder="Detalle"
                   />
                 </td>
@@ -222,7 +230,7 @@ export function ItemsTable({ items, onChange }: Props) {
                     onChange={(event) =>
                       patch(item.id, { quantity: Number(event.target.value) || 0 })
                     }
-                    onKeyDown={(event) => onKeyDown(event, index)}
+                    onKeyDown={onKeyDown}
                   />
                 </td>
                 <td className="px-1 py-1">
@@ -234,7 +242,7 @@ export function ItemsTable({ items, onChange }: Props) {
                     onChange={(event) =>
                       patch(item.id, { unit_price: Number(event.target.value) || 0 })
                     }
-                    onKeyDown={(event) => onKeyDown(event, index)}
+                    onKeyDown={onKeyDown}
                   />
                 </td>
                 <td className="px-2 py-1 text-right tabular-nums">{formatMxn(item.line_total)}</td>

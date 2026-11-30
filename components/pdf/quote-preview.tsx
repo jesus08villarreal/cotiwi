@@ -1,6 +1,7 @@
 import { formatDateMx, formatMxn } from "@/lib/money"
 import { initials } from "@/lib/brand"
 import { APP_LOGO_SRC, APP_NAME } from "@/lib/product"
+import { printableItems } from "@/lib/quotes/calculations"
 import { parseQuoteTemplate } from "@/lib/quotes/templates"
 import type { Quote, QuoteItem, QuoteTemplateId } from "@/lib/quotes/types"
 import { cn } from "cn"
@@ -159,7 +160,7 @@ export function QuotePreview({
 }: Props) {
   const color = primaryColor || "#0F766E"
   const kind = parseQuoteTemplate(template)
-  const sorted = [...items].sort((a, b) => a.position - b.position)
+  const sorted = printableItems(items).sort((a, b) => a.position - b.position)
   const sheet =
     kind === "editorial"
       ? "font-serif"

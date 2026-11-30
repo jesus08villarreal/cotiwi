@@ -1,6 +1,7 @@
 import { Document, Page, Text, View, Image, StyleSheet } from "@react-pdf/renderer"
 import { formatDateMx, formatMxn } from "@/lib/money"
 import { initials } from "@/lib/brand"
+import { printableItems } from "@/lib/quotes/calculations"
 import { parseQuoteTemplate } from "@/lib/quotes/templates"
 import type { Quote, QuoteItem, QuoteTemplateId } from "@/lib/quotes/types"
 
@@ -210,7 +211,7 @@ export function QuotePdfDocument({
 }: Props) {
   const color = primaryColor || "#0F766E"
   const kind = parseQuoteTemplate(template)
-  const sorted = [...items].sort((a, b) => a.position - b.position)
+  const sorted = printableItems(items).sort((a, b) => a.position - b.position)
   const pageStyle =
     kind === "minimal" ? base.pageMinimal : kind === "editorial" ? base.pageEditorial : kind === "bold" ? base.pageBold : base.page
   const headingFont = kind === "editorial" ? "Times-Bold" : "Helvetica-Bold"

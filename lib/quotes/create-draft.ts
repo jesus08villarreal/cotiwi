@@ -41,19 +41,5 @@ export async function createDraftQuote(
     throw new Error(error?.message ?? "No se pudo crear la cotización")
   }
 
-  const { error: itemError } = await supabase.from("quote_items").insert({
-    quote_id: quote.id,
-    position: 0,
-    concept: "",
-    quantity: 1,
-    unit_price: 0,
-    line_total: 0,
-  })
-
-  if (itemError) {
-    await supabase.from("quotes").delete().eq("id", quote.id)
-    throw new Error(itemError.message)
-  }
-
   return mapQuote(quote)
 }

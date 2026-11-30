@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
-import { calculateTotals, lineTotal, roundMoney } from "./calculations"
+import { calculateTotals, lineTotal, printableItems, roundMoney } from "./calculations"
 
 describe("calculateTotals", () => {
   it("aplica descuento porcentual antes del IVA 16%", () => {
@@ -49,5 +49,17 @@ describe("lineTotal", () => {
   it("redondea a 2 decimales por línea", () => {
     assert.equal(lineTotal(3, 10.125), 30.38)
     assert.equal(roundMoney(10.125), 10.13)
+  })
+})
+
+describe("printableItems", () => {
+  it("omite filas vacías sin concepto, descripción ni importe", () => {
+    const rows = printableItems([
+      { concept: "", description: null, unit_price: 0, line_total: 0 },
+      { concept: "Landing", description: null, unit_price: 8000, line_total: 8000 },
+      { concept: "  ", description: "  ", unit_price: 0, line_total: 0 },
+    ])
+    assert.equal(rows.length, 1)
+    assert.equal(rows[0].concept, "Landing")
   })
 })

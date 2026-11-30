@@ -136,7 +136,13 @@ export function OnboardingWizard({ userId, profileName, initialBrand, initialLog
     setBusy(true)
     try {
       const id = await persistCompany()
-      const demo = await createDemoQuote(supabase, userId, DEMO_CLIENT, id)
+      const demo = await createDemoQuote(
+        supabase,
+        userId,
+        DEMO_CLIENT,
+        id,
+        asFinal ? "final" : "draft"
+      )
       const { error } = await supabase
         .from("profiles")
         .update({

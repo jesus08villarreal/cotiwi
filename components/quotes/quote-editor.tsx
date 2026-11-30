@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { CopyIcon } from "lucide-react"
+import { ArchiveIcon, CheckIcon, CopyIcon, MoreHorizontalIcon, SaveIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -16,6 +16,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { Badge } from "@/components/ui/badge"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { ClientFields } from "@/components/quotes/client-fields"
 import { ItemsTable } from "@/components/quotes/items-table"
 import { TotalsPanel } from "@/components/quotes/totals-panel"
@@ -346,22 +353,27 @@ export function QuoteEditor({
     />
   )
 
+  const badgeVariant =
+    quote.status === "final" ? "default" : quote.status === "archived" ? "outline" : "secondary"
+
   return (
     <div className="space-y-4 pb-24 lg:pb-0">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-xs text-muted-foreground">Cotización</p>
-          <h1 className="text-2xl font-semibold tracking-tight">{quote.number}</h1>
-          <p className="text-xs text-muted-foreground">{saveLabel}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="space-y-3">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-xs text-muted-foreground">Cotización</p>
+            <h1 className="truncate text-2xl font-semibold tracking-tight">{quote.number}</h1>
+            <p className="text-xs text-muted-foreground">{saveLabel}</p>
+          </div>
+
+          <div className="hidden flex-wrap items-center gap-2 lg:flex">
           <Select
             value={quote.status}
             onValueChange={(value) => {
               if (value) patchQuote({ status: value as QuoteStatus })
             }}
           >
-            <SelectTrigger className="h-11 w-full min-w-0 sm:w-36">
+            <SelectTrigger className="h-11 w-36">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -384,14 +396,78 @@ export function QuoteEditor({
           <Button type="button" onClick={() => void persist()}>
             Guardar
           </Button>
-          <QuotePdfDownload
-            quote={liveQuote}
-            items={items}
-            businessName={businessName}
-            primaryColor={primaryColor}
-            logoUrl={logoUrl}
-            template={template}
-          />
+            <QuotePdfDownload
+              quote={liveQuote}
+              items={items}
+              businessName={businessName}
+              primaryColor={primaryColor}
+              logoUrl={logoUrl}
+              template={template}
+            />
+          </div>
+        </div>
+
+        <div className="flex items-center justify-end gap-1 lg:hidden">
+          <Badge variant={badgeVariant} className="h-7 px-2.5">
+            {STATUS_LABEL[quote.status]}
+          </Badge>
+          {quote.status !== "final" ? (
+            <Button
+              type="button"
+              variant="secondary"
+              size="icon"
+              className="size-11"
+              onClick={() => void markFinal()}
+              aria-label="Marcar como final"
+            >
+              <CheckIcon />
+            </Button>
+          ) : null}
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            className="size-11"
+            onClick={() => void onDuplicate()}
+            aria-label="Duplicar"
+          >
+            <CopyIcon />
+          </Button>
+          <Button
+            type="button"
+            size="icon"
+            className="size-11"
+            onClick={() => void persist()}
+            aria-label="Guardar"
+          >
+            <SaveIcon />
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={<Button variant="outline" size="icon" className="size-11" aria-label="Más acciones" />}
+            >
+              <MoreHorizontalIcon />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {quote.status !== "final" ? (
+                <DropdownMenuItem onClick={() => void markFinal()}>
+                  <CheckIcon />
+                  Marcar como final
+                </DropdownMenuItem>
+              ) : null}
+              <DropdownMenuItem onClick={() => patchQuote({ status: "draft" })}>
+                Borrador
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => patchQuote({ status: "archived" })}>
+                <ArchiveIcon />
+                Archivar
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => void persist()}>
+                <SaveIcon />
+                Guardar ahora
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
 
@@ -407,7 +483,7 @@ export function QuoteEditor({
             if (typeof value === "string") setTab(value)
           }}
         >
-          <TabsList className="w-full">
+          <TabsList className="h-11 min-h-11 w-full">
             <TabsTrigger value="edit">Editar</TabsTrigger>
             <TabsTrigger value="preview">Vista previa</TabsTrigger>
           </TabsList>
@@ -418,7 +494,7 @@ export function QuoteEditor({
             {preview}
           </TabsContent>
         </Tabs>
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-white p-3 lg:hidden">
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-white p-3 lg:hidden">
           <QuotePdfDownload
             quote={liveQuote}
             items={items}
@@ -426,6 +502,7 @@ export function QuoteEditor({
             primaryColor={primaryColor}
             logoUrl={logoUrl}
             template={template}
+            variant="default"
             className="w-full"
           />
         </div>

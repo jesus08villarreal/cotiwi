@@ -43,3 +43,20 @@ export function canMarkFinal(
   )
   return hasClient && hasPricedItem
 }
+
+export function isPrintableItem(
+  item: Pick<QuoteItem, "concept" | "description" | "unit_price" | "line_total">
+): boolean {
+  return (
+    item.concept.trim().length > 0 ||
+    Boolean(item.description?.trim()) ||
+    item.unit_price > 0 ||
+    item.line_total > 0
+  )
+}
+
+export function printableItems<
+  T extends Pick<QuoteItem, "concept" | "description" | "unit_price" | "line_total">,
+>(items: T[]): T[] {
+  return items.filter(isPrintableItem)
+}

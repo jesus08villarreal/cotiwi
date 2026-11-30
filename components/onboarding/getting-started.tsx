@@ -39,6 +39,7 @@ export function GettingStarted({ hasBrand, hasClient, hasItems }: Props) {
 
   if (!ready || state.dismissed) return null
   if (pathname.startsWith("/app/onboarding")) return null
+  if (pathname.startsWith("/app/quotes")) return null
 
   const items = [
     { id: "brand", label: "Marca", done: hasBrand, hint: "Nombre y color en Negocios" },
@@ -50,7 +51,7 @@ export function GettingStarted({ hasBrand, hasClient, hasItems }: Props) {
   if (remaining === 0) return null
 
   return (
-    <aside className="fixed right-4 bottom-4 z-40 w-[min(100%-2rem,18rem)] rounded-2xl bg-white p-4 shadow-lg ring-1 ring-foreground/10">
+    <aside className="fixed right-3 bottom-3 z-20 w-[min(100%-1.5rem,18rem)] rounded-2xl bg-white p-4 shadow-lg ring-1 ring-foreground/10">
       <div className="mb-2 flex items-start justify-between gap-2">
         <div>
           <p className="text-sm font-medium">Primeros pasos</p>

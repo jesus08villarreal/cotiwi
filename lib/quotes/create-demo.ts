@@ -5,7 +5,7 @@ import { calculateTotals, lineTotal } from "@/lib/quotes/calculations"
 import { nextQuoteNumber } from "@/lib/quotes/numbering"
 import { mapQuote, mapQuoteItem } from "@/lib/quotes/duplicate"
 import { DEFAULT_AI_BRIEF, DEFAULT_QUOTE_NOTES, DEMO_ITEMS } from "@/lib/onboarding"
-import type { Quote, QuoteItem } from "@/lib/quotes/types"
+import type { Quote, QuoteItem, QuoteStatus } from "@/lib/quotes/types"
 
 export type DemoClient = {
   name: string
@@ -17,7 +17,8 @@ export async function createDemoQuote(
   supabase: SupabaseClient<Database>,
   userId: string,
   client: DemoClient,
-  companyId: string
+  companyId: string,
+  status: QuoteStatus = "draft"
 ): Promise<{ quote: Quote; items: QuoteItem[] }> {
   const [{ data: brand, error: brandError }, number] = await Promise.all([
     supabase
@@ -45,7 +46,7 @@ export async function createDemoQuote(
       user_id: userId,
       company_id: companyId,
       number,
-      status: "draft",
+      status,
       client_name: client.name.trim(),
       client_email: client.email.trim(),
       client_company: client.company.trim() || null,

@@ -138,7 +138,7 @@ export function QuoteList({
             <Button
               type="button"
               variant={filter === "active" ? "default" : "outline"}
-              size="sm"
+              className="min-h-11"
               onClick={() => setFilter("active")}
             >
               Activas
@@ -146,7 +146,7 @@ export function QuoteList({
             <Button
               type="button"
               variant={filter === "archived" ? "default" : "outline"}
-              size="sm"
+              className="min-h-11"
               onClick={() => setFilter("archived")}
             >
               Archivadas
@@ -176,70 +176,126 @@ export function QuoteList({
           </div>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-2xl bg-white ring-1 ring-foreground/10">
-          <table className="w-full min-w-[640px] text-sm">
-            <thead className="bg-slate-50 text-left text-xs text-muted-foreground">
-              <tr>
-                <th className="px-4 py-3 font-medium">Número</th>
-                <th className="px-4 py-3 font-medium">Cliente</th>
-                <th className="px-4 py-3 font-medium">Total</th>
-                <th className="px-4 py-3 font-medium">Estado</th>
-                <th className="px-4 py-3 font-medium">Actualizada</th>
-                <th className="px-4 py-3" />
-              </tr>
-            </thead>
-            <tbody>
-              {visible.map((quote) => (
-                <tr key={quote.id} className="border-t transition-colors hover:bg-slate-50/80">
-                  <td className="px-4 py-3 font-medium">
-                    <Link href={`/app/quotes/${quote.id}`} className="hover:underline">
-                      {quote.number}
-                    </Link>
-                  </td>
-                  <td className="px-4 py-3">{quote.client_name || "Sin cliente"}</td>
-                  <td className="px-4 py-3 tabular-nums">{formatMxn(quote.total)}</td>
-                  <td className="px-4 py-3">
+        <>
+          <div className="space-y-3 md:hidden">
+            {visible.map((quote) => (
+              <article
+                key={quote.id}
+                className="rounded-2xl bg-white p-4 ring-1 ring-foreground/10"
+              >
+                <Link href={`/app/quotes/${quote.id}`} className="block space-y-1">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="font-semibold tracking-tight">{quote.number}</p>
                     <StatusBadge status={quote.status} />
-                  </td>
-                  <td className="px-4 py-3 text-muted-foreground">
-                    {new Intl.DateTimeFormat("es-MX", {
-                      dateStyle: "medium",
-                    }).format(new Date(quote.updated_at))}
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger
-                        render={<Button variant="ghost" size="icon-sm" aria-label="Acciones" />}
-                      >
-                        <MoreHorizontalIcon />
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem render={<Link href={`/app/quotes/${quote.id}`} />}>
-                          Abrir
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => void onDuplicate(quote)}>
-                          <CopyIcon />
-                          Duplicar
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => void onDownload(quote)}>
-                          <DownloadIcon />
-                          Descargar PDF
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          variant="destructive"
-                          onClick={() => setPendingDelete(quote)}
-                        >
-                          <Trash2Icon />
-                          Eliminar
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </td>
+                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    {quote.client_name || "Sin cliente"}
+                  </p>
+                  <p className="text-lg font-semibold tabular-nums">{formatMxn(quote.total)}</p>
+                  <p className="text-xs text-muted-foreground">{formatUpdated(quote.updated_at)}</p>
+                </Link>
+                <div className="mt-3 grid grid-cols-3 gap-2">
+                  <Link
+                    href={`/app/quotes/${quote.id}`}
+                    className={cn(buttonVariants({ variant: "outline" }), "min-h-11")}
+                  >
+                    Abrir
+                  </Link>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="min-h-11"
+                    onClick={() => void onDownload(quote)}
+                  >
+                    PDF
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="min-h-11"
+                    onClick={() => void onDuplicate(quote)}
+                  >
+                    Duplicar
+                  </Button>
+                </div>
+                <div className="mt-1 flex justify-end">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="min-h-11 text-destructive"
+                    onClick={() => setPendingDelete(quote)}
+                  >
+                    <Trash2Icon />
+                    Eliminar
+                  </Button>
+                </div>
+              </article>
+            ))}
+          </div>
+
+          <div className="hidden overflow-x-auto rounded-2xl bg-white ring-1 ring-foreground/10 md:block">
+            <table className="w-full min-w-[640px] text-sm">
+              <thead className="bg-slate-50 text-left text-xs text-muted-foreground">
+                <tr>
+                  <th className="px-4 py-3 font-medium">Número</th>
+                  <th className="px-4 py-3 font-medium">Cliente</th>
+                  <th className="px-4 py-3 font-medium">Total</th>
+                  <th className="px-4 py-3 font-medium">Estado</th>
+                  <th className="px-4 py-3 font-medium">Actualizada</th>
+                  <th className="px-4 py-3" />
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {visible.map((quote) => (
+                  <tr key={quote.id} className="border-t transition-colors hover:bg-slate-50/80">
+                    <td className="px-4 py-3 font-medium">
+                      <Link href={`/app/quotes/${quote.id}`} className="hover:underline">
+                        {quote.number}
+                      </Link>
+                    </td>
+                    <td className="px-4 py-3">{quote.client_name || "Sin cliente"}</td>
+                    <td className="px-4 py-3 tabular-nums">{formatMxn(quote.total)}</td>
+                    <td className="px-4 py-3">
+                      <StatusBadge status={quote.status} />
+                    </td>
+                    <td className="px-4 py-3 text-muted-foreground">
+                      {formatUpdated(quote.updated_at)}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger
+                          render={<Button variant="ghost" size="icon-sm" aria-label="Acciones" />}
+                        >
+                          <MoreHorizontalIcon />
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem render={<Link href={`/app/quotes/${quote.id}`} />}>
+                            Abrir
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => void onDuplicate(quote)}>
+                            <CopyIcon />
+                            Duplicar
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => void onDownload(quote)}>
+                            <DownloadIcon />
+                            Descargar PDF
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            variant="destructive"
+                            onClick={() => setPendingDelete(quote)}
+                          >
+                            <Trash2Icon />
+                            Eliminar
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
 
       <AlertDialog
@@ -270,4 +326,8 @@ export function QuoteList({
 function StatusBadge({ status }: { status: QuoteStatus }) {
   const variant = status === "final" ? "default" : status === "archived" ? "outline" : "secondary"
   return <Badge variant={variant}>{STATUS_LABEL[status]}</Badge>
+}
+
+function formatUpdated(iso: string) {
+  return new Intl.DateTimeFormat("es-MX", { dateStyle: "medium" }).format(new Date(iso))
 }
