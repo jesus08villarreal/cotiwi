@@ -201,7 +201,7 @@ export function ItemsTable({
           patch(item.id, { concept: name })
           void saveItemProduct({ ...item, concept: name })
         }}
-        onAdvance={() => setFocusTarget({ id: item.id, field: "qty" })}
+        onAdvance={() => setFocusTarget({ id: item.id, field: "price" })}
       />
     )
   }

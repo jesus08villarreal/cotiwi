@@ -46,6 +46,11 @@ describe("matchProducts", () => {
     const rows = matchProducts(sample, "paleta")
     assert.equal(rows[0]?.name, "Identidad visual")
   })
+
+  it("sin buscar muestra el catálogo completo si el límite alcanza", () => {
+    const rows = matchProducts(sample, "", sample.length)
+    assert.equal(rows.length, 2)
+  })
 })
 
 describe("bestCatalogMatch", () => {
