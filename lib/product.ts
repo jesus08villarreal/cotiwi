@@ -3,8 +3,8 @@ export const APP_NAME = "Cotiwi"
 export const APP_LOGO_SRC = "/logo-cotiwi.svg"
 export const APP_LOGO_PNG = "/logo-cotiwi.png"
 export const APP_TAGLINE = "Lista a mano → PDF con tu logo e IVA"
-export const LANDING_CTA = "Arma una cotiza ahora, gratis"
-export const LANDING_CTA_SHORT = "Arma una cotiza"
+export const LANDING_CTA = "Arma una cotización ahora, gratis"
+export const LANDING_CTA_SHORT = "Arma una cotización"
 
 /** Chrome de Cotiwi. El color del PDF del cliente vive en brand_settings. */
 export const COTIWI_TINTA = "#0E4A43"

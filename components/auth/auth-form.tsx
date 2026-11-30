@@ -141,7 +141,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
           <p className="text-right text-sm">
             <Link
               href="/forgot-password"
-              className={cn(buttonVariants({ variant: "link" }), "h-auto px-0")}
+              className={cn(buttonVariants({ variant: "link" }), "h-auto whitespace-normal px-0")}
             >
               Olvidé mi contraseña
             </Link>
@@ -158,22 +158,22 @@ export function AuthForm({ mode }: { mode: Mode }) {
           className="w-full whitespace-normal text-center"
           pending={loading}
         >
-          {mode === "login" ? "Entrar" : LANDING_CTA}
+          {mode === "login" ? "Ingresar" : LANDING_CTA}
         </Button>
       </form>
       <p className="mt-6 text-center text-sm text-muted-foreground">
         {mode === "login" ? (
           <>
             ¿No tienes cuenta?{" "}
-            <Link href="/signup" className={cn(buttonVariants({ variant: "link" }), "h-auto px-0")}>
+            <Link href="/signup" className={cn(buttonVariants({ variant: "link" }), "h-auto whitespace-normal px-0")}>
               {LANDING_CTA_SHORT}
             </Link>
           </>
         ) : (
           <>
             ¿Ya tienes cuenta?{" "}
-            <Link href="/login" className={cn(buttonVariants({ variant: "link" }), "h-auto px-0")}>
-              Entrar
+            <Link href="/login" className={cn(buttonVariants({ variant: "link" }), "h-auto whitespace-normal px-0")}>
+              Ingresar
             </Link>
           </>
         )}

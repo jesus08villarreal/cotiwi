@@ -174,7 +174,7 @@ export function OnboardingWizard({
               <TermsCheckbox checked={acceptedTerms} onChange={setAcceptedTerms} />
             )}
             <div className="space-y-1.5">
-              <Label>Estilo de la cotiza</Label>
+              <Label>Estilo de la cotización</Label>
               <TemplateStrip value={template} color={color} onChange={setTemplate} />
             </div>
             <details className="rounded-xl ring-1 ring-border">

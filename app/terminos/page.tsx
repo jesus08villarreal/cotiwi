@@ -18,7 +18,13 @@ export default function TerminosPage() {
             <AppLogo className="size-8" />
             <span className="text-sm font-medium">{APP_NAME}</span>
           </Link>
-          <Link href="/signup" className={cn(buttonVariants(), "min-h-11")}>
+          <Link
+            href="/signup"
+            className={cn(
+              buttonVariants(),
+              "h-auto min-h-11 max-w-[11.5rem] whitespace-normal px-2.5 text-center text-[13px] leading-tight"
+            )}
+          >
             {LANDING_CTA_SHORT}
           </Link>
         </div>

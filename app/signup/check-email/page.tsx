@@ -48,7 +48,7 @@ async function CheckEmailBody({
       </p>
       <p className="text-center text-sm">
         <Link href="/login" className={cn(buttonVariants({ variant: "link" }), "h-auto px-0")}>
-          Ya confirmé, entrar
+          Ya confirmé, ingresar
         </Link>
       </p>
     </div>
