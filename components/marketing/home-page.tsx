@@ -161,23 +161,32 @@ export function HomePage() {
         </section>
       </main>
 
-      <footer className="border-t border-border bg-background">
-        <div className="mx-auto flex w-full max-w-5xl flex-col gap-3 px-4 py-6 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-col gap-1">
-            <p className="flex items-center gap-2 text-foreground">
+      <footer className="border-t border-border bg-white">
+        <div aria-hidden className="h-0.5 bg-primary" />
+        <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-6 sm:flex-row sm:items-end sm:justify-between">
+          <div className="flex flex-col gap-2">
+            <p className="flex items-center gap-2 text-sm font-semibold tracking-tight text-foreground">
               <AppLogo className="size-7" alt="" />
               {APP_NAME}
             </p>
-            <p>
+            <p className="text-sm text-muted-foreground">
               © {YEAR} {APP_NAME}. Todos los derechos reservados.
             </p>
           </div>
-          <Link
-            href="/terminos"
-            className="inline-flex min-h-11 items-center text-foreground hover:underline"
-          >
-            Términos y condiciones
-          </Link>
+          <nav aria-label="Pie de página" className="flex flex-wrap items-center gap-x-5">
+            <Link
+              href="/terminos"
+              className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline-offset-4 hover:underline"
+            >
+              Términos y condiciones
+            </Link>
+            <Link
+              href="/login"
+              className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline-offset-4 hover:underline"
+            >
+              Ingresar
+            </Link>
+          </nav>
         </div>
       </footer>
     </div>
