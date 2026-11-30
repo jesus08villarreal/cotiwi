@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { CheckIcon, XIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -42,10 +43,34 @@ export function GettingStarted({ hasBrand, hasClient, hasItems }: Props) {
   if (pathname.startsWith("/app/quotes")) return null
 
   const items = [
-    { id: "brand", label: "Marca", done: hasBrand, hint: "Nombre y color en Negocios" },
-    { id: "client", label: "Cliente", done: hasClient, hint: "Nombre en la cotización" },
-    { id: "items", label: "Ítems", done: hasItems, hint: "Al menos un concepto con precio" },
-    { id: "pdf", label: "PDF", done: state.pdf, hint: "Descarga tu primera cotización" },
+    {
+      id: "brand",
+      label: "Marca",
+      done: hasBrand,
+      hint: "Nombre y color en Negocios",
+      href: "/app/companies",
+    },
+    {
+      id: "client",
+      label: "Cliente",
+      done: hasClient,
+      hint: "Nombre en la cotización",
+      href: "/app/quotes/new",
+    },
+    {
+      id: "items",
+      label: "Ítems",
+      done: hasItems,
+      hint: "Al menos un concepto con precio",
+      href: "/app/quotes/new",
+    },
+    {
+      id: "pdf",
+      label: "PDF",
+      done: state.pdf,
+      hint: "Abre una cotización y pulsa Compartir",
+      href: "/app",
+    },
   ]
   const remaining = items.filter((item) => !item.done).length
   if (remaining === 0) return null
@@ -81,14 +106,16 @@ export function GettingStarted({ hasBrand, hasClient, hasItems }: Props) {
             >
               <CheckIcon className="size-3" />
             </span>
-            <span>
-              <span className={item.done ? "text-muted-foreground line-through" : "font-medium"}>
-                {item.label}
+            {item.done ? (
+              <span>
+                <span className="text-muted-foreground line-through">{item.label}</span>
               </span>
-              {!item.done ? (
+            ) : (
+              <Link href={item.href} className="min-w-0 hover:underline">
+                <span className="font-medium">{item.label}</span>
                 <span className="block text-xs text-muted-foreground">{item.hint}</span>
-              ) : null}
-            </span>
+              </Link>
+            )}
           </li>
         ))}
       </ul>

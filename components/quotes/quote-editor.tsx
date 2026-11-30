@@ -23,6 +23,16 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { ClientFields } from "@/components/quotes/client-fields"
 import { ItemsTable } from "@/components/quotes/items-table"
 import { TotalsPanel } from "@/components/quotes/totals-panel"
@@ -73,6 +83,7 @@ export function QuoteEditor({
   const [tab, setTab] = useState("edit")
   const [template, setTemplate] = useState<QuoteTemplateId>(initialTemplate)
   const [aiOpen, setAiOpen] = useState(() => Boolean(initialQuote.ai_brief?.trim()))
+  const [confirmDuplicate, setConfirmDuplicate] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const saving = useRef(false)
   const quoteRef = useRef(quote)
@@ -327,13 +338,7 @@ export function QuoteEditor({
   }, [flushSave])
 
   const saveLabel =
-    saveState === "saving"
-      ? "Guardando…"
-      : saveState === "error"
-        ? "Error al guardar"
-        : saveState === "saved"
-          ? "Guardado"
-          : "Cambios pendientes"
+    saveState === "error" ? "Error al guardar" : saveState === "saved" ? "Guardado" : "Guardando…"
 
   const editor = (
     <div className="space-y-6">
@@ -359,7 +364,7 @@ export function QuoteEditor({
             <DecimalInput
               className="w-24"
               value={quote.tax_rate}
-              onCommit={(tax_rate) => patchQuote({ tax_rate })}
+              onCommit={(tax_rate) => patchQuote({ tax_rate: Math.min(100, Math.max(0, tax_rate)) })}
               aria-label="IVA %"
             />
           </div>
@@ -416,7 +421,7 @@ export function QuoteEditor({
         )}
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="space-y-3">
         <div className="space-y-1.5">
           <Label htmlFor="valid_until">Vigencia</Label>
           <Input
@@ -426,7 +431,7 @@ export function QuoteEditor({
             onChange={(event) => patchQuote({ valid_until: event.target.value || null })}
           />
         </div>
-        <div className="space-y-1.5 sm:col-span-2">
+        <div className="space-y-1.5">
           <Label htmlFor="notes">Notas y condiciones</Label>
           <Textarea
             id="notes"
@@ -518,12 +523,9 @@ export function QuoteEditor({
                 Marcar como final
               </Button>
             ) : null}
-            <Button type="button" variant="outline" onClick={() => void onDuplicate()}>
+            <Button type="button" variant="outline" onClick={() => setConfirmDuplicate(true)}>
               <CopyIcon />
               Duplicar
-            </Button>
-            <Button type="button" onClick={() => void flushSave()}>
-              Guardar
             </Button>
             <QuotePdfShare
               quote={liveQuote}
@@ -557,19 +559,10 @@ export function QuoteEditor({
             variant="outline"
             size="icon"
             className="size-11"
-            onClick={() => void onDuplicate()}
+            onClick={() => setConfirmDuplicate(true)}
             aria-label="Duplicar"
           >
             <CopyIcon />
-          </Button>
-          <Button
-            type="button"
-            size="icon"
-            className="size-11"
-            onClick={() => void flushSave()}
-            aria-label="Guardar"
-          >
-            <SaveIcon />
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger
@@ -639,6 +632,28 @@ export function QuoteEditor({
           />
         </div>
       </div>
+
+      <AlertDialog open={confirmDuplicate} onOpenChange={setConfirmDuplicate}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>¿Duplicar {quote.number}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Se crea una copia en borrador con nuevo número. La original no cambia.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                setConfirmDuplicate(false)
+                void onDuplicate()
+              }}
+            >
+              Duplicar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

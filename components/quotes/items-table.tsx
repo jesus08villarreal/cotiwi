@@ -83,9 +83,13 @@ export function ItemsTable({ items, onChange }: Props) {
       </div>
 
       {sorted.length === 0 ? (
-        <p className="rounded-2xl bg-white px-4 py-8 text-center text-sm text-muted-foreground ring-1 ring-foreground/10">
-          Agrega el primer concepto o sugiere un desglose.
-        </p>
+        <div className="space-y-3 rounded-2xl bg-white px-4 py-8 text-center ring-1 ring-foreground/10">
+          <p className="text-sm text-muted-foreground">Agrega el primer concepto o sugiere un desglose.</p>
+          <Button type="button" onClick={addRow}>
+            <PlusIcon />
+            Agregar ítem
+          </Button>
+        </div>
       ) : null}
 
       <div className={sorted.length === 0 ? "hidden" : "space-y-3 lg:hidden"}>

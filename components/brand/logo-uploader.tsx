@@ -16,9 +16,18 @@ type Props = {
   logoUrl: string | null
   onUploaded: (path: string, publicUrl: string) => void
   onRemoved: () => void
+  ensureCompany?: () => Promise<string>
 }
 
-export function LogoUploader({ userId, companyId, logoPath, logoUrl, onUploaded, onRemoved }: Props) {
+export function LogoUploader({
+  userId,
+  companyId,
+  logoPath,
+  logoUrl,
+  onUploaded,
+  onRemoved,
+  ensureCompany,
+}: Props) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const supabase = createClient()
@@ -35,7 +44,21 @@ export function LogoUploader({ userId, companyId, logoPath, logoUrl, onUploaded,
     }
 
     setBusy(true)
-    const folder = companyId || "tmp"
+    let folder = companyId ?? ""
+    if (!folder && ensureCompany) {
+      try {
+        folder = await ensureCompany()
+      } catch (error) {
+        setBusy(false)
+        toast.error(error instanceof Error ? error.message : "No se pudo guardar el negocio")
+        return
+      }
+    }
+    if (!folder) {
+      setBusy(false)
+      toast.error("Guarda el nombre del negocio antes de subir el logo")
+      return
+    }
     const path = `${userId}/${folder}/logo.${ext === "jpeg" ? "jpg" : ext}`
     const { error } = await supabase.storage.from(BRAND_BUCKET).upload(path, file, {
       upsert: true,
@@ -47,11 +70,11 @@ export function LogoUploader({ userId, companyId, logoPath, logoUrl, onUploaded,
       return
     }
 
-    if (companyId) {
+    if (folder) {
       const { error: updateError } = await supabase
         .from("brand_settings")
         .update({ logo_path: path })
-        .eq("company_id", companyId)
+        .eq("company_id", folder)
       if (updateError) {
         setBusy(false)
         toast.error(updateError.message)

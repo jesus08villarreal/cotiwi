@@ -212,6 +212,7 @@ export function OnboardingWizard({ userId, profileName, initialBrand, initialLog
                   companyId={companyId}
                   logoPath={logoPath}
                   logoUrl={logoUrl}
+                  ensureCompany={persistCompany}
                   onUploaded={(path, url) => {
                     setLogoPath(path)
                     setLogoUrl(url)

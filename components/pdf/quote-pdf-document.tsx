@@ -149,16 +149,14 @@ const base = StyleSheet.create({
   appLogo: { height: 14, width: 14, objectFit: "contain" },
   watermark: {
     position: "absolute",
-    top: 320,
-    left: 40,
-    right: 40,
-    textAlign: "center",
-    fontSize: 54,
+    top: 18,
+    right: 18,
+    textAlign: "right",
+    fontSize: 9,
     fontFamily: "Helvetica-Bold",
-    color: "#94a3b8",
-    opacity: 0.18,
-    letterSpacing: 6,
-    transform: "rotate(-28deg)",
+    color: "#64748b",
+    opacity: 0.55,
+    letterSpacing: 1.4,
   },
   boldBanner: {
     paddingTop: 36,
@@ -233,8 +231,8 @@ export function QuotePdfDocument({
             fixed
             style={[
               base.watermark,
-              kind === "editorial" ? { fontFamily: "Times-Bold", letterSpacing: 4 } : {},
-              kind === "bold" ? { fontSize: 64, opacity: 0.22 } : {},
+              kind === "editorial" ? { fontFamily: "Times-Bold" } : {},
+              kind === "bold" ? { color: "#0f172a", opacity: 0.45 } : {},
             ]}
           >
             BORRADOR

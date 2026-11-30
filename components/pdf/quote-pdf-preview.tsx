@@ -1,14 +1,23 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
-import { MinusIcon, PlusIcon } from "lucide-react"
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from "react"
+import dynamic from "next/dynamic"
+import type { DocumentProps } from "@react-pdf/renderer"
 import { Button } from "@/components/ui/button"
-import { buildQuotePdfPreview } from "@/components/pdf/quote-pdf-file"
+import { QuotePdfDocument } from "@/components/pdf/quote-pdf-document"
+import { logoToDataUrl } from "@/lib/logo-data"
+import { APP_LOGO_PNG } from "@/lib/product"
+import { parseQuoteTemplate } from "@/lib/quotes/templates"
 import type { Quote, QuoteItem, QuoteTemplateId } from "@/lib/quotes/types"
 import { cn } from "cn"
 
 const PAGE_W = 794
 const PAGE_H = 1123
+
+const QuotePdfViewer = dynamic(
+  () => import("@/components/pdf/quote-pdf-viewer").then((mod) => mod.QuotePdfViewer),
+  { ssr: false }
+)
 
 type Props = {
   quote: Quote
@@ -31,123 +40,120 @@ export function QuotePdfPreview({
   className,
   compact = false,
 }: Props) {
-  const frameRef = useRef<HTMLDivElement>(null)
-  const [fit, setFit] = useState(1)
-  const [zoom, setZoom] = useState(1)
-  const [url, setUrl] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const boxRef = useRef<HTMLDivElement>(null)
+  const [scale, setScale] = useState(0)
+  const [clean, setClean] = useState(false)
+  const [logos, setLogos] = useState<{ logo: string | null; app: string | null } | null>(null)
+  const [live, setLive] = useState({ quote, items, businessName, primaryColor, template })
+
+  useLayoutEffect(() => {
+    const box = boxRef.current
+    if (!box) return
+
+    function measure(target: HTMLDivElement) {
+      const width = target.clientWidth
+      if (width <= 0) return
+      const maxHeight = compact ? 128 : Math.min(window.innerHeight * 0.85, 896)
+      setScale(Math.min(width / PAGE_W, maxHeight / PAGE_H))
+    }
+
+    const onMeasure = () => measure(box)
+    onMeasure()
+    const observer = new ResizeObserver(onMeasure)
+    observer.observe(box)
+    window.addEventListener("resize", onMeasure)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener("resize", onMeasure)
+    }
+  }, [compact])
 
   useEffect(() => {
-    const el = frameRef.current
-    if (!el) return
-    function measure() {
-      const width = el?.clientWidth ?? 0
-      if (width > 0) setFit(width / PAGE_W)
-    }
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [])
+    const timer = window.setTimeout(() => {
+      setLive({ quote, items, businessName, primaryColor, template })
+    }, 350)
+    return () => window.clearTimeout(timer)
+  }, [quote, items, businessName, primaryColor, template])
 
   useEffect(() => {
     let cancelled = false
-    let objectUrl: string | null = null
-    const timer = window.setTimeout(() => {
-      void (async () => {
-        try {
-          const blob = await buildQuotePdfPreview({
-            quote,
-            items,
-            businessName,
-            primaryColor,
-            logoUrl,
-            template,
-          })
-          if (cancelled) return
-          objectUrl = URL.createObjectURL(blob)
-          setUrl((prev) => {
-            if (prev) URL.revokeObjectURL(prev)
-            return objectUrl
-          })
-          setError(null)
-        } catch (err) {
-          if (cancelled) return
-          setError(err instanceof Error ? err.message : "No se pudo generar la vista previa")
-        }
-      })()
-    }, 280)
+    void (async () => {
+      const logo = await logoToDataUrl(logoUrl)
+      const app = await logoToDataUrl(`${window.location.origin}${APP_LOGO_PNG}`)
+      if (!cancelled) setLogos({ logo, app })
+    })()
     return () => {
       cancelled = true
-      window.clearTimeout(timer)
     }
-  }, [quote, items, businessName, primaryColor, logoUrl, template])
+  }, [logoUrl])
 
-  useEffect(() => {
-    return () => {
-      if (url) URL.revokeObjectURL(url)
-    }
-  }, [url])
+  const previewQuote = useMemo(
+    () => (clean && live.quote.status === "draft" ? { ...live.quote, status: "final" as const } : live.quote),
+    [clean, live.quote]
+  )
 
-  const scale = fit * zoom
-  const stageW = PAGE_W * scale
-  const stageH = PAGE_H * scale
+  const documentNode = useMemo((): ReactElement<DocumentProps> | null => {
+    if (!logos) return null
+    return (
+      <QuotePdfDocument
+        quote={previewQuote}
+        items={live.items}
+        businessName={live.businessName}
+        primaryColor={live.primaryColor}
+        logoSrc={logos.logo}
+        appLogoSrc={logos.app}
+        template={parseQuoteTemplate(live.template)}
+      />
+    )
+  }, [logos, previewQuote, live])
+
+  const fitted = scale > 0
 
   return (
     <div className={cn("space-y-2", className)}>
       {compact ? null : (
         <div className="flex items-center justify-between gap-2">
           <p className="text-xs text-muted-foreground">Así se ve el PDF</p>
-          <div className="flex gap-1">
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              className="size-11"
-              onClick={() => setZoom((value) => Math.max(1, Math.round((value - 0.25) * 100) / 100))}
-              disabled={zoom <= 1}
-              aria-label="Alejar"
-            >
-              <MinusIcon />
+          {live.quote.status === "draft" ? (
+            <Button type="button" variant="ghost" className="min-h-11" onClick={() => setClean((value) => !value)}>
+              {clean ? "Ver marca BORRADOR" : "Ver limpio"}
             </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              className="size-11"
-              onClick={() => setZoom((value) => Math.min(2.5, Math.round((value + 0.25) * 100) / 100))}
-              aria-label="Acercar"
-            >
-              <PlusIcon />
-            </Button>
-          </div>
+          ) : null}
         </div>
       )}
       <div
-        ref={frameRef}
         className={cn(
-          "overflow-auto overscroll-contain rounded-xl bg-slate-200/80 ring-1 ring-foreground/10 touch-pan-x touch-pan-y",
-          compact ? "max-h-36" : "max-h-[min(80dvh,52rem)]"
+          "overflow-hidden rounded-xl bg-slate-200/90 p-2 ring-1 ring-foreground/10",
+          compact && "max-h-36"
         )}
       >
-        {error ? (
-          <p className="px-4 py-10 text-center text-sm text-destructive">{error}</p>
-        ) : url ? (
-          <div style={{ width: stageW, height: stageH, overflow: "hidden" }}>
-            <iframe
-              title={`Vista previa ${quote.number}`}
-              src={`${url}#toolbar=0&navpanes=0&scrollbar=0&view=FitH`}
-              width={PAGE_W}
-              height={PAGE_H}
-              className="border-0 bg-white"
-              style={{ transform: `scale(${scale})`, transformOrigin: "top left" }}
-            />
-          </div>
-        ) : (
-          <div className="flex min-h-48 items-center justify-center px-4 py-16 text-sm text-muted-foreground">
-            Generando PDF…
-          </div>
-        )}
+        <div ref={boxRef} className="w-full">
+        <div
+          className="relative mx-auto overflow-hidden bg-white shadow-sm"
+          style={
+            fitted
+              ? { width: PAGE_W * scale, height: PAGE_H * scale }
+              : { aspectRatio: "210 / 297", width: "100%" }
+          }
+        >
+          {fitted && documentNode ? (
+            <div
+              className="absolute top-0 left-0 origin-top-left"
+              style={{
+                width: PAGE_W,
+                height: PAGE_H,
+                transform: `scale(${scale})`,
+              }}
+            >
+              <QuotePdfViewer document={documentNode} width={PAGE_W} height={PAGE_H} />
+            </div>
+          ) : (
+            <div className="flex h-full min-h-48 items-center justify-center px-4 text-sm text-muted-foreground">
+              Generando PDF…
+            </div>
+          )}
+        </div>
+        </div>
       </div>
     </div>
   )

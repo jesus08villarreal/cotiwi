@@ -51,6 +51,7 @@ export function QuoteList({
   const [query, setQuery] = useState("")
   const [filter, setFilter] = useState<Filter>("active")
   const [pendingDelete, setPendingDelete] = useState<Quote | null>(null)
+  const [pendingDuplicate, setPendingDuplicate] = useState<Quote | null>(null)
   const [shareTarget, setShareTarget] = useState<{ quote: Quote; items: QuoteItem[] } | null>(null)
   const [rows, setRows] = useState(quotes)
 
@@ -203,7 +204,7 @@ export function QuoteList({
                     type="button"
                     variant="outline"
                     className="min-h-11"
-                    onClick={() => void onDuplicate(quote)}
+                    onClick={() => setPendingDuplicate(quote)}
                   >
                     Duplicar
                   </Button>
@@ -254,7 +255,7 @@ export function QuoteList({
                     <td className="px-4 py-3 text-right">
                       <DropdownMenu>
                         <DropdownMenuTrigger
-                          render={<Button variant="ghost" size="icon-sm" aria-label="Acciones" />}
+                          render={<Button variant="ghost" size="icon" className="size-11" aria-label="Acciones" />}
                         >
                           <MoreHorizontalIcon />
                         </DropdownMenuTrigger>
@@ -262,7 +263,7 @@ export function QuoteList({
                           <DropdownMenuItem render={<Link href={`/app/quotes/${quote.id}`} />}>
                             Abrir
                           </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => void onDuplicate(quote)}>
+                          <DropdownMenuItem onClick={() => setPendingDuplicate(quote)}>
                             <CopyIcon />
                             Duplicar
                           </DropdownMenuItem>
@@ -287,6 +288,34 @@ export function QuoteList({
           </div>
         </>
       )}
+
+      <AlertDialog
+        open={Boolean(pendingDuplicate)}
+        onOpenChange={(open) => {
+          if (!open) setPendingDuplicate(null)
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>¿Duplicar {pendingDuplicate?.number}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Se crea una copia en borrador con nuevo número. La original no cambia.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                const target = pendingDuplicate
+                setPendingDuplicate(null)
+                if (target) void onDuplicate(target)
+              }}
+            >
+              Duplicar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog
         open={Boolean(pendingDelete)}
