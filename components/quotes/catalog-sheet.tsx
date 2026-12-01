@@ -140,7 +140,7 @@ export function CatalogSheet({
   return (
     <Sheet open={open} onOpenChange={onOpenChange} onOpenChangeComplete={onOpenChangeComplete}>
       <SheetContent
-        className="max-h-[min(85dvh,calc(100dvh-var(--keyboard-inset,0px)-env(safe-area-inset-top,0px)))]"
+        className="max-h-[85dvh]"
       >
         <SheetHeader>
           <SheetTitle>{title}</SheetTitle>
@@ -209,7 +209,7 @@ export function ChoiceSheet({
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
-        className="max-h-[min(32rem,calc(100dvh-var(--keyboard-inset,0px)-env(safe-area-inset-top,0px)))]"
+        className="max-h-[85dvh]"
       >
         <SheetHeader>
           <SheetTitle>{title}</SheetTitle>

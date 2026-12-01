@@ -73,11 +73,11 @@ describe("quote motion", () => {
   })
 
   it("ignora el tap fantasma que cierra la hoja al abrirla", () => {
-    assert.equal(shouldIgnoreSheetDismiss(0, 120, "outsidePress"), true)
-    assert.equal(shouldIgnoreSheetDismiss(0, 120, "swipe"), true)
-    assert.equal(shouldIgnoreSheetDismiss(0, 120, "escapeKey"), false)
+    assert.equal(shouldIgnoreSheetDismiss(0, 40, "outsidePress"), true)
+    assert.equal(shouldIgnoreSheetDismiss(0, 40, "swipe"), true)
+    assert.equal(shouldIgnoreSheetDismiss(0, 40, "escapeKey"), false)
     assert.equal(shouldIgnoreSheetDismiss(0, SHEET_OPEN_GUARD_MS, "outsidePress"), false)
-    assert.equal(shouldIgnoreSheetDismiss(0, 500, "swipe"), false)
+    assert.equal(shouldIgnoreSheetDismiss(0, 200, "swipe"), false)
   })
 
   it("bloquea reabrir la hoja justo después de elegir", () => {
@@ -95,7 +95,7 @@ describe("quote motion", () => {
   })
 
   it("ignora el tap fantasma al reabrir la hoja del siguiente producto", () => {
-    assert.equal(shouldIgnoreSheetPick(0, 120, true), true)
+    assert.equal(shouldIgnoreSheetPick(0, 40, true), true)
     assert.equal(shouldIgnoreSheetPick(0, SHEET_OPEN_GUARD_MS, true), false)
     assert.equal(shouldIgnoreSheetPick(0, 0, false), false)
   })

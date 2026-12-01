@@ -5,7 +5,6 @@ import { Drawer as DrawerPrimitive } from "@base-ui/react/drawer"
 import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
-import { overlayBackdropClassName } from "@/components/ui/overlay"
 import {
   isSheetReopenLocked,
   lockSheetReopen,
@@ -50,8 +49,8 @@ function SheetTrigger({ ...props }: DrawerPrimitive.Trigger.Props) {
   return <DrawerPrimitive.Trigger data-slot="sheet-trigger" {...props} />
 }
 
-function SheetPortal({ ...props }: DrawerPrimitive.Portal.Props) {
-  return <DrawerPrimitive.Portal data-slot="sheet-portal" {...props} />
+function SheetPortal({ keepMounted = true, ...props }: DrawerPrimitive.Portal.Props) {
+  return <DrawerPrimitive.Portal data-slot="sheet-portal" keepMounted={keepMounted} {...props} />
 }
 
 function SheetClose({ ...props }: DrawerPrimitive.Close.Props) {
@@ -65,7 +64,7 @@ function SheetOverlay({
   return (
     <DrawerPrimitive.Backdrop
       data-slot="sheet-overlay"
-      className={cn(overlayBackdropClassName, className)}
+      className={cn("fixed inset-0 z-[200] bg-black/40", className)}
       {...props}
     />
   )
@@ -83,25 +82,27 @@ function SheetContent({
       <SheetOverlay />
       <DrawerPrimitive.Viewport
         data-slot="sheet-viewport"
-        className="pointer-events-none fixed inset-0 z-[200] flex items-end justify-center pb-[var(--keyboard-inset,0px)]"
+        className="pointer-events-none fixed inset-0 z-[200] flex items-end justify-center"
       >
         <DrawerPrimitive.Popup
           data-slot="sheet-content"
           initialFocus={initialFocus}
           finalFocus={finalFocus}
-          className={cn(
-            "pointer-events-auto relative flex w-full max-w-[calc(100vw)] flex-col overflow-hidden rounded-t-2xl bg-popover text-sm text-popover-foreground shadow-lg ring-1 ring-foreground/10 outline-none",
-            "max-h-[min(32rem,calc(100dvh-var(--keyboard-inset,0px)-env(safe-area-inset-top,0px)-0.5rem))]",
-            "translate-x-[var(--drawer-swipe-movement-x,0px)] translate-y-[var(--drawer-swipe-movement-y,0px)]",
-            "duration-300 data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom-4 data-closed:animate-out data-closed:fade-out-0 data-closed:slide-out-to-bottom-8",
-            className
-          )}
+          className="pointer-events-auto relative w-full max-w-[calc(100vw)] outline-none"
           {...props}
         >
-          <div className="mx-auto mt-3 h-1.5 w-12 shrink-0 rounded-full bg-muted" />
-          <DrawerPrimitive.Content className="flex min-h-0 flex-1 flex-col overflow-hidden p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-            {children}
-          </DrawerPrimitive.Content>
+          <div
+            data-sheet-motion=""
+            className={cn(
+              "flex max-h-[85dvh] min-h-0 w-full flex-col overflow-hidden rounded-t-2xl bg-popover text-sm text-popover-foreground shadow-lg ring-1 ring-foreground/10",
+              className
+            )}
+          >
+            <div className="mx-auto mt-3 h-1.5 w-12 shrink-0 rounded-full bg-muted" />
+            <DrawerPrimitive.Content className="flex min-h-0 flex-1 flex-col overflow-hidden p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+              {children}
+            </DrawerPrimitive.Content>
+          </div>
         </DrawerPrimitive.Popup>
       </DrawerPrimitive.Viewport>
     </SheetPortal>

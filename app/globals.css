@@ -135,7 +135,7 @@
   }
   body:has([data-slot="dialog-content"]:not([hidden])) [data-editor-footer],
   body:has([data-slot="alert-dialog-content"]:not([hidden])) [data-editor-footer],
-  body:has([data-slot="sheet-content"]:not([hidden])) [data-editor-footer] {
+  body:has([data-slot="sheet-content"][data-open]:not([data-ending-style])) [data-editor-footer] {
     visibility: hidden;
     pointer-events: none;
   }
@@ -203,6 +203,44 @@ html[data-sheet-reopen-lock] [data-add-quote-item] {
   pointer-events: none;
 }
 
+[data-slot="sheet-overlay"] {
+  opacity: 1;
+  will-change: opacity;
+  transition: opacity 200ms linear;
+}
+[data-slot="sheet-overlay"][data-starting-style],
+[data-slot="sheet-overlay"][data-ending-style],
+[data-slot="sheet-overlay"][data-closed] {
+  opacity: 0;
+}
+
+[data-slot="sheet-content"] {
+  transform: translate3d(
+    var(--drawer-swipe-movement-x, 0px),
+    calc(var(--drawer-swipe-movement-y, 0px) - var(--keyboard-inset, 0px)),
+    0
+  );
+  opacity: 1;
+  will-change: opacity;
+  transition: opacity 200ms linear;
+}
+[data-slot="sheet-content"][data-starting-style],
+[data-slot="sheet-content"][data-ending-style] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+[data-sheet-motion] {
+  transform: translate3d(0, 0, 0);
+  will-change: transform;
+  backface-visibility: hidden;
+  transition: transform 200ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+[data-slot="sheet-content"][data-starting-style] [data-sheet-motion],
+[data-slot="sheet-content"][data-ending-style] [data-sheet-motion] {
+  transform: translate3d(0, 100%, 0);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .quote-step-in,
   .quote-row-in,
@@ -210,5 +248,16 @@ html[data-sheet-reopen-lock] [data-add-quote-item] {
   .quote-total-tick,
   [data-slot="skeleton"] {
     animation: none;
+  }
+  [data-slot="sheet-overlay"],
+  [data-slot="sheet-content"] {
+    transition: opacity 80ms linear;
+  }
+  [data-sheet-motion] {
+    transition: none;
+  }
+  [data-slot="sheet-content"][data-starting-style] [data-sheet-motion],
+  [data-slot="sheet-content"][data-ending-style] [data-sheet-motion] {
+    transform: translate3d(0, 0, 0);
   }
 }

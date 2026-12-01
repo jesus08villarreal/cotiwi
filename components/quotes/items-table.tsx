@@ -15,7 +15,7 @@ import { lineTotal } from "@/lib/quotes/calculations"
 import { isBlankQuoteItem } from "@/lib/quotes/flow"
 import { saveProduct, shouldSaveNewProduct, upsertProductList, type Product } from "@/lib/products"
 import { parseDecimalInput } from "@/lib/quotes/decimal"
-import { isSheetReopenLocked, lockSheetReopen, quoteRowDelay, revealQuoteItem } from "@/lib/quotes/motion"
+import { isSheetReopenLocked, quoteRowDelay, revealQuoteItem, unlockSheetReopen } from "@/lib/quotes/motion"
 import type { QuoteItem } from "@/lib/quotes/types"
 import { cn } from "cn"
 
@@ -78,7 +78,6 @@ export function ItemsTable({
   const [leavingIds, setLeavingIds] = useState<string[]>([])
   const [picker, setPicker] = useState<PickerSession | null>(null)
   const [sheetOpen, setSheetOpen] = useState(false)
-  const [pickGuard, setPickGuard] = useState(false)
   const inFlight = useRef(new Set<string>())
   const leaveTimers = useRef(new Map<string, number>())
   const sortedRef = useRef(sorted)
@@ -164,7 +163,6 @@ export function ItemsTable({
     if (isSheetReopenLocked() || sheetOpen) return
     continueAfterClose.current = false
     appliedSession.current = false
-    setPickGuard(false)
     setPicker({ mode: "add" })
     setSheetOpen(true)
   }
@@ -173,7 +171,6 @@ export function ItemsTable({
     if (isSheetReopenLocked() || sheetOpen) return
     continueAfterClose.current = false
     appliedSession.current = false
-    setPickGuard(false)
     setPicker({ mode: "edit", itemId })
     setSheetOpen(true)
   }
@@ -204,10 +201,7 @@ export function ItemsTable({
         quantity: current?.quantity || 1,
       })
       continueAfterClose.current = false
-      setPickGuard(false)
-      lockSheetReopen()
       setSheetOpen(false)
-      window.requestAnimationFrame(() => revealQuoteItem(session.itemId))
       return
     }
 
@@ -228,10 +222,7 @@ export function ItemsTable({
     const kept = sortedRef.current.filter((row) => !isBlankQuoteItem(row) && row.id !== filled.id)
     onChange(reindex([...kept, filled]))
     continueAfterClose.current = true
-    setPickGuard(true)
-    lockSheetReopen()
     setSheetOpen(false)
-    window.requestAnimationFrame(() => revealQuoteItem(filled.id))
   }
 
   function onSheetOpenChange(open: boolean) {
@@ -246,13 +237,13 @@ export function ItemsTable({
     if (continueAfterClose.current) {
       continueAfterClose.current = false
       appliedSession.current = false
+      unlockSheetReopen()
       setPicker({ mode: "add" })
       setSheetOpen(true)
       return
     }
     appliedSession.current = false
     setPicker(null)
-    setPickGuard(false)
   }
 
   function addRow(focus = true) {
@@ -632,7 +623,6 @@ export function ItemsTable({
         unitPrice={editItem?.unit_price ?? 0}
         saving={editItem ? savingId === editItem.id : false}
         loading={loadingProducts}
-        pickGuard={pickGuard}
         onPick={(product) => {
           applyConcept({
             concept: product.name,

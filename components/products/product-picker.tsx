@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/sheet"
 import { formatMxn } from "@/lib/money"
 import { findProductByName, isNewProductName, matchProducts, shouldSaveNewProduct, type Product } from "@/lib/products"
-import { SHEET_OPEN_GUARD_MS, shouldIgnoreSheetPick } from "@/lib/quotes/motion"
+import { shouldIgnoreSheetPick } from "@/lib/quotes/motion"
 import { cn } from "cn"
 
 export function ProductSheet({
@@ -48,7 +48,6 @@ export function ProductSheet({
 }) {
   const [searching, setSearching] = useState(false)
   const [query, setQuery] = useState("")
-  const [picksReady, setPicksReady] = useState(true)
   const openedAt = useRef(0)
   const closingRef = useRef(false)
   const matches = loading ? [] : matchProducts(products, query, Math.max(products.length, 1))
@@ -63,24 +62,12 @@ export function ProductSheet({
       : null
 
   useEffect(() => {
-    if (!open) {
-      setSearching(false)
-      setQuery("")
-      setPicksReady(true)
-      return
-    }
+    if (!open) return
     closingRef.current = false
     openedAt.current = typeof performance !== "undefined" ? performance.now() : Date.now()
     setSearching(false)
     setQuery("")
-    if (!pickGuard) {
-      setPicksReady(true)
-      return
-    }
-    setPicksReady(false)
-    const timer = window.setTimeout(() => setPicksReady(true), SHEET_OPEN_GUARD_MS)
-    return () => window.clearTimeout(timer)
-  }, [open, pickGuard])
+  }, [open])
 
   useEffect(() => {
     if (!open || !searching) return
@@ -125,10 +112,7 @@ export function ProductSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange} onOpenChangeComplete={onOpenChangeComplete}>
-      <SheetContent
-        data-product-sheet=""
-        className="min-h-[20rem] max-h-[min(36rem,calc(100dvh-var(--keyboard-inset,0px)-env(safe-area-inset-top,0px)-0.5rem))]"
-      >
+      <SheetContent data-product-sheet="">
         <SheetHeader>
           <div className="flex items-center justify-between gap-2">
             <SheetTitle>{title}</SheetTitle>
@@ -171,8 +155,8 @@ export function ProductSheet({
           )}
         </SheetHeader>
         <SheetBody
-          className={cn("-mx-4 min-h-0", !picksReady && "pointer-events-none")}
-          data-product-sheet-list={picksReady ? "ready" : "guard"}
+          className="-mx-4 min-h-0"
+          data-product-sheet-list="ready"
           onPointerDownCapture={(event) => {
             if ((event.target as HTMLElement).closest("button, a, input")) event.stopPropagation()
           }}

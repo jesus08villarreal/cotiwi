@@ -1,7 +1,8 @@
 export const QUOTE_ROW_MS = 180
 export const QUOTE_STEP_MS = 240
-export const SHEET_OPEN_GUARD_MS = 400
-export const SHEET_REOPEN_GUARD_MS = 500
+export const SHEET_MS = 200
+export const SHEET_OPEN_GUARD_MS = 80
+export const SHEET_REOPEN_GUARD_MS = 80
 
 const SHEET_REOPEN_LOCK = "data-sheet-reopen-lock"
 
